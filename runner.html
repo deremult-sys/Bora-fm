@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Хомо Бора: Путь эволюции — Bora FM</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #090d16;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+      touch-action: manipulation;
+    }
+    .top-bar {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.5px; }
+    .brand span { color: #f59e0b; }
+    .back-link {
+      color: #f59e0b;
+      text-decoration: none;
+      font-size: 14px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    #game-wrap {
+      width: 100%;
+      max-width: 600px;
+      height: 300px;
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .hint { margin-top: 12px; font-size: 13px; color: #9ca3af; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="brand">BORA <span>FM</span> • Аркада</div>
+    <a href="index.html" class="back-link">← На радио</a>
+  </div>
+  <div id="game-wrap"></div>
+  <p class="hint">Тап по экрану — прыжок • Двойной тап — высокий прыжок</p>
+
+  <script>
+    const wrap = document.getElementById('game-wrap');
+    const canvas = document.createElement('canvas');
+    wrap.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    let width = (canvas.width = wrap.clientWidth || 340);
+    let height = (canvas.height = 300);
+
+    window.addEventListener('resize', () => {
+      if (wrap.clientWidth > 0) width = canvas.width = wrap.clientWidth;
+    });
+
+    const ERAS = [
+      { min: 0, name: 'Эпоха Огня и Лавы', sky: '#140c14', ground: '#2a1618', accent: '#f97316', tool: 'club' },
+      { min: 400, name: 'Ледниковый период', sky: '#0b1726', ground: '#1e3a5f', accent: '#38bdf8', tool: 'torch' },
+      { min: 900, name: 'Античность и Наука', sky: '#131629', ground: '#262b47', accent: '#f59e0b', tool: 'scroll' },
+      { min: 1500, name: 'Космическая эра', sky: '#05070d', ground: '#111827', accent: '#a855f7', tool: 'helmet' }
+    ];
+
+    let state = 'start';
+    let score = 0;
+    let bestScore = Number(localStorage.getItem('homo_bora_best') || 0);
+    let speed = 5.2;
+    let frame = 0;
+    const groundY = height - 46;
+
+    const player = { x: 42, y: groundY - 42, w: 26, h: 42, vy: 0, gravity: 0.68, jumpPower: -11.5, jumps: 0, maxJumps: 2 };
+    let obstacles = [];
+    let sparks = [];
+    let stars = Array.from({ length: 28 }, () => ({ x: Math.random() * 800, y: Math.random() * (groundY - 40), r: Math.random() * 1.6 + 0.5 }));
+
+    function getCurrentEra() {
+      let current = ERAS[0];
+      for (const era of ERAS) if (score >= era.min) current = era;
+      return current;
+    }
+
+    function resetGame() {
+      score = 0; speed = 5.2; frame = 0; obstacles = []; sparks = [];
+      player.y = groundY - player.h; player.vy = 0; player.jumps = 0;
+      state = 'play';
+    }
+
+    function jump() {
+      if (state === 'start' || state === 'gameover') { resetGame(); return; }
+      if (player.jumps < player.maxJumps) { player.vy = player.jumpPower; player.jumps++; }
+    }
+
+    wrap.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); }, { passive: false });
+    wrap.addEventListener('mousedown', (e) => { e.preventDefault(); jump(); });
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); } });
+
+    function spawnEntities() {
+      if (frame % Math.max(58, Math.floor(105 - speed * 4)) === 0) {
+        const isTall = Math.random() > 0.65 && score > 150;
+        obstacles.push({ x: width + 20, y: isTall ? groundY - 46 : groundY - 28, w: isTall ? 22 : 26, h: isTall ? 46 : 28 });
+      }
+      if (frame % 85 === 0) {
+        sparks.push({ x: width + 30, y: groundY - 55 - Math.random() * 55, r: 8 });
+      }
+    }
+
+    function drawPlayer(era) {
+      const px = player.x, py = player.y;
+      const runOffset = player.jumps === 0 ? Math.sin(frame * 0.35) * 4 : 0;
+      ctx.save();
+      ctx.fillStyle = '#f59e0b'; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(px + 13, py + 9, 7, 0, Math.PI * 2); ctx.fill();
+      if (era.tool === 'helmet') {
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px + 13, py + 9, 10, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillRect(px + 8, py + 17, 10, 14);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(px + 11, py + 31); ctx.lineTo(px + 7 - runOffset, py + 42);
+      ctx.moveTo(px + 15, py + 31); ctx.lineTo(px + 19 + runOffset, py + 42);
+      ctx.stroke();
+      ctx.strokeStyle = era.accent; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(px + 18, py + 22); ctx.lineTo(px + 27, py + 13); ctx.stroke();
+      if (era.tool === 'torch') {
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(px + 28, py + 11, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function update() {
+      if (state !== 'play') return;
+      frame++; score += 0.25; speed = Math.min(11, 5.2 + score / 450);
+      player.vy += player.gravity; player.y += player.vy;
+      if (player.y >= groundY - player.h) { player.y = groundY - player.h; player.vy = 0; player.jumps = 0; }
+      spawnEntities();
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i]; o.x -= speed;
+        if (player.x + 5 < o.x + o.w - 4 && player.x + player.w - 5 > o.x + 4 && player.y + 4 < o.y + o.h && player.y + player.h > o.y + 4) {
+          state = 'gameover';
+          if (Math.floor(score) > bestScore) { bestScore = Math.floor(score); localStorage.setItem('homo_bora_best', bestScore); }
+        }
+        if (o.x + o.w < 0) obstacles.splice(i, 1);
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.x -= speed;
+        if (Math.hypot(player.x + player.w / 2 - s.x, player.y + player.h / 2 - s.y) < 22) { score += 50; sparks.splice(i, 1); continue; }
+        if (s.x < -20) sparks.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      const era = getCurrentEra();
+      ctx.fillStyle = era.sky; ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      for (const st of stars) {
+        if (state === 'play') st.x -= speed * 0.15;
+        if (st.x < 0) st.x = width;
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = era.ground; ctx.fillRect(0, groundY, width, height - groundY);
+      ctx.strokeStyle = era.accent; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(width, groundY); ctx.stroke();
+      for (const o of obstacles) {
+        ctx.fillStyle = era.accent;
+        ctx.beginPath(); ctx.moveTo(o.x, o.y + o.h); ctx.lineTo(o.x + o.w / 2, o.y); ctx.lineTo(o.x + o.w, o.y + o.h); ctx.closePath(); ctx.fill();
+      }
+      for (const s of sparks) {
+        ctx.save(); ctx.fillStyle = '#fde047'; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      drawPlayer(era);
+      ctx.fillStyle = '#f3f4f6'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(era.name, 12, 22);
+      ctx.textAlign = 'right'; ctx.fillText(`Счёт: ${Math.floor(score)} | Рекорд: ${bestScore}`, width - 12, 22);
+      if (state === 'start' || state === 'gameover') {
+        ctx.fillStyle = 'rgba(11,15,25,0.82)'; ctx.fillRect(0, 0, width, height);
+        ctx.textAlign = 'center'; ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 18px sans-serif';
+        ctx.fillText(state === 'start' ? 'ХОМО БОРА: ПУТЬ ЭВОЛЮЦИИ' : 'ЭВОЛЮЦИЯ ПРЕРВАЛАСЬ!', width / 2, height / 2 - 14);
+        ctx.fillStyle = '#e5e7eb'; ctx.font = '13px sans-serif';
+        ctx.fillText(state === 'start' ? 'Нажмите на экран, чтобы бежать' : `Результат: ${Math.floor(score)} • Нажмите для рестарта`, width / 2, height / 2 + 14);
+      }
+      requestAnimationFrame(() => { update(); draw(); });
+    }
+    draw();
+  </script>
+</body>
+</html>

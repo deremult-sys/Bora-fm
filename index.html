@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bora FM — Самые первые в истории</title>
+    <link rel="stylesheet" href="style.css">
+          <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+
+</head>
+<body>
+
+    <header class="header">
+        <div class="container header-content">
+            <div class="logo-block">
+                <div class="logo-title">BORA <span>FM</span></div>
+                <div class="logo-subtitle">Самые первые в истории</div>
+            </div>
+
+            <!-- СЛОТ ДЛЯ БУДУЩИХ ВИДЖЕТОВ (Часы, Погода и т.д.) -->
+            <div id="header-widgets" class="header-widgets"></div>
+
+            <!-- ПЛЕЕР ПРЯМОГО ЭФИРА -->
+            <div class="live-player">
+                <button id="live-play-btn" class="btn-live">
+                    <span class="pulse-dot"></span>
+                    <span id="live-btn-text">Включить Прямой эфир 24/7</span>
+                </button>
+                <div class="volume-box">
+                    <span>🔊</span>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.8">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="tabs-nav">
+        <div class="container">
+            <button class="tab-btn active" data-tab="catalog">🎵 Каталог треков</button>
+            <button class="tab-btn" data-tab="game">🎮 Мини-игра (Скоро)</button>
+            <button class="tab-btn" data-tab="about">📖 О проекте</button>
+        </div>
+    </nav>
+
+    <main class="container main-content">
+
+        <!-- ВКЛАДКА 1: КАТАЛОГ И АКТИВНЫЙ ТРЕК -->
+        <section id="tab-catalog" class="tab-section active">
+            
+            <div id="now-playing-card" class="now-playing-card hidden">
+                <div class="np-header">
+                    <div>
+                        <span class="badge">Трек по запросу</span>
+                        <h2 id="np-title">Название трека</h2>
+                        <p id="np-cycle" class="np-cycle">Цикл</p>
+                    </div>
+                    <button id="np-close-btn" class="btn-close">✕ Закрыть</button>
+                </div>
+
+                <audio id="ondemand-audio" controls class="custom-audio"></audio>
+
+                <div class="np-subtabs">
+                    <button class="subtab-btn active" data-subtab="lyrics">📜 Текст песни</button>
+                    <button class="subtab-btn" data-subtab="fact">🏛 Исторический факт</button>
+                    <button class="subtab-btn hidden" id="btn-show-video" data-subtab="video">🎬 Смотреть клип</button>
+                </div>
+
+                <div class="np-subcontent">
+                    <div id="subtab-lyrics" class="subtab-pane active">
+                        <pre id="np-lyrics-text">Текст песни загружается...</pre>
+                    </div>
+                    <div id="subtab-fact" class="subtab-pane">
+                        <p id="np-fact-text">Историческая справка загружается...</p>
+                    </div>
+                    <div id="subtab-video" class="subtab-pane">
+                        <video id="np-video-player" controls preload="none" class="custom-video"></video>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls-bar">
+                <div class="cycle-filters">
+                    <button class="filter-btn active" data-cycle="all">Все треки</button>
+                    <button class="filter-btn" data-cycle="1">Цикл I: Хроника Земли</button>
+                    <button class="filter-btn" data-cycle="2">Цикл II: Великие первооткрыватели</button>
+                </div>
+                <input type="text" id="search-input" class="search-input" placeholder="🔍 Поиск по названию или эпохе...">
+            </div>
+
+            <div id="tracks-list" class="tracks-grid"></div>
+        </section>
+
+        <!-- ВКЛАДКА 2: КОНТЕЙНЕР ПОД БУДУЩУЮ МИНИ-ИГРУ -->
+        <section id="tab-game" class="tab-section">
+            <div id="game-container" class="game-placeholder">
+                <h2>🎮 Историческая мини-игра Bora FM</h2>
+                <p>Раздел в разработке. Радио продолжит играть в фоне, пока вы проходите испытания!</p>
+                <div class="game-box-preview">Место для подключения HTML5 / Canvas игры</div>
+            </div>
+        </section>
+
+        <!-- ВКЛАДКА 3: О ПРОЕКТЕ -->
+        <section id="tab-about" class="tab-section">
+            <div class="about-card">
+                <h2>О радиостанции Bora FM — «Самые первые в истории»</h2>
+                <p>Музыкально-образовательный проект. Авторские композиции охватывают всю историю нашего мира: от Большого взрыва и зарождения жизни до величайших научных открытий человечества.</p>
+                <ul>
+                    <li><strong>Цикл I. Самые первые: Хроника Земли</strong> — путь эволюции планеты и появления Homo sapiens.</li>
+                    <li><strong>Цикл II. Великие: первооткрыватели, изобретатели и основоположники наук</strong> — истории гениев от античности до XX века.</li>
+                </ul>
+            </div>
+        </section>
+
+    </main>
+
+    <audio id="live-stream-audio" preload="none"></audio>
+    <script src="app.js"></script>
+    <script src="game.js"></script>
+
+</body>
+</html>
