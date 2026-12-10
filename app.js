@@ -21,7 +21,8 @@ const TRACK_FILES = {
   17: '17-dinosaurs.m4a',
   18: '18-lucy.m4a',
   19: '19-fire.m4a',
-  20: '21-homo-sapiens.m4a'
+  20: '20-ice-age.m4a',
+  21: '21-homo-sapiens.m4a'
 };
 
 const liveAudio = document.getElementById('live-stream-audio');
