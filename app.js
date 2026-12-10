@@ -132,8 +132,10 @@ function playTrack(track) {
 
   switchSubtab('lyrics');
 
-  const fileName = TRACK_FILES[track.number];
-  const finalUrl = fileName ? (AUDIO_BASE_URL + fileName) : track.audioUrl;
+    const fileName = TRACK_FILES[track.number];
+  const finalUrl = fileName ? (AUDIO_BASE_URL + fileName) : (track.audioUrl && !track.audioUrl.startsWith('http') ? AUDIO_BASE_URL + track.audioUrl : track.audioUrl);
+
+
 
   ondemandAudio.src = finalUrl;
   ondemandAudio.load();
@@ -167,11 +169,14 @@ function renderTracks() {
     list.appendChild(card);
   });
 }
-
-fetch('tracks.json')
-  .then(res => res.json())
-  .then(data => {
-    allTracks = data;
+Promise.all([
+  fetch('tracks.json').then(res => res.json()),
+  fetch('tracks-cycle2.json').then(res => res.ok ? res.json() : []).catch(() => [])
+])
+  .then(([cycle1, cycle2]) => {
+    allTracks = [...cycle1, ...cycle2];
     renderTracks();
   })
   .catch(err => console.error('Ошибка загрузки каталога:', err));
+
+
