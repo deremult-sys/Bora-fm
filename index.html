@@ -5,9 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bora FM — Самые первые в истории</title>
     <link rel="stylesheet" href="style.css">
-          <link rel="icon" type="image/png" href="logo.png">
-  <link rel="apple-touch-icon" href="logo.png">
-
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
 </head>
 <body>
 
@@ -18,10 +17,8 @@
                 <div class="logo-subtitle">Самые первые в истории</div>
             </div>
 
-            <!-- СЛОТ ДЛЯ БУДУЩИХ ВИДЖЕТОВ (Часы, Погода и т.д.) -->
             <div id="header-widgets" class="header-widgets"></div>
 
-            <!-- ПЛЕЕР ПРЯМОГО ЭФИРА -->
             <div class="live-player">
                 <button id="live-play-btn" class="btn-live">
                     <span class="pulse-dot"></span>
@@ -45,7 +42,6 @@
 
     <main class="container main-content">
 
-        <!-- ВКЛАДКА 1: КАТАЛОГ И АКТИВНЫЙ ТРЕК -->
         <section id="tab-catalog" class="tab-section active">
             
             <div id="now-playing-card" class="now-playing-card hidden">
@@ -58,23 +54,19 @@
                     <button id="np-close-btn" class="btn-close">✕ Закрыть</button>
                 </div>
 
-                <audio id="ondemand-audio" controls class="custom-audio"></audio>
+                <audio id="ondemand-audio" controls controlsList="nodownload" class="custom-audio"></audio>
 
                 <div class="np-subtabs">
-                    <button class="subtab-btn active" data-subtab="lyrics">📜 Текст песни</button>
-                    <button class="subtab-btn" data-subtab="fact">🏛 Исторический факт</button>
+                    <button class="subtab-btn active" data-subtab="fact">🏛 Исторический факт</button>
                     <button class="subtab-btn hidden" id="btn-show-video" data-subtab="video">🎬 Смотреть клип</button>
                 </div>
 
                 <div class="np-subcontent">
-                    <div id="subtab-lyrics" class="subtab-pane active">
-                        <pre id="np-lyrics-text">Текст песни загружается...</pre>
-                    </div>
-                    <div id="subtab-fact" class="subtab-pane">
+                    <div id="subtab-fact" class="subtab-pane active">
                         <p id="np-fact-text">Историческая справка загружается...</p>
                     </div>
                     <div id="subtab-video" class="subtab-pane">
-                        <video id="np-video-player" controls preload="none" class="custom-video"></video>
+                        <video id="np-video-player" controls controlsList="nodownload" preload="none" class="custom-video"></video>
                     </div>
                 </div>
             </div>
@@ -91,7 +83,6 @@
             <div id="tracks-list" class="tracks-grid"></div>
         </section>
 
-        <!-- ВКЛАДКА 2: КОНТЕЙНЕР ПОД БУДУЩУЮ МИНИ-ИГРУ -->
         <section id="tab-game" class="tab-section">
             <div id="game-container" class="game-placeholder">
                 <h2>🎮 Историческая мини-игра Bora FM</h2>
@@ -100,15 +91,26 @@
             </div>
         </section>
 
-        <!-- ВКЛАДКА 3: О ПРОЕКТЕ -->
         <section id="tab-about" class="tab-section">
             <div class="about-card">
                 <h2>О радиостанции Bora FM — «Самые первые в истории»</h2>
-                <p>Музыкально-образовательный проект. Авторские композиции охватывают всю историю нашего мира: от Большого взрыва и зарождения жизни до величайших научных открытий человечества.</p>
+                <p>Музыкально-образовательный авторский проект. Композиции охватывают всю историю нашего мира: от Большого взрыва и зарождения жизни до величайших научных открытий и изобретений человечества.</p>
                 <ul>
                     <li><strong>Цикл I. Самые первые: Хроника Земли</strong> — путь эволюции планеты и появления Homo sapiens.</li>
-                    <li><strong>Цикл II. Великие: первооткрыватели, изобретатели и основоположники наук</strong> — истории гениев от античности до XX века.</li>
+                    <li><strong>Цикл II. Великие: первооткрыватели, изобретатели и основоположники наук</strong> — истории гениев и открытий от древности до современности.</li>
                 </ul>
+
+                <div style="margin-top:22px;padding-top:18px;border-top:1px solid #243049;">
+                    <h3 style="color:#f59e0b;font-size:17px;margin-bottom:8px;">⚖️ Авторские права и защита контента</h3>
+                    <p style="font-size:14px;color:#d1d5db;">Все музыкальные произведения, фонограммы, тексты песен, концепция и материалы, размещённые на сайте <strong>bora-fm.ru</strong>, являются объектами авторского и смежных прав.</p>
+                    <p style="font-size:14px;color:#9ca3af;margin-top:8px;">Любое незаконное копирование, скачивание, публичное воспроизведение, переработка или коммерческое использование материалов без письменного разрешения правообладателя запрещены и влекут гражданскую, административную и уголовную ответственность в соответствии со <strong>ст. 1259, 1301 ГК РФ</strong>, <strong>ст. 7.12 КоАП РФ</strong> и <strong>ст. 146 УК РФ</strong> (нарушение авторских и смежных прав).</p>
+                </div>
+
+                <div style="margin-top:22px;padding-top:18px;border-top:1px solid #243049;">
+                    <h3 style="color:#f59e0b;font-size:17px;margin-bottom:8px;">🤝 Взаимодействие и сотрудничество</h3>
+                    <p style="font-size:14px;color:#d1d5db;margin-bottom:12px;">Открыты к предложениям по образовательным и медийным проектам, лицензированию композиций, партнёрству и размещению рекламы в эфире Bora FM.</p>
+                    <a href="https://t.me/feyksy" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#f59e0b;color:#000;font-weight:700;font-size:14px;padding:10px 18px;border-radius:10px;text-decoration:none;">✉️ Написать автору в Telegram (@feyksy)</a>
+                </div>
             </div>
         </section>
 

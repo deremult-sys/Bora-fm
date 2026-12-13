@@ -141,7 +141,8 @@ function playTrack(track) {
 
   switchSubtab('fact');
 
-  const fileName = TRACK_FILES[track.number];
+  const fileName = (track.cycle === 1) ? TRACK_FILES[track.number] : null;
+
   const finalUrl = fileName ? (AUDIO_BASE_URL + fileName) : (track.audioUrl && !track.audioUrl.startsWith('http') ? AUDIO_BASE_URL + track.audioUrl : track.audioUrl);
 
   ondemandAudio.src = finalUrl;
