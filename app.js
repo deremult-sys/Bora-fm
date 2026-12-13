@@ -32,9 +32,9 @@ const volumeSlider = document.getElementById('volume-slider');
 
 const ondemandAudio = document.getElementById('ondemand-audio');
 const npCard = document.getElementById('now-playing-card');
+const npCloseBtn = document.getElementById('np-close-btn');
 const npTitle = document.getElementById('np-title');
 const npCycle = document.getElementById('np-cycle');
-const npLyrics = document.getElementById('np-lyrics-text');
 const npFact = document.getElementById('np-fact-text');
 const npVideo = document.getElementById('np-video-player');
 const btnShowVideo = document.getElementById('btn-show-video');
@@ -49,6 +49,16 @@ volumeSlider.addEventListener('input', (e) => {
   ondemandAudio.volume = vol;
   npVideo.volume = vol;
 });
+
+if (npCloseBtn) {
+  npCloseBtn.addEventListener('click', () => {
+    ondemandAudio.pause();
+    ondemandAudio.src = '';
+    npVideo.pause();
+    npVideo.src = '';
+    npCard.classList.add('hidden');
+  });
+}
 
 livePlayBtn.addEventListener('click', () => {
   if (isLivePlaying) {
@@ -118,7 +128,6 @@ function playTrack(track) {
   npCard.classList.remove('hidden');
   npTitle.textContent = `${track.number}. ${track.title}`;
   npCycle.textContent = getCycleName(track.cycle);
-  npLyrics.textContent = track.lyrics || 'Текст для этой песни скоро появится.';
   npFact.textContent = track.fact || 'Историческая справка скоро появится.';
 
   if (track.videoUrl) {
@@ -130,12 +139,10 @@ function playTrack(track) {
     npVideo.src = '';
   }
 
-  switchSubtab('lyrics');
+  switchSubtab('fact');
 
-    const fileName = TRACK_FILES[track.number];
+  const fileName = TRACK_FILES[track.number];
   const finalUrl = fileName ? (AUDIO_BASE_URL + fileName) : (track.audioUrl && !track.audioUrl.startsWith('http') ? AUDIO_BASE_URL + track.audioUrl : track.audioUrl);
-
-
 
   ondemandAudio.src = finalUrl;
   ondemandAudio.load();
@@ -169,6 +176,7 @@ function renderTracks() {
     list.appendChild(card);
   });
 }
+
 Promise.all([
   fetch('tracks.json').then(res => res.json()),
   fetch('tracks-cycle2.json').then(res => res.ok ? res.json() : []).catch(() => [])
@@ -178,5 +186,3 @@ Promise.all([
     renderTracks();
   })
   .catch(err => console.error('Ошибка загрузки каталога:', err));
-
-
