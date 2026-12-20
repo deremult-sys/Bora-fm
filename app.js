@@ -237,8 +237,40 @@
   function stopCardMedia() {
     const cardAudio = document.getElementById('card-audio-player');
     const cardVideo = document.getElementById('card-video-player');
-    if (cardAudio) cardAudio.pause();
-    if (cardVideo) cardVideo.pause();
+    if (cardAudio) {
+      cardAudio.pause();
+      cardAudio.removeAttribute('src');
+      cardAudio.load();
+    }
+    if (cardVideo) {
+      cardVideo.pause();
+      cardVideo.removeAttribute('src');
+      cardVideo.load();
+    }
+  }
+
+  function playRadioAtCurrentTime(live) {
+    if (!live || state.isMuted) return;
+
+    const seekAndPlay = () => {
+      try {
+        if (isFinite(radioAudio.duration) && live.elapsedSec < radioAudio.duration) {
+          radioAudio.currentTime = live.elapsedSec;
+        }
+      } catch (_) {}
+      radioAudio.play().catch(() => {});
+    };
+
+    if (radioAudio.src !== live.track.fullAudioUrl) {
+      radioAudio.src = live.track.fullAudioUrl;
+      radioAudio.addEventListener('loadeddata', seekAndPlay, { once: true });
+      radioAudio.load();
+    } else if (radioAudio.readyState >= 2) {
+      seekAndPlay();
+    } else {
+      radioAudio.addEventListener('loadeddata', seekAndPlay, { once: true });
+      radioAudio.load();
+    }
   }
 
   function syncRadioStream(forceSeek = false) {
@@ -257,22 +289,10 @@
       return;
     }
 
-    if (radioAudio.src !== live.track.fullAudioUrl || prevUrl !== live.track.fullAudioUrl) {
-      radioAudio.src = live.track.fullAudioUrl;
-      radioAudio.load();
-      radioAudio.addEventListener('loadedmetadata', () => {
-        if (live.elapsedSec < radioAudio.duration) {
-          radioAudio.currentTime = live.elapsedSec;
-        }
-        radioAudio.play().catch(() => {});
-      }, { once: true });
-    } else if (forceSeek || Math.abs(radioAudio.currentTime - live.elapsedSec) > 3) {
-      if (radioAudio.readyState >= 1 && live.elapsedSec < radioAudio.duration) {
-        radioAudio.currentTime = live.elapsedSec;
-      }
-      if (radioAudio.paused) {
-        radioAudio.play().catch(() => {});
-      }
+    if (radioAudio.src !== live.track.fullAudioUrl || prevUrl !== live.track.fullAudioUrl || forceSeek) {
+      playRadioAtCurrentTime(live);
+    } else if (Math.abs(radioAudio.currentTime - live.elapsedSec) > 3) {
+      playRadioAtCurrentTime(live);
     } else if (radioAudio.paused) {
       radioAudio.play().catch(() => {});
     }
@@ -285,7 +305,8 @@
     if (state.isMuted) {
       radioAudio.pause();
     } else {
-      syncRadioStream(true);
+      const live = getLiveBroadcastState();
+      playRadioAtCurrentTime(live);
     }
     updateRadioUI();
   }
@@ -905,6 +926,7 @@
     });
 
     navPlaylistBtn.addEventListener('click', () => {
+      stopCardMedia();
       state.playlistStep = 'eras';
       switchView('playlist');
     });
