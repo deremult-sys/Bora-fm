@@ -1,124 +1,99 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bora FM — Самые первые в истории</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" type="image/png" href="logo.png">
-    <link rel="apple-touch-icon" href="logo.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Bora FM — Самые первые в истории</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Внешний фон для широких экранов Windows -->
+  <canvas id="outer-bg-canvas"></canvas>
 
-    <header class="header">
-        <div class="container header-content">
-            <div class="logo-block">
-                <div class="logo-title">BORA <span>FM</span></div>
-                <div class="logo-subtitle">Самые первые в истории</div>
-            </div>
+  <!-- Единый прямоугольный каркас 9:16 -->
+  <div id="app-shell" class="app-shell">
+    
+    <!-- ВЕРХ 12%: Статичный космос и два парных логотипа -->
+    <header class="top-bar">
+      <button id="nav-radio" class="logo-btn active" aria-label="Онлайн-радио">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
+          <circle cx="32" cy="32" r="26" stroke="#E8EEF5" stroke-width="1.6" stroke-opacity="0.35"/>
+          <circle cx="32" cy="32" r="18" stroke="#E8EEF5" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <circle cx="32" cy="32" r="10" stroke="#F5B041" stroke-width="2"/>
+          <circle cx="32" cy="32" r="3.5" fill="#F5B041"/>
+        </svg>
+        <span>Эфир</span>
+      </button>
 
-            <div id="header-widgets" class="header-widgets"></div>
+      <div class="brand-center">
+        <h1>BORA FM</h1>
+        <p>Самые первые в истории</p>
+      </div>
 
-            <div class="live-player">
-                <button id="live-play-btn" class="btn-live">
-                    <span class="pulse-dot"></span>
-                    <span id="live-btn-text">Включить Прямой эфир 24/7</span>
-                </button>
-                <div class="volume-box">
-                    <span>🔊</span>
-                    <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.8">
-                </div>
-            </div>
-        </div>
+      <button id="nav-playlist" class="logo-btn" aria-label="Плейлист">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
+          <line x1="14" y1="20" x2="36" y2="20" stroke="#E8EEF5" stroke-width="2" stroke-linecap="round"/>
+          <line x1="14" y1="32" x2="30" y2="32" stroke="#E8EEF5" stroke-width="2" stroke-linecap="round"/>
+          <line x1="14" y1="44" x2="36" y2="44" stroke="#E8EEF5" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="38,22 52,32 38,42" stroke="#F5B041" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>Плейлист</span>
+      </button>
     </header>
 
-    <nav class="tabs-nav">
-        <div class="container">
-            <button class="tab-btn active" data-tab="catalog">🎵 Каталог треков</button>
-            <button class="tab-btn" data-tab="game">🎮 Мини-игра (Скоро)</button>
-            <button class="tab-btn" data-tab="about">📖 О проекте</button>
-        </div>
-    </nav>
-
-    <main class="container main-content">
-
-        <section id="tab-catalog" class="tab-section active">
-            
-            <div id="now-playing-card" class="now-playing-card hidden">
-                <div class="np-header">
-                    <div>
-                        <span class="badge">Трек по запросу</span>
-                        <h2 id="np-title">Название трека</h2>
-                        <p id="np-cycle" class="np-cycle">Цикл</p>
-                    </div>
-                    <button id="np-close-btn" class="btn-close">✕ Закрыть</button>
-                </div>
-
-                <audio id="ondemand-audio" controls controlsList="nodownload" class="custom-audio"></audio>
-
-                <div class="np-subtabs">
-                    <button class="subtab-btn active" data-subtab="fact">🏛 Исторический факт</button>
-                    <button class="subtab-btn hidden" id="btn-show-video" data-subtab="video">🎬 Смотреть клип</button>
-                </div>
-
-                <div class="np-subcontent">
-                    <div id="subtab-fact" class="subtab-pane active">
-                        <p id="np-fact-text">Историческая справка загружается...</p>
-                    </div>
-                    <div id="subtab-video" class="subtab-pane">
-                        <video id="np-video-player" controls controlsList="nodownload" preload="none" class="custom-video"></video>
-                    </div>
-                </div>
-            </div>
-
-            <div class="controls-bar">
-                <div class="cycle-filters">
-                    <button class="filter-btn active" data-cycle="all">Все треки</button>
-                    <button class="filter-btn" data-cycle="1">Цикл I: Хроника Земли</button>
-                    <button class="filter-btn" data-cycle="2">Цикл II: Великие первооткрыватели</button>
-                </div>
-                <input type="text" id="search-input" class="search-input" placeholder="🔍 Поиск по названию или эпохе...">
-            </div>
-
-            <div id="tracks-list" class="tracks-grid"></div>
-        </section>
-
-        <section id="tab-game" class="tab-section">
-            <div id="game-container" class="game-placeholder">
-                <h2>🎮 Историческая мини-игра Bora FM</h2>
-                <p>Раздел в разработке. Радио продолжит играть в фоне, пока вы проходите испытания!</p>
-                <div class="game-box-preview">Место для подключения HTML5 / Canvas игры</div>
-            </div>
-        </section>
-
-        <section id="tab-about" class="tab-section">
-            <div class="about-card">
-                <h2>О радиостанции Bora FM — «Самые первые в истории»</h2>
-                <p>Музыкально-образовательный авторский проект. Композиции охватывают всю историю нашего мира: от Большого взрыва и зарождения жизни до величайших научных открытий и изобретений человечества.</p>
-                <ul>
-                    <li><strong>Цикл I. Самые первые: Хроника Земли</strong> — путь эволюции планеты и появления Homo sapiens.</li>
-                    <li><strong>Цикл II. Великие: первооткрыватели, изобретатели и основоположники наук</strong> — истории гениев и открытий от древности до современности.</li>
-                </ul>
-
-                <div style="margin-top:22px;padding-top:18px;border-top:1px solid #243049;">
-                    <h3 style="color:#f59e0b;font-size:17px;margin-bottom:8px;">⚖️ Авторские права и защита контента</h3>
-                    <p style="font-size:14px;color:#d1d5db;">Все музыкальные произведения, фонограммы, тексты песен, концепция и материалы, размещённые на сайте <strong>bora-fm.ru</strong>, являются объектами авторского и смежных прав.</p>
-                    <p style="font-size:14px;color:#9ca3af;margin-top:8px;">Любое незаконное копирование, скачивание, публичное воспроизведение, переработка или коммерческое использование материалов без письменного разрешения правообладателя запрещены и влекут гражданскую, административную и уголовную ответственность в соответствии со <strong>ст. 1259, 1301 ГК РФ</strong>, <strong>ст. 7.12 КоАП РФ</strong> и <strong>ст. 146 УК РФ</strong> (нарушение авторских и смежных прав).</p>
-                </div>
-
-                <div style="margin-top:22px;padding-top:18px;border-top:1px solid #243049;">
-                    <h3 style="color:#f59e0b;font-size:17px;margin-bottom:8px;">🤝 Взаимодействие и сотрудничество</h3>
-                    <p style="font-size:14px;color:#d1d5db;margin-bottom:12px;">Открыты к предложениям по образовательным и медийным проектам, лицензированию композиций, партнёрству и размещению рекламы в эфире Bora FM.</p>
-                    <a href="https://t.me" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#f59e0b;color:#000;font-weight:700;font-size:14px;padding:10px 18px;border-radius:10px;text-decoration:none;">✉️ Написать автору в Telegram (@feyksy)</a>
-                </div>
-            </div>
-        </section>
-
+    <!-- ЦЕНТР 74%: Сцена бесконечности (космос-небо-горизонт-земля) и сменный контент -->
+    <main class="center-stage">
+      <canvas id="infinity-canvas"></canvas>
+      <div id="stage-content" class="stage-content"></div>
     </main>
 
-    <audio id="live-stream-audio" preload="none"></audio>
-    <script src="app.js"></script>
-    <script src="game.js"></script>
+    <!-- НИЗ 14%: Статичный глубокий синий и 5 кнопок -->
+    <nav class="bottom-dock" aria-label="Разделы">
+      <button class="dock-btn" data-tab="know">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M12 11V16M12 8H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>Знай</span>
+      </button>
 
+      <button class="dock-btn" data-tab="games">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="6" width="18" height="12" rx="4" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M8 10V14M6 12H10M15 11H15.01M17 13H17.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span>Игры</span>
+      </button>
+
+      <button class="dock-btn" data-tab="order">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 6H20V16H7L4 19V6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M9 10H15M9 13H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span>Заказ</span>
+      </button>
+
+      <button class="dock-btn" data-tab="media">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 5H11V19H4V5ZM13 5H20V19H13V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+        <span>Медиа</span>
+      </button>
+
+      <button class="dock-btn" data-tab="shara">
+        <svg viewBox="0 0 24 24" fill="none">
+          <polygon points="12,3 14.8,9 21,9.8 16.5,14.2 17.6,20.5 12,17.5 6.4,20.5 7.5,14.2 3,9.8 9.2,9" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+        <span>Шара</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- Скрытый аудиоплеер для онлайн-эфира -->
+  <audio id="radio-audio" preload="none" crossorigin="anonymous"></audio>
+
+  <script src="tracks-data.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
