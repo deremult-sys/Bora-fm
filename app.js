@@ -52,6 +52,12 @@
     }
   ];
 
+  // Точные имена файлов из репозитория Bora-audio для нестандартных случаев
+  const EXACT_FILE_OVERRIDES = {
+    90: '90-henry-bessemer-converter.m4a.m4a',
+    97: '97-johannes-gutenberg-printing-press_.m4a'
+  };
+
   const state = {
     categories: [],
     allTracks: [],
@@ -70,7 +76,6 @@
   };
 
   let isRadioLoading = false;
-  let triedLowercaseFallback = false;
 
   const stageContent = document.getElementById('stage-content');
   const navRadioBtn = document.getElementById('nav-radio');
@@ -122,10 +127,32 @@
     return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
   }
 
+  // Точное приведение имени файла к реальному файлу в Bora-audio (№01–51 без _, №52–148 с _.m4a)
   function resolveAudioUrl(url) {
     if (!url) return '';
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    return AUDIO_BASE_URL + url.trim();
+    const clean = url.trim();
+    if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
+
+    const numMatch = clean.match(/^(\d+)-/);
+    if (numMatch) {
+      const trackNum = parseInt(numMatch[1], 10);
+      if (EXACT_FILE_OVERRIDES[trackNum]) {
+        return AUDIO_BASE_URL + EXACT_FILE_OVERRIDES[trackNum];
+      }
+      if (trackNum >= 52) {
+        if (clean.endsWith('_.m4a') || clean.endsWith('.m4a.m4a')) {
+          return AUDIO_BASE_URL + clean;
+        }
+        if (clean.endsWith('.m4a')) {
+          return AUDIO_BASE_URL + clean.slice(0, -4) + '_.m4a';
+        }
+        if (clean.endsWith('.mp3')) {
+          return AUDIO_BASE_URL + clean + '_.m4a';
+        }
+      }
+    }
+
+    return AUDIO_BASE_URL + clean;
   }
 
   function safeParseJsonArray(rawText) {
@@ -258,11 +285,11 @@
     }
   }
 
-  function playRadioAtCurrentTime(live, customUrl = null) {
+  function playRadioAtCurrentTime(live) {
     if (!live || state.isMuted) return;
 
     radioAudio.removeAttribute('crossorigin');
-    const targetUrl = customUrl || live.track.fullAudioUrl;
+    const targetUrl = live.track.fullAudioUrl;
 
     const applySeekAndPlay = () => {
       const freshLive = getLiveBroadcastState() || live;
@@ -279,7 +306,6 @@
 
     if (radioAudio.src !== targetUrl) {
       isRadioLoading = true;
-      if (!customUrl) triedLowercaseFallback = false;
       radioAudio.src = targetUrl;
       radioAudio.addEventListener('canplay', applySeekAndPlay, { once: true });
       radioAudio.load();
@@ -299,16 +325,6 @@
     const live = getLiveBroadcastState();
     if (!live) return;
 
-    const lowerFile = live.track.audioUrl ? live.track.audioUrl.toLowerCase() : '';
-    const lowerUrl = resolveAudioUrl(lowerFile);
-
-    if (!triedLowercaseFallback && lowerUrl && lowerUrl !== radioAudio.src) {
-      triedLowercaseFallback = true;
-      playRadioAtCurrentTime(live, lowerUrl);
-      return;
-    }
-
-    triedLowercaseFallback = false;
     state.skipOffsetSec += (live.remainingSec + 1);
     const nextLive = getLiveBroadcastState();
     if (nextLive) {
@@ -348,7 +364,6 @@
     if (isRadioLoading && !forceSeek) return;
 
     if (prevId !== currId || forceSeek) {
-      triedLowercaseFallback = false;
       playRadioAtCurrentTime(live);
     } else if (radioAudio.readyState >= 2 && Math.abs(radioAudio.currentTime - live.elapsedSec) > 4) {
       playRadioAtCurrentTime(live);
