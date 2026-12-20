@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    BORA FM — Главная логика (app.js)
    Собственный бесплатный 24/7 онлайн-эфир на JS + 3D-сцена бесконечности
    ========================================================================== */
@@ -53,8 +53,8 @@
   ];
 
   const EXACT_FILE_OVERRIDES = {
-    90: '90-henry-bessemer-converter.m4a.m4a',
-    97: '97-johannes-gutenberg-printing-press_.m4a'
+    90: '090-henry-bessemer-converter.m4a',
+    97: '097-johannes-gutenberg-printing-press.m4a'
   };
 
   const state = {
@@ -128,26 +128,20 @@
 
   function resolveAudioUrl(url) {
     if (!url) return '';
-    const clean = url.trim();
+    let clean = url.trim();
     if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
 
-    const numMatch = clean.match(/^(\d+)-/);
+    clean = clean.toLowerCase();
+    clean = clean.replace(/\.m4a\.m4a$/, '.m4a').replace(/_\.m4a$/, '.m4a').replace(/\.mp3$/, '.m4a');
+
+    const numMatch = clean.match(/^(\d+)-(.+)$/);
     if (numMatch) {
       const trackNum = parseInt(numMatch[1], 10);
       if (EXACT_FILE_OVERRIDES[trackNum]) {
         return AUDIO_BASE_URL + EXACT_FILE_OVERRIDES[trackNum];
       }
-      if (trackNum >= 52) {
-        if (clean.endsWith('_.m4a') || clean.endsWith('.m4a.m4a')) {
-          return AUDIO_BASE_URL + clean;
-        }
-        if (clean.endsWith('.m4a')) {
-          return AUDIO_BASE_URL + clean.slice(0, -4) + '_.m4a';
-        }
-        if (clean.endsWith('.mp3')) {
-          return AUDIO_BASE_URL + clean + '_.m4a';
-        }
-      }
+      const paddedNum = String(trackNum).padStart(3, '0');
+      clean = `${paddedNum}-${numMatch[2]}`;
     }
 
     return AUDIO_BASE_URL + clean;
