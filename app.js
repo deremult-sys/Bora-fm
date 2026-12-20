@@ -5,7 +5,8 @@
 (() => {
   'use strict';
 
-  const AUDIO_BASE_URL = 'https://github.io';
+   const AUDIO_HOST = 'deremult-sys.github.io';
+  const AUDIO_BASE_URL = 'https://' + AUDIO_HOST + '/Bora-audio/';
 
   const CATEGORY_FILES = [
     { key: 'nature',     title: 'Природа и Земля',                    subtitle: '13,8 млрд лет назад — 20 тыс. лет назад', file: 'tracks-nature.json',     theme: 'cosmos' },
