@@ -5,8 +5,11 @@
 (() => {
   'use strict';
 
-   const AUDIO_HOST = 'deremult-sys.github.io';
-  const AUDIO_BASE_URL = 'https://' + AUDIO_HOST + '/Bora-audio/';
+  const SLASH = String.fromCharCode(47);
+  const AUDIO_USER = 'deremult-sys';
+  const AUDIO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH;
+  const TG_HANDLE = 'feyksy';
+  const TG_URL = 'https:' + SLASH + SLASH + 't.me' + SLASH + TG_HANDLE;
 
   const CATEGORY_FILES = [
     { key: 'nature',     title: 'Природа и Земля',                    subtitle: '13,8 млрд лет назад — 20 тыс. лет назад', file: 'tracks-nature.json',     theme: 'cosmos' },
@@ -83,7 +86,7 @@
   }
 
   function createSvgIcon(paths) {
-    const ns = 'http://w3.org';
+    const ns = 'http:' + SLASH + SLASH + 'www.w3.org' + SLASH + '2000' + SLASH + 'svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', 'none');
@@ -299,7 +302,6 @@
     state.activeView = viewName;
     setActiveNavHighlight();
 
-    // Медиа-разделы (Игры, Медиа, Шара) останавливают звук эфира
     if (viewName === 'games' || viewName === 'media' || viewName === 'shara') {
       muteRadioForExternalMedia();
     }
@@ -618,7 +620,7 @@
   }
 
   /* ========================================================================
-     ТИХИЕ РАЗДЕЛЫ: «ЗНАЙ» (С ГК/КоАП/УК РФ И @feyksy) И «ЗАКАЗ»
+     ТИХИЕ РАЗДЕЛЫ: «ЗНАЙ» (С ГК/КоАП/УК РФ И @feyksy) И «ЗАКАЗ» (БЕЗ СБОРА ПДН)
      ======================================================================== */
   function renderKnowView() {
     clearStage();
@@ -640,8 +642,8 @@
       'Правовая информация: Все аудиовизуальные произведения, фонограммы и описания на сайте bora-fm.ru являются объектами авторского права и смежных прав (Часть IV ГК РФ, ст. 1259, 1270, 1301). Незаконное копирование, публичное воспроизведение или распространение без согласия правообладателя влечёт гражданско-правовую, административную (ст. 7.12 КоАП РФ) и уголовную (ст. 146 УК РФ) ответственность.'
     );
 
-    const link = el('a', 'action-link-btn', 'Связаться с автором: @feyksy');
-    link.href = 'https://t.me';
+    const link = el('a', 'action-link-btn', 'Связаться с автором: @' + TG_HANDLE);
+    link.href = TG_URL;
     link.target = '_blank';
     link.rel = 'noopener';
 
@@ -654,50 +656,27 @@
     const panel = el('div', 'info-panel');
 
     const h2 = el('h2', '', 'Заказ и сотрудничество');
-    const p = el('p', '', 'Предложите героя или событие для новых выпусков Bora FM либо оставьте заявку на сотрудничество и создание персональной композиции.');
+    const p1 = el('p', '', 'Предложите героя или историческое событие для новых выпусков Bora FM либо свяжитесь с автором по вопросам сотрудничества и создания персональной композиции.');
 
-    const form = el('form', 'order-form');
-    const nameInput = el('input', 'order-input');
-    nameInput.type = 'text';
-    nameInput.placeholder = 'Ваше имя или контакт (@telegram)';
-    nameInput.required = true;
+    const ul = document.createElement('ul');
+    ul.append(
+      el('li', '', 'Предложить тему в каталог «Самые первые в истории»'),
+      el('li', '', 'Заказать персональную песню о событии или человеке'),
+      el('li', '', 'Обсудить сотрудничество и информационное партнёрство')
+    );
 
-    const select = el('select', 'order-select');
-    const opt1 = el('option', '', 'Предложить тему в каталог Bora FM');
-    opt1.value = 'Тема в эфир';
-    const opt2 = el('option', '', 'Заказать персональную песню');
-    opt2.value = 'Персональная песня';
-    const opt3 = el('option', '', 'Сотрудничество и партнёрство');
-    opt3.value = 'Сотрудничество';
-    select.append(opt1, opt2, opt3);
+    const note = el(
+      'div',
+      'legal-box',
+      'Сайт bora-fm.ru не собирает и не обрабатывает персональные данные посетителей. Все заявки и предложения принимаются напрямую в личных сообщениях Telegram.'
+    );
 
-    const textarea = el('textarea', 'order-textarea');
-    textarea.placeholder = 'Опишите идею, исторический факт или пожелания...';
-    textarea.required = true;
-
-    const submitBtn = el('button', 'action-link-btn', 'Сформировать заявку');
-    submitBtn.type = 'submit';
-
-    const fb = el('div', 'legal-box');
-    fb.style.display = 'none';
-
-    const tgDirect = el('a', 'action-link-btn', 'Написать напрямую в Telegram (@feyksy)');
-    tgDirect.href = 'https://t.me';
+    const tgDirect = el('a', 'action-link-btn', 'Написать автору в Telegram (@' + TG_HANDLE + ')');
+    tgDirect.href = TG_URL;
     tgDirect.target = '_blank';
     tgDirect.rel = 'noopener';
-    tgDirect.style.background = 'rgba(245, 176, 65, 0.16)';
-    tgDirect.style.color = '#F5B041';
-    tgDirect.style.border = '1px solid #F5B041';
 
-    form.append(nameInput, select, textarea, submitBtn);
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      fb.style.display = 'block';
-      fb.textContent = `Заявка («${select.value}») от ${nameInput.value.trim()} принята: ${textarea.value.trim()}. Для быстрой связи продублируйте её в @feyksy.`;
-      form.reset();
-    });
-
-    panel.append(h2, p, form, fb, tgDirect);
+    panel.append(h2, p1, ul, note, tgDirect);
     stageContent.appendChild(panel);
   }
 
@@ -841,14 +820,12 @@
       const horizonY = h * 0.62;
       const cx = w * 0.5;
 
-      // 1. Космос и небо (выше горизонта)
       const skyGrad = iCtx.createLinearGradient(0, 0, 0, horizonY);
       skyGrad.addColorStop(0, pal.skyTop);
       skyGrad.addColorStop(1, pal.skyMid);
       iCtx.fillStyle = skyGrad;
       iCtx.fillRect(0, 0, w, horizonY);
 
-      // Звёзды с лёгким дыханием приближения/отдаления
       const zoomPulse = 1 + Math.sin(tick * 0.7) * 0.06;
       stars.forEach(s => {
         const sx = cx + s.x * (w * 0.52) * zoomPulse;
@@ -860,14 +837,12 @@
         iCtx.fill();
       });
 
-      // 2. Земля (ниже горизонта)
       const groundGrad = iCtx.createLinearGradient(0, horizonY, 0, h);
       groundGrad.addColorStop(0, pal.groundTop);
       groundGrad.addColorStop(1, pal.groundBot);
       iCtx.fillStyle = groundGrad;
       iCtx.fillRect(0, horizonY, w, h - horizonY);
 
-      // Перспективные лучи земли
       iCtx.strokeStyle = pal.line;
       iCtx.lineWidth = 1;
       const rays = 12;
@@ -879,7 +854,6 @@
         iCtx.stroke();
       }
 
-      // Горизонтальные кольца перспективы (эффект одновременного приближения и отдаления)
       const flowIn = (tick * 0.35) % 1;
       const flowOut = (1 - (tick * 0.22) % 1);
       [flowIn, flowOut].forEach((offset, layerIdx) => {
@@ -898,7 +872,6 @@
       });
       iCtx.globalAlpha = 1;
 
-      // 3. Свечение линии горизонта
       const glow = iCtx.createRadialGradient(cx, horizonY, 2, cx, horizonY, w * 0.65);
       glow.addColorStop(0, pal.horizon);
       glow.addColorStop(1, 'rgba(7, 11, 25, 0)');
@@ -907,7 +880,6 @@
       iCtx.fillRect(0, horizonY - w * 0.25, w, w * 0.5);
       iCtx.globalAlpha = 1;
 
-      // Внешний фон на широких экранах
       oCtx.fillStyle = '#03050c';
       oCtx.fillRect(0, 0, outerCanvas.width, outerCanvas.height);
 
@@ -923,7 +895,6 @@
   async function init() {
     initInfinityCanvases();
 
-    // Кнопка «Эфир» в шапке: если уже в эфире — работает как Mute/Unmute
     navRadioBtn.addEventListener('click', () => {
       stopCardMedia();
       if (state.activeView === 'radio') {
@@ -933,13 +904,11 @@
       }
     });
 
-    // Кнопка «Плейлист» в шапке
     navPlaylistBtn.addEventListener('click', () => {
       state.playlistStep = 'eras';
       switchView('playlist');
     });
 
-    // Нижние 5 кнопок
     dockBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         stopCardMedia();
@@ -947,7 +916,6 @@
       });
     });
 
-    // Скрытый вход в тасовку Фаро по 5 нажатиям на заголовок BORA FM
     if (brandTitle) {
       brandTitle.addEventListener('click', () => {
         state.adminClicks += 1;
