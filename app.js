@@ -1,6 +1,6 @@
 /* ==========================================================================
    BORA FM — Главная логика (app.js)
-   Собственный бесплатный 24/7 онлайн-эфир на JS + нотный плейлист
+   Собственный бесплатный 24/7 онлайн-эфир на JS + 3D-сцена бесконечности
    ========================================================================== */
 
 (() => {
@@ -809,7 +809,7 @@
   }
 
   /* ========================================================================
-     СЦЕНА БЕСКОНЕЧНОСТИ: КОСМОС / НЕБО / ГОРИЗОНТ / ЗЕМЛЯ
+     3D-СЦЕНА БЕСКОНЕЧНОСТИ: КОСМОС / НЕБО / ГОРИЗОНТ / ЗЕМЛЯ + ФОН WINDOWS
      ======================================================================== */
   function initInfinityCanvases() {
     const innerCanvas = document.getElementById('infinity-canvas');
@@ -820,17 +820,74 @@
     const oCtx = outerCanvas.getContext('2d');
 
     const palettes = {
-      cosmos:  { skyTop: '#070B19', skyMid: '#0E1F47', horizon: '#F5B041', groundTop: '#0A1329', groundBot: '#050914', line: 'rgba(130, 177, 255, 0.22)' },
-      sky:     { skyTop: '#070B19', skyMid: '#153870', horizon: '#85C1E9', groundTop: '#0B1D3A', groundBot: '#060D1C', line: 'rgba(133, 193, 233, 0.25)' },
-      horizon: { skyTop: '#090C1E', skyMid: '#283163', horizon: '#F39C12', groundTop: '#161B38', groundBot: '#070A17', line: 'rgba(245, 176, 65, 0.24)' },
-      earth:   { skyTop: '#070B19', skyMid: '#113347', horizon: '#58D68D', groundTop: '#0B2430', groundBot: '#051017', line: 'rgba(88, 214, 141, 0.22)' }
+      cosmos: {
+        skyTop: '#050814',
+        skyMid: '#0F2352',
+        nebulaA: 'rgba(92, 118, 255, 0.18)',
+        nebulaB: 'rgba(245, 176, 65, 0.14)',
+        sunCore: '#FFE599',
+        sunGlow: 'rgba(245, 176, 65, 0.45)',
+        groundTop: '#0B1633',
+        groundBot: '#040712',
+        rayColor: 'rgba(130, 177, 255, 0.28)',
+        ringIn: 'rgba(245, 176, 65, 0.34)',
+        ringOut: 'rgba(116, 185, 255, 0.24)'
+      },
+      sky: {
+        skyTop: '#060B1A',
+        skyMid: '#184487',
+        nebulaA: 'rgba(102, 178, 255, 0.22)',
+        nebulaB: 'rgba(162, 155, 254, 0.16)',
+        sunCore: '#D6EAF8',
+        sunGlow: 'rgba(133, 193, 233, 0.5)',
+        groundTop: '#0D254C',
+        groundBot: '#050C1C',
+        rayColor: 'rgba(133, 193, 233, 0.30)',
+        ringIn: 'rgba(133, 193, 233, 0.38)',
+        ringOut: 'rgba(162, 155, 254, 0.24)'
+      },
+      horizon: {
+        skyTop: '#09091C',
+        skyMid: '#36265C',
+        nebulaA: 'rgba(243, 156, 18, 0.20)',
+        nebulaB: 'rgba(231, 76, 60, 0.14)',
+        sunCore: '#FAD7A0',
+        sunGlow: 'rgba(243, 156, 18, 0.52)',
+        groundTop: '#1E1A3D',
+        groundBot: '#070814',
+        rayColor: 'rgba(245, 176, 65, 0.30)',
+        ringIn: 'rgba(245, 176, 65, 0.40)',
+        ringOut: 'rgba(235, 152, 78, 0.24)'
+      },
+      earth: {
+        skyTop: '#050A17',
+        skyMid: '#123C52',
+        nebulaA: 'rgba(88, 214, 141, 0.19)',
+        nebulaB: 'rgba(52, 152, 219, 0.16)',
+        sunCore: '#D4EFDF',
+        sunGlow: 'rgba(88, 214, 141, 0.46)',
+        groundTop: '#0C2B38',
+        groundBot: '#040E14',
+        rayColor: 'rgba(88, 214, 141, 0.28)',
+        ringIn: 'rgba(88, 214, 141, 0.38)',
+        ringOut: 'rgba(72, 201, 176, 0.24)'
+      }
     };
 
-    const stars = Array.from({ length: 85 }, () => ({
-      x: (Math.random() - 0.5) * 2,
-      y: Math.random() * 0.62,
+    // 180 объёмных 3D-звёзд, летящих из точки горизонта на зрителя
+    const warpStars = Array.from({ length: 180 }, () => ({
+      angle: Math.random() * Math.PI * 2,
       z: Math.random(),
-      r: Math.random() * 1.4 + 0.4,
+      speed: 0.0022 + Math.random() * 0.0038,
+      size: 0.6 + Math.random() * 1.5,
+      twinkle: Math.random() * Math.PI * 2
+    }));
+
+    // Фоновые звёзды для широкого экрана Windows
+    const outerStars = Array.from({ length: 140 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.5 + Math.random() * 1.6,
       phase: Math.random() * Math.PI * 2
     }));
 
@@ -846,76 +903,199 @@
     resize();
 
     let tick = 0;
+
     function renderFrame() {
-      tick += 0.012;
+      const speedMult = state.isMuted ? 0.75 : 1.25;
+      tick += 0.014 * speedMult;
+
       const w = innerCanvas.width;
       const h = innerCanvas.height;
       const pal = palettes[state.currentTheme] || palettes.cosmos;
-      const horizonY = h * 0.62;
+      const horizonY = h * 0.58;
       const cx = w * 0.5;
 
+      // 1. НЕБО И ДАЛЬНИЙ КОСМОС (выше горизонта)
       const skyGrad = iCtx.createLinearGradient(0, 0, 0, horizonY);
       skyGrad.addColorStop(0, pal.skyTop);
-      skyGrad.addColorStop(1, pal.skyMid);
+      skyGrad.addColorStop(0.65, pal.skyMid);
+      skyGrad.addColorStop(1, pal.groundTop);
       iCtx.fillStyle = skyGrad;
       iCtx.fillRect(0, 0, w, horizonY);
 
-      const zoomPulse = 1 + Math.sin(tick * 0.7) * 0.06;
-      stars.forEach(s => {
-        const sx = cx + s.x * (w * 0.52) * zoomPulse;
-        const sy = s.y * horizonY;
-        const alpha = 0.35 + 0.55 * Math.sin(tick * 2 + s.phase);
-        iCtx.fillStyle = `rgba(232, 238, 245, ${alpha.toFixed(2)})`;
-        iCtx.beginPath();
-        iCtx.arc(sx, sy, s.r, 0, Math.PI * 2);
-        iCtx.fill();
+      // Дрейфующие туманности и слои атмосферы
+      const neb1X = cx + Math.sin(tick * 0.35) * (w * 0.26);
+      const neb1Y = horizonY * 0.42 + Math.cos(tick * 0.28) * (h * 0.06);
+      const nebGrad1 = iCtx.createRadialGradient(neb1X, neb1Y, 4, neb1X, neb1Y, w * 0.55);
+      nebGrad1.addColorStop(0, pal.nebulaA);
+      nebGrad1.addColorStop(1, 'rgba(5, 8, 20, 0)');
+      iCtx.fillStyle = nebGrad1;
+      iCtx.fillRect(0, 0, w, horizonY);
+
+      const neb2X = cx - Math.cos(tick * 0.25) * (w * 0.28);
+      const neb2Y = horizonY * 0.68;
+      const nebGrad2 = iCtx.createRadialGradient(neb2X, neb2Y, 4, neb2X, neb2Y, w * 0.48);
+      nebGrad2.addColorStop(0, pal.nebulaB);
+      nebGrad2.addColorStop(1, 'rgba(5, 8, 20, 0)');
+      iCtx.fillStyle = nebGrad2;
+      iCtx.fillRect(0, 0, w, horizonY);
+
+      // 3D-поток звёзд со шлейфами из точки схода на горизонте
+      const maxRadius = Math.hypot(w * 0.65, horizonY * 1.15);
+      warpStars.forEach(star => {
+        const prevZ = star.z;
+        star.z += star.speed * speedMult;
+        if (star.z >= 1) {
+          star.z = 0.02;
+          star.angle = Math.random() * Math.PI * 2;
+        }
+
+        const rNow = Math.pow(star.z, 1.85) * maxRadius;
+        const rPrev = Math.pow(Math.max(0.01, prevZ - star.speed * 1.6), 1.85) * maxRadius;
+
+        const x1 = cx + Math.cos(star.angle) * rPrev;
+        const y1 = horizonY + Math.sin(star.angle) * rPrev * 0.72;
+        const x2 = cx + Math.cos(star.angle) * rNow;
+        const y2 = horizonY + Math.sin(star.angle) * rNow * 0.72;
+
+        // Звёздный поток рисуем в верхней полусфере (небо/космос)
+        if (y2 <= horizonY + 4) {
+          const alpha = Math.min(0.95, star.z * (0.65 + 0.35 * Math.sin(tick * 3 + star.twinkle)));
+          iCtx.strokeStyle = `rgba(232, 238, 245, ${alpha.toFixed(2)})`;
+          iCtx.lineWidth = star.size * (0.4 + star.z * 0.9);
+          iCtx.beginPath();
+          iCtx.moveTo(x1, y1);
+          iCtx.lineTo(x2, y2);
+          iCtx.stroke();
+        }
       });
 
+      // 2. СВЕТИЛО И ЭНЕРГЕТИЧЕСКОЕ ЯДРО НА ЛИНИИ ГОРИЗОНТА
+      const pulse = 1 + Math.sin(tick * (state.isMuted ? 1.1 : 2.4)) * (state.isMuted ? 0.05 : 0.14);
+      const sunRadius = w * 0.13 * pulse;
+
+      const sunHalo = iCtx.createRadialGradient(cx, horizonY, 2, cx, horizonY, sunRadius * 3.4);
+      sunHalo.addColorStop(0, pal.sunGlow);
+      sunHalo.addColorStop(0.5, pal.nebulaB);
+      sunHalo.addColorStop(1, 'rgba(7, 11, 25, 0)');
+      iCtx.fillStyle = sunHalo;
+      iCtx.beginPath();
+      iCtx.arc(cx, horizonY, sunRadius * 3.4, Math.PI, Math.PI * 2);
+      iCtx.fill();
+
+      const sunDisk = iCtx.createRadialGradient(cx, horizonY, 1, cx, horizonY, sunRadius);
+      sunDisk.addColorStop(0, pal.sunCore);
+      sunDisk.addColorStop(0.7, pal.sunGlow);
+      sunDisk.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      iCtx.fillStyle = sunDisk;
+      iCtx.beginPath();
+      iCtx.arc(cx, horizonY, sunRadius, Math.PI, Math.PI * 2);
+      iCtx.fill();
+
+      // 3. ЗЕМЛЯ И ВСТРЕЧНЫЙ 3D-ТУННЕЛЬ (ниже горизонта)
       const groundGrad = iCtx.createLinearGradient(0, horizonY, 0, h);
       groundGrad.addColorStop(0, pal.groundTop);
       groundGrad.addColorStop(1, pal.groundBot);
       iCtx.fillStyle = groundGrad;
       iCtx.fillRect(0, horizonY, w, h - horizonY);
 
-      iCtx.strokeStyle = pal.line;
-      iCtx.lineWidth = 1;
-      const rays = 12;
+      // Световая дорожка-отражение на земле от горизонта
+      const reflGrad = iCtx.createLinearGradient(0, horizonY, 0, h);
+      reflGrad.addColorStop(0, pal.sunGlow);
+      reflGrad.addColorStop(0.45, pal.nebulaA);
+      reflGrad.addColorStop(1, 'rgba(4, 7, 18, 0)');
+      iCtx.globalAlpha = 0.32;
+      iCtx.beginPath();
+      iCtx.moveTo(cx - sunRadius * 1.1, horizonY);
+      iCtx.lineTo(cx + sunRadius * 1.1, horizonY);
+      iCtx.lineTo(cx + w * 0.42, h);
+      iCtx.lineTo(cx - w * 0.42, h);
+      iCtx.closePath();
+      iCtx.fillStyle = reflGrad;
+      iCtx.fill();
+      iCtx.globalAlpha = 1;
+
+      // Перспективные лучи земли (веер из точки горизонта)
+      iCtx.strokeStyle = pal.rayColor;
+      iCtx.lineWidth = 1.1;
+      const rays = 14;
       for (let i = -rays; i <= rays; i++) {
         const spread = i / rays;
         iCtx.beginPath();
-        iCtx.moveTo(cx + spread * (w * 0.06), horizonY);
-        iCtx.lineTo(cx + spread * (w * 1.45), h);
+        iCtx.moveTo(cx + spread * (w * 0.04), horizonY);
+        iCtx.lineTo(cx + spread * (w * 1.65), h);
         iCtx.stroke();
       }
 
-      const flowIn = (tick * 0.35) % 1;
-      const flowOut = (1 - (tick * 0.22) % 1);
-      [flowIn, flowOut].forEach((offset, layerIdx) => {
-        const steps = 7;
-        for (let k = 0; k < steps; k++) {
-          const t = (k + offset) / steps;
-          const eased = Math.pow(t, 2.2);
-          const y = horizonY + eased * (h - horizonY);
-          iCtx.strokeStyle = pal.line;
-          iCtx.globalAlpha = layerIdx === 0 ? 0.65 : 0.35;
-          iCtx.beginPath();
-          iCtx.moveTo(0, y);
-          iCtx.lineTo(w, y);
-          iCtx.stroke();
-        }
-      });
+      // Слой А: Поток ПРИБЛИЖЕНИЯ (волны летят из точки горизонта на зрителя)
+      const flowIn = (tick * 0.42) % 1;
+      const stepsIn = 9;
+      for (let k = 0; k < stepsIn; k++) {
+        const t = (k + flowIn) / stepsIn;
+        const eased = Math.pow(t, 2.35);
+        const y = horizonY + eased * (h - horizonY);
+        iCtx.strokeStyle = pal.ringIn;
+        iCtx.lineWidth = 0.8 + eased * 1.6;
+        iCtx.globalAlpha = 0.25 + eased * 0.65;
+        iCtx.beginPath();
+        iCtx.moveTo(0, y);
+        iCtx.lineTo(w, y);
+        iCtx.stroke();
+      }
+
+      // Слой Б: Поток ОТДАЛЕНИЯ (встречные арки уходят от зрителя в точку схода)
+      const flowOut = 1 - ((tick * 0.28) % 1);
+      const stepsOut = 6;
+      for (let k = 0; k < stepsOut; k++) {
+        const t = (k + flowOut) / stepsOut;
+        const eased = Math.pow(t, 2.1);
+        const y = horizonY + eased * (h - horizonY);
+        const halfSpan = (0.18 + eased * 0.82) * (w * 0.5);
+        iCtx.strokeStyle = pal.ringOut;
+        iCtx.lineWidth = 1.2;
+        iCtx.globalAlpha = (1 - eased) * 0.55;
+        iCtx.beginPath();
+        iCtx.moveTo(cx - halfSpan, y);
+        iCtx.lineTo(cx + halfSpan, y);
+        iCtx.stroke();
+      }
       iCtx.globalAlpha = 1;
 
-      const glow = iCtx.createRadialGradient(cx, horizonY, 2, cx, horizonY, w * 0.65);
-      glow.addColorStop(0, pal.horizon);
-      glow.addColorStop(1, 'rgba(7, 11, 25, 0)');
-      iCtx.globalAlpha = 0.24;
-      iCtx.fillStyle = glow;
-      iCtx.fillRect(0, horizonY - w * 0.25, w, w * 0.5);
-      iCtx.globalAlpha = 1;
+      // Светящаяся линия самого горизонта
+      const lineGrad = iCtx.createLinearGradient(0, horizonY, w, horizonY);
+      lineGrad.addColorStop(0, 'rgba(255,255,255,0)');
+      lineGrad.addColorStop(0.5, pal.sunCore);
+      lineGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      iCtx.strokeStyle = lineGrad;
+      iCtx.lineWidth = 1.6;
+      iCtx.beginPath();
+      iCtx.moveTo(0, horizonY);
+      iCtx.lineTo(w, horizonY);
+      iCtx.stroke();
 
+      // 4. ЖИВОЙ КОСМИЧЕСКИЙ ФОН ПО БОКАМ ДЛЯ WINDOWS (#outer-bg-canvas)
+      const ow = outerCanvas.width;
+      const oh = outerCanvas.height;
       oCtx.fillStyle = '#03050c';
-      oCtx.fillRect(0, 0, outerCanvas.width, outerCanvas.height);
+      oCtx.fillRect(0, 0, ow, oh);
+
+      if (ow > h * 0.62) {
+        const outerGlow = oCtx.createRadialGradient(ow * 0.5, oh * 0.55, 10, ow * 0.5, oh * 0.55, ow * 0.55);
+        outerGlow.addColorStop(0, pal.nebulaA);
+        outerGlow.addColorStop(0.5, pal.nebulaB);
+        outerGlow.addColorStop(1, 'rgba(3, 5, 12, 0)');
+        oCtx.fillStyle = outerGlow;
+        oCtx.fillRect(0, 0, ow, oh);
+
+        outerStars.forEach(os => {
+          const ox = ((os.x + tick * 0.004) % 1) * ow;
+          const oy = os.y * oh;
+          const a = 0.2 + 0.45 * Math.sin(tick * 1.5 + os.phase);
+          oCtx.fillStyle = `rgba(232, 238, 245, ${a.toFixed(2)})`;
+          oCtx.beginPath();
+          oCtx.arc(ox, oy, os.r, 0, Math.PI * 2);
+          oCtx.fill();
+        });
+      }
 
       requestAnimationFrame(renderFrame);
     }
