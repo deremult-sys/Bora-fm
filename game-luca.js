@@ -1,6 +1,10 @@
 /* ==========================================================================
-   BORA FM — Игра «Эволюция: Клетка LUCA» (game-luca.js)
-   Убегающая еда + разрушаемые при наборе массы преграды + трек из Suno
+   BORA FM — Игра «Эволюция: 8 эпох Земли» (game-luca.js)
+   - Две клетки под две руки на смартфонах / одна клетка на Windows
+   - Настоящее удлинение цепочки ДНК
+   - Анимированные песочные часы очков до Босса
+   - 8 уровней по хронологии Земли + Боссы в стиле логотипа Bora FM
+   - Мягкий лайт-режим («играешь и играешь»)
    ========================================================================== */
 
 (() => {
@@ -10,6 +14,97 @@
   const AUDIO_USER = 'deremult-sys';
   const GAME_MUSIC_FILE = 'game-luca.m4a';
   const GAME_MUSIC_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + GAME_MUSIC_FILE;
+
+  const LEVELS = [
+    {
+      num: 1,
+      name: 'Эпоха 1: Первая клетка LUCA',
+      era: '3,8 млрд лет назад',
+      targetScore: 180,
+      hasBoss: false,
+      color: '#58D68D',
+      accent: '#2ECC71',
+      foodSpeed: 1.25
+    },
+    {
+      num: 2,
+      name: 'Эпоха 2: Кислородная революция',
+      era: '2,4 млрд лет назад',
+      targetScore: 420,
+      hasBoss: true,
+      bossName: 'Циано-вихрь',
+      bossHp: 4,
+      color: '#5DADE2',
+      accent: '#3498DB',
+      foodSpeed: 1.4
+    },
+    {
+      num: 3,
+      name: 'Эпоха 3: Кембрийский взрыв',
+      era: '541 млн лет назад',
+      targetScore: 720,
+      hasBoss: false,
+      color: '#48C9B0',
+      accent: '#1ABC9C',
+      foodSpeed: 1.55
+    },
+    {
+      num: 4,
+      name: 'Эпоха 4: Первый лес планеты',
+      era: '385 млн лет назад',
+      targetScore: 1080,
+      hasBoss: true,
+      bossName: 'Споровое ядро',
+      bossHp: 5,
+      color: '#82E0AA',
+      accent: '#27AE60',
+      foodSpeed: 1.65
+    },
+    {
+      num: 5,
+      name: 'Эпоха 5: Эра динозавров',
+      era: '205 млн лет назад',
+      targetScore: 1500,
+      hasBoss: false,
+      color: '#F5B041',
+      accent: '#E67E22',
+      foodSpeed: 1.75
+    },
+    {
+      num: 6,
+      name: 'Эпоха 6: Астероид Чиксулуб',
+      era: '66 млн лет назад',
+      targetScore: 2000,
+      hasBoss: true,
+      bossName: 'Ядро Чиксулуб',
+      bossHp: 6,
+      color: '#EC7063',
+      accent: '#E74C3C',
+      foodSpeed: 1.85
+    },
+    {
+      num: 7,
+      name: 'Эпоха 7: Ледниковый период',
+      era: '20 тыс. лет назад',
+      targetScore: 2600,
+      hasBoss: false,
+      color: '#AED6F1',
+      accent: '#85C1E9',
+      foodSpeed: 1.95
+    },
+    {
+      num: 8,
+      name: 'Эпоха 8: Искры разума (Homo sapiens)',
+      era: '300 тыс. лет назад',
+      targetScore: 3300,
+      hasBoss: true,
+      bossName: 'Резонанс Bora FM',
+      bossHp: 8,
+      color: '#F7DC6F',
+      accent: '#F5B041',
+      foodSpeed: 2.05
+    }
+  ];
 
   let animId = null;
   let gameAudio = null;
@@ -25,13 +120,18 @@
     }
   }
 
+  function isTouchEnvironment() {
+    return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  }
+
   function mount(container) {
     stopGame();
     if (!container) return;
 
     container.textContent = '';
 
-    // Корневой контейнер игры внутри центрального блока 74%
+    const isDualMode = isTouchEnvironment();
+
     const wrap = document.createElement('div');
     wrap.style.cssText = [
       'position: relative',
@@ -42,62 +142,87 @@
       'border-radius: 16px',
       'overflow: hidden',
       'border: 1px solid rgba(232, 238, 245, 0.14)',
-      'background: rgba(5, 11, 24, 0.78)'
+      'background: rgba(5, 11, 24, 0.74)'
     ].join(';');
 
-    // Верхняя панель показателей (Масса, Счёт, Рекорд, Звук)
+    // Верхняя панель (HUD): Уровень, Масса, Песочные часы очков, Звук
     const hud = document.createElement('div');
     hud.style.cssText = [
       'display: flex',
       'align-items: center',
       'justify-content: space-between',
-      'padding: 8px 12px',
-      'background: rgba(7, 11, 25, 0.9)',
+      'gap: 6px',
+      'padding: 7px 10px',
+      'background: rgba(7, 11, 25, 0.92)',
       'border-bottom: 1px solid rgba(232, 238, 245, 0.12)',
-      'font-size: 12px',
+      'font-size: 11px',
       'font-weight: 700',
       'z-index: 3'
     ].join(';');
 
+    const levelEl = document.createElement('span');
+    levelEl.style.color = '#85C1E9';
+    levelEl.textContent = 'Ур. 1/8';
+
     const massEl = document.createElement('span');
     massEl.style.color = '#58D68D';
-    massEl.textContent = 'Масса: 5';
+    massEl.textContent = 'Масса: 6';
+
+    // Блок песочных часов прогресса до Босса / следующей эпохи
+    const hourglassWrap = document.createElement('div');
+    hourglassWrap.style.cssText = 'display: inline-flex; align-items: center; gap: 5px; color: #F5B041;';
+
+    const hgCanvas = document.createElement('canvas');
+    hgCanvas.width = 18;
+    hgCanvas.height = 22;
+    hgCanvas.style.cssText = 'width: 18px; height: 22px; display: block;';
+    const hgCtx = hgCanvas.getContext('2d');
 
     const scoreEl = document.createElement('span');
-    scoreEl.style.color = '#F5B041';
-    scoreEl.textContent = 'Счёт: 0';
+    scoreEl.textContent = '0 / 180';
 
-    const bestEl = document.createElement('span');
-    bestEl.style.color = '#8FA3BF';
-    let bestScore = Number(localStorage.getItem('bora_luca_best') || 0);
-    bestEl.textContent = `Рекорд: ${bestScore}`;
+    hourglassWrap.append(hgCanvas, scoreEl);
 
     const soundBtn = document.createElement('button');
     soundBtn.style.cssText = [
       'background: rgba(245, 176, 65, 0.16)',
       'border: 1px solid #F5B041',
       'color: #F5B041',
-      'border-radius: 8px',
-      'padding: 3px 8px',
-      'font-size: 11px',
+      'border-radius: 7px',
+      'padding: 3px 7px',
+      'font-size: 10px',
       'font-weight: 700',
       'cursor: pointer'
     ].join(';');
     soundBtn.textContent = isMusicOn ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
 
-    hud.append(massEl, scoreEl, bestEl, soundBtn);
+    hud.append(levelEl, massEl, hourglassWrap, soundBtn);
 
-    // Игровое поле Canvas
+    // Плашка текущей эпохи под HUD
+    const eraBanner = document.createElement('div');
+    eraBanner.style.cssText = [
+      'text-align: center',
+      'font-size: 10.5px',
+      'font-weight: 600',
+      'letter-spacing: 0.03em',
+      'color: #8FA3BF',
+      'background: rgba(7, 11, 25, 0.65)',
+      'padding: 3px 8px',
+      'border-bottom: 1px solid rgba(232, 238, 245, 0.06)',
+      'z-index: 2'
+    ].join(';');
+    eraBanner.textContent = 'Эпоха 1: Первая клетка LUCA • 3,8 млрд лет назад';
+
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'flex: 1; width: 100%; height: 100%; display: block; touch-action: none;';
-    wrap.append(hud, canvas);
+    wrap.append(hud, eraBanner, canvas);
 
-    // Оверлей старта / конца игры
+    // Стартовый / финальный оверлей
     const overlay = document.createElement('div');
     overlay.style.cssText = [
       'position: absolute',
       'inset: 38px 0 0 0',
-      'background: rgba(5, 10, 22, 0.84)',
+      'background: rgba(5, 10, 22, 0.86)',
       'backdrop-filter: blur(8px)',
       'display: flex',
       'flex-direction: column',
@@ -105,28 +230,35 @@
       'justify-content: center',
       'text-align: center',
       'padding: 20px',
-      'gap: 12px',
+      'gap: 11px',
       'z-index: 4'
     ].join(';');
 
     const ovTitle = document.createElement('h2');
     ovTitle.style.cssText = 'font-size: 18px; color: #F5B041; margin: 0;';
-    ovTitle.textContent = 'Эволюция: Клетка LUCA';
+    ovTitle.textContent = 'Эволюция: 8 эпох Земли';
 
     const ovDesc = document.createElement('p');
-    ovDesc.style.cssText = 'font-size: 13px; color: #E8EEF5; line-height: 1.5; max-width: 280px;';
-    ovDesc.textContent = 'Догоняйте убегающие молекулы и наращивайте массу. Когда масса клетки станет больше или равна числу на кристалле — разбивайте преграды вдребезги!';
+    ovDesc.style.cssText = 'font-size: 13px; color: #E8EEF5; line-height: 1.5; max-width: 290px;';
+    ovDesc.textContent = isDualMode
+      ? 'Управляйте двумя клетками LUCA одновременно двумя пальцами! Догоняйте убегающие молекулы, удлиняйте цепи ДНК, наполняйте песочные часы до Босса и пройдите все 8 эпох Земли.'
+      : 'Догоняйте убегающие молекулы, удлиняйте цепь ДНК и разбивайте голубые кристаллы. Наполняйте песочные часы очков, чтобы вызвать Босса и пройти все 8 эпох Земли!';
+
+    const bestInfo = document.createElement('div');
+    bestInfo.style.cssText = 'font-size: 12px; color: #85C1E9; font-weight: 700;';
+    let bestScore = Number(localStorage.getItem('bora_luca_best') || 0);
+    bestInfo.textContent = `Лучший результат: ${bestScore}`;
 
     const startBtn = document.createElement('button');
     startBtn.className = 'action-link-btn';
     startBtn.style.maxWidth = '220px';
-    startBtn.textContent = 'Начать игру';
+    startBtn.textContent = 'Начать эволюцию';
 
-    overlay.append(ovTitle, ovDesc, startBtn);
+    overlay.append(ovTitle, ovDesc, bestInfo, startBtn);
     wrap.appendChild(overlay);
     container.appendChild(wrap);
 
-    // Аудиоплеер трека из Suno
+    // Звук из Suno
     if (!gameAudio) {
       gameAudio = new Audio();
       gameAudio.loop = true;
@@ -148,39 +280,146 @@
       syncGameAudio();
     });
 
-    // Физика и состояние игры
+    // Отрисовка песочных часов прогресса (0..1)
+    function drawHourglass(progressRatio, isBossActive) {
+      const ratio = Math.max(0, Math.min(1, progressRatio));
+      hgCtx.clearRect(0, 0, 18, 22);
+
+      hgCtx.strokeStyle = isBossActive ? '#EC7063' : '#F5B041';
+      hgCtx.lineWidth = 1.4;
+
+      // Контур колб песочных часов
+      hgCtx.beginPath();
+      hgCtx.moveTo(3, 2);
+      hgCtx.lineTo(15, 2);
+      hgCtx.lineTo(10, 11);
+      hgCtx.lineTo(15, 20);
+      hgCtx.lineTo(3, 20);
+      hgCtx.lineTo(8, 11);
+      hgCtx.closePath();
+      hgCtx.stroke();
+
+      // Верхний песок (убывает по мере приближения к боссу)
+      const topFill = 1 - ratio;
+      if (topFill > 0.05) {
+        hgCtx.fillStyle = 'rgba(245, 176, 65, 0.75)';
+        const yTop = 3 + (1 - topFill) * 7;
+        const halfW = 5 * topFill;
+        hgCtx.beginPath();
+        hgCtx.moveTo(9 - halfW, yTop);
+        hgCtx.lineTo(9 + halfW, yTop);
+        hgCtx.lineTo(9, 10.5);
+        hgCtx.closePath();
+        hgCtx.fill();
+      }
+
+      // Нижний песок (наполняется)
+      if (ratio > 0.03) {
+        hgCtx.fillStyle = isBossActive ? '#EC7063' : '#F5B041';
+        const yBot = 19.5 - ratio * 7.5;
+        const halfW = 1.2 + ratio * 4.2;
+        hgCtx.beginPath();
+        hgCtx.moveTo(9 - halfW, yBot);
+        hgCtx.lineTo(9 + halfW, yBot);
+        hgCtx.lineTo(14.2, 19.5);
+        hgCtx.lineTo(3.8, 19.5);
+        hgCtx.closePath();
+        hgCtx.fill();
+      }
+
+      // Струйка песка по центру
+      if (ratio < 0.99 && !isBossActive) {
+        hgCtx.fillStyle = '#FFE599';
+        hgCtx.fillRect(8.5, 10.5, 1, 8.5);
+      }
+    }
+
     const ctx = canvas.getContext('2d');
     let cw = 320;
-    let ch = 480;
+    let ch = 460;
     let isRunning = false;
     let score = 0;
-    let mass = 5;
+    let mass = 6;
+    let levelIndex = 0;
+    let levelStartScore = 0;
+    let endlessMode = false;
+    let invulnTimer = 0;
 
-    const player = {
-      x: 160,
-      y: 260,
-      vx: 0,
-      vy: 0,
-      radius: 13,
-      trail: []
-    };
-
-    const pointer = {
-      active: false,
-      x: 160,
-      y: 260
-    };
-
+    // Игроки: 1 на ПК, 2 на сенсорном экране (под две руки)
+    const players = [];
+    const activePointers = new Map();
     const keys = {};
+
     let foods = [];
     let obstacles = [];
+    let boss = null;
+    let bossBullets = [];
     let particles = [];
     let floatTexts = [];
+
+    function createPlayers() {
+      players.length = 0;
+      if (isDualMode) {
+        players.push({
+          id: 0,
+          x: cw * 0.32,
+          y: ch * 0.62,
+          vx: 0,
+          vy: 0,
+          radius: 12,
+          color: '#58D68D',
+          coreColor: '#E8EEF5',
+          pointerId: null,
+          targetX: cw * 0.32,
+          targetY: ch * 0.62,
+          hasTarget: false,
+          segments: []
+        });
+        players.push({
+          id: 1,
+          x: cw * 0.68,
+          y: ch * 0.62,
+          vx: 0,
+          vy: 0,
+          radius: 12,
+          color: '#5DADE2',
+          coreColor: '#E8EEF5',
+          pointerId: null,
+          targetX: cw * 0.68,
+          targetY: ch * 0.62,
+          hasTarget: false,
+          segments: []
+        });
+      } else {
+        players.push({
+          id: 0,
+          x: cw * 0.5,
+          y: ch * 0.6,
+          vx: 0,
+          vy: 0,
+          radius: 13,
+          color: '#58D68D',
+          coreColor: '#E8EEF5',
+          pointerId: null,
+          targetX: cw * 0.5,
+          targetY: ch * 0.6,
+          hasTarget: false,
+          segments: []
+        });
+      }
+
+      // Инициализируем физические сегменты цепи ДНК
+      players.forEach(p => {
+        for (let i = 0; i < 6; i++) {
+          p.segments.push({ x: p.x, y: p.y + i * 7 });
+        }
+      });
+    }
 
     function resizeCanvas() {
       const rect = canvas.getBoundingClientRect();
       cw = Math.max(240, rect.width);
-      ch = Math.max(300, rect.height);
+      ch = Math.max(280, rect.height);
       const dpr = window.devicePixelRatio || 1;
       canvas.width = cw * dpr;
       canvas.height = ch * dpr;
@@ -189,16 +428,20 @@
 
     resizeCanvas();
 
+    function getCurrentLevel() {
+      return LEVELS[Math.min(levelIndex, LEVELS.length - 1)];
+    }
+
     function spawnFood(isGolden = false) {
-      const margin = 24;
+      const lvl = getCurrentLevel();
+      const margin = 22;
       const angle = Math.random() * Math.PI * 2;
-      const baseSpeed = isGolden ? 1.85 : 1.15 + Math.random() * 0.7;
+      const spd = lvl.foodSpeed * (isGolden ? 1.35 : 0.9 + Math.random() * 0.35);
       foods.push({
         x: margin + Math.random() * (cw - margin * 2),
         y: margin + Math.random() * (ch - margin * 2),
-        vx: Math.cos(angle) * baseSpeed,
-        vy: Math.sin(angle) * baseSpeed,
-        baseSpeed,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
         radius: isGolden ? 8 : 6,
         value: isGolden ? 3 : 1,
         isGolden,
@@ -207,26 +450,29 @@
     }
 
     function spawnObstacle() {
-      const margin = 36;
-      // Подбираем прочность кристалла так, чтобы всегда были и доступные, и сложные цели
-      const canBreakNow = obstacles.filter(o => o.reqMass <= mass).length < 2;
-      const reqMass = canBreakNow
-        ? Math.max(5, Math.floor(mass * (0.65 + Math.random() * 0.35)))
-        : Math.floor(mass + 6 + Math.random() * 16);
+      const margin = 34;
+      const breakableCount = obstacles.filter(o => o.reqMass <= mass).length;
+      const makeBreakable = breakableCount < 2;
+
+      const reqMass = makeBreakable
+        ? Math.max(5, Math.floor(mass * (0.6 + Math.random() * 0.38)))
+        : Math.floor(mass + 7 + Math.random() * 14);
 
       let ox = margin + Math.random() * (cw - margin * 2);
       let oy = margin + Math.random() * (ch - margin * 2);
 
-      // Не спавним прямо на голове игрока
-      if (Math.hypot(ox - player.x, oy - player.y) < 95) {
-        ox = cw - ox;
-        oy = ch - oy;
+      // Не ставим кристалл поверх игроков
+      for (const p of players) {
+        if (Math.hypot(ox - p.x, oy - p.y) < 90) {
+          ox = cw - ox;
+          oy = ch - oy;
+        }
       }
 
       obstacles.push({
         x: ox,
         y: oy,
-        radius: 18 + Math.min(14, reqMass * 0.18),
+        radius: 17 + Math.min(13, reqMass * 0.14),
         reqMass,
         rot: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() - 0.5) * 0.015,
@@ -234,10 +480,30 @@
       });
     }
 
+    function spawnBossForLevel(lvl) {
+      bossBullets = [];
+      const reqHitMass = Math.max(8, Math.floor(mass * 0.9));
+      boss = {
+        name: lvl.bossName || 'Космическое ядро',
+        x: cw * 0.5,
+        y: ch * 0.24,
+        vx: 1.35,
+        vy: 0.45,
+        radius: 34,
+        hp: lvl.bossHp || 5,
+        maxHp: lvl.bossHp || 5,
+        reqMass: reqHitMass,
+        rot: 0,
+        shootTimer: 0,
+        hitFlash: 0
+      };
+      addFloatText(cw * 0.5, ch * 0.38, `БОСС: ${boss.name}!`, '#EC7063');
+    }
+
     function spawnParticles(x, y, color, count = 14) {
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
-        const spd = 1.2 + Math.random() * 3.8;
+        const spd = 1.1 + Math.random() * 3.6;
         particles.push({
           x,
           y,
@@ -245,7 +511,7 @@
           vy: Math.sin(a) * spd,
           life: 1,
           decay: 0.025 + Math.random() * 0.025,
-          r: 2 + Math.random() * 3,
+          r: 2 + Math.random() * 2.8,
           color
         });
       }
@@ -255,65 +521,143 @@
       floatTexts.push({ x, y, text, color, life: 1 });
     }
 
+    function updateHud() {
+      const lvl = getCurrentLevel();
+      levelEl.textContent = endlessMode ? 'Бескон.' : `Ур. ${lvl.num}/8`;
+      massEl.textContent = `Масса: ${mass}`;
+
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('bora_luca_best', String(bestScore));
+        bestInfo.textContent = `Лучший результат: ${bestScore}`;
+      }
+
+      if (boss) {
+        scoreEl.textContent = `Босс: ${boss.hp}/${boss.maxHp}`;
+        drawHourglass(1 - boss.hp / boss.maxHp, true);
+      } else if (endlessMode) {
+        scoreEl.textContent = `Счёт: ${score}`;
+        drawHourglass((score % 500) / 500, false);
+      } else {
+        const span = Math.max(1, lvl.targetScore - levelStartScore);
+        const gained = Math.max(0, score - levelStartScore);
+        const ratio = Math.min(1, gained / span);
+        scoreEl.textContent = `${score}/${lvl.targetScore}`;
+        drawHourglass(ratio, false);
+      }
+    }
+
+    function advanceLevel() {
+      if (levelIndex < LEVELS.length - 1) {
+        levelStartScore = score;
+        levelIndex += 1;
+        const nextLvl = getCurrentLevel();
+        eraBanner.textContent = `${nextLvl.name} • ${nextLvl.era}`;
+        eraBanner.style.color = nextLvl.color;
+        mass += 3;
+        spawnParticles(cw * 0.5, ch * 0.5, nextLvl.color, 26);
+        addFloatText(cw * 0.5, ch * 0.45, `${nextLvl.name}!`, nextLvl.color);
+      } else if (!endlessMode) {
+        endlessMode = true;
+        eraBanner.textContent = 'Свободная эволюция • Бесконечный режим';
+        eraBanner.style.color = '#F5B041';
+        addFloatText(cw * 0.5, ch * 0.45, 'ВСЕ 8 ЭПОХ ПРОЙДЕНЫ!', '#F5B041');
+      }
+      updateHud();
+    }
+
     function resetGame() {
       resizeCanvas();
       score = 0;
-      mass = 5;
-      player.x = cw * 0.5;
-      player.y = ch * 0.55;
-      player.vx = 0;
-      player.vy = 0;
-      player.radius = 13;
-      player.trail = [];
-
+      mass = 6;
+      levelIndex = 0;
+      levelStartScore = 0;
+      endlessMode = false;
+      invulnTimer = 0;
+      boss = null;
+      bossBullets = [];
       foods = [];
       obstacles = [];
       particles = [];
       floatTexts = [];
+      activePointers.clear();
 
-      for (let i = 0; i < 6; i++) spawnFood(i === 0);
+      const firstLvl = getCurrentLevel();
+      eraBanner.textContent = `${firstLvl.name} • ${firstLvl.era}`;
+      eraBanner.style.color = firstLvl.color;
+
+      createPlayers();
+
+      for (let i = 0; i < 7; i++) spawnFood(i === 0);
       for (let i = 0; i < 4; i++) spawnObstacle();
 
       updateHud();
     }
 
-    function updateHud() {
-      massEl.textContent = `Масса: ${mass}`;
-      scoreEl.textContent = `Счёт: ${score}`;
-      if (score > bestScore) {
-        bestScore = score;
-        localStorage.setItem('bora_luca_best', String(bestScore));
-      }
-      bestEl.textContent = `Рекорд: ${bestScore}`;
-    }
-
-    function endGame(reasonText) {
+    function endGame() {
       isRunning = false;
-      ovTitle.textContent = 'Клетка столкнулась с рифом';
-      ovDesc.textContent = `${reasonText} Ваш счёт: ${score} (максимальная масса: ${mass}).`;
+      ovTitle.textContent = 'Эволюция прервалась';
+      ovDesc.textContent = `Вы дошли до ${getCurrentLevel().num}-й эпохи и набрали ${score} очков.`;
       startBtn.textContent = 'Играть снова';
       overlay.style.display = 'flex';
     }
 
-    // Управление пальцем / мышью
-    function updatePointerFromEvent(e) {
-      const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      pointer.x = clientX - rect.left;
-      pointer.y = clientY - rect.top;
-      pointer.active = true;
+    // Мультитач-управление для 2 клеток (левая/правая рука) и мышь для ПК
+    function assignPointerToPlayer(pointerId, px, py) {
+      if (!isDualMode) {
+        players[0].pointerId = pointerId;
+        players[0].targetX = px;
+        players[0].targetY = py;
+        players[0].hasTarget = true;
+        return;
+      }
+
+      // На смартфоне: если палец уже привязан к одной из клеток — обновляем её
+      let bound = players.find(p => p.pointerId === pointerId);
+      if (!bound) {
+        // Выбираем ближайшую свободную клетку
+        const freePlayers = players.filter(p => p.pointerId === null);
+        const candidates = freePlayers.length ? freePlayers : players;
+        bound = candidates.reduce((best, cur) =>
+          Math.hypot(cur.x - px, cur.y - py) < Math.hypot(best.x - px, best.y - py) ? cur : best
+        );
+        bound.pointerId = pointerId;
+      }
+
+      bound.targetX = px;
+      bound.targetY = py;
+      bound.hasTarget = true;
     }
 
-    canvas.addEventListener('pointerdown', updatePointerFromEvent);
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      activePointers.set(e.pointerId, { x: px, y: py });
+      assignPointerToPlayer(e.pointerId, px, py);
+    });
+
     canvas.addEventListener('pointermove', (e) => {
-      if (e.buttons > 0 || e.pointerType === 'touch') {
-        updatePointerFromEvent(e);
-      }
+      if (!activePointers.has(e.pointerId) && e.buttons === 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      activePointers.set(e.pointerId, { x: px, y: py });
+      assignPointerToPlayer(e.pointerId, px, py);
     });
-    canvas.addEventListener('pointerup', () => {
-      pointer.active = false;
-    });
+
+    function releasePointer(e) {
+      activePointers.delete(e.pointerId);
+      players.forEach(p => {
+        if (p.pointerId === e.pointerId) {
+          p.pointerId = null;
+          p.hasTarget = false;
+        }
+      });
+    }
+
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
 
     window.addEventListener('keydown', (e) => {
       keys[e.key.toLowerCase()] = true;
@@ -329,81 +673,132 @@
       syncGameAudio();
     });
 
+    function damagePlayerLight(hitX, hitY) {
+      if (invulnTimer > 0) return;
+      invulnTimer = 75; // ~1.25 сек защиты в лайт-режиме
+      const loss = Math.max(2, Math.floor(mass * 0.25));
+      mass -= loss;
+      spawnParticles(hitX, hitY, '#EC7063', 18);
+
+      if (mass <= 1) {
+        mass = 0;
+        updateHud();
+        endGame();
+      } else {
+        addFloatText(hitX, hitY - 10, `-${loss} масса`, '#EC7063');
+        updateHud();
+      }
+    }
+
     function updatePhysics() {
       if (!isRunning) return;
 
-      // 1. Движение игрока (клетка LUCA)
-      const maxSpeed = 4.1;
-      let ax = 0;
-      let ay = 0;
+      if (invulnTimer > 0) invulnTimer -= 1;
 
-      if (keys['arrowleft'] || keys['a'] || keys['ф']) ax -= 1;
-      if (keys['arrowright'] || keys['d'] || keys['в']) ax += 1;
-      if (keys['arrowup'] || keys['w'] || keys['ц']) ay -= 1;
-      if (keys['arrowdown'] || keys['s'] || keys['ы']) ay += 1;
+      const lvl = getCurrentLevel();
 
-      if (ax !== 0 || ay !== 0) {
-        const len = Math.hypot(ax, ay);
-        player.vx += (ax / len) * 0.48;
-        player.vy += (ay / len) * 0.48;
-      } else if (pointer.active) {
-        const dx = pointer.x - player.x;
-        const dy = pointer.y - player.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 4) {
-          player.vx += (dx / dist) * 0.52;
-          player.vy += (dy / dist) * 0.52;
+      // 1. Движение игроков и реальное удлинение сегментов ДНК
+      const targetSegCount = Math.min(44, 5 + Math.floor(mass * 0.55));
+      const segSpacing = 6.5;
+
+      players.forEach((p, idx) => {
+        p.color = idx === 0 ? lvl.color : '#5DADE2';
+        p.radius = Math.min(25, 11 + Math.sqrt(mass) * 0.95);
+
+        const maxSpd = 4.2;
+        let ax = 0;
+        let ay = 0;
+
+        if (idx === 0) {
+          if (keys['arrowleft'] || keys['a'] || keys['ф']) ax -= 1;
+          if (keys['arrowright'] || keys['d'] || keys['в']) ax += 1;
+          if (keys['arrowup'] || keys['w'] || keys['ц']) ay -= 1;
+          if (keys['arrowdown'] || keys['s'] || keys['ы']) ay += 1;
         }
-      }
 
-      player.vx *= 0.90;
-      player.vy *= 0.90;
+        if (ax !== 0 || ay !== 0) {
+          const len = Math.hypot(ax, ay);
+          p.vx += (ax / len) * 0.5;
+          p.vy += (ay / len) * 0.5;
+        } else if (p.hasTarget) {
+          const dx = p.targetX - p.x;
+          const dy = p.targetY - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 4) {
+            p.vx += (dx / dist) * 0.54;
+            p.vy += (dy / dist) * 0.54;
+          }
+        }
 
-      const curSpd = Math.hypot(player.vx, player.vy);
-      if (curSpd > maxSpeed) {
-        player.vx = (player.vx / curSpd) * maxSpeed;
-        player.vy = (player.vy / curSpd) * maxSpeed;
-      }
+        p.vx *= 0.89;
+        p.vy *= 0.89;
 
-      player.x += player.vx;
-      player.y += player.vy;
+        const curSpd = Math.hypot(p.vx, p.vy);
+        if (curSpd > maxSpd) {
+          p.vx = (p.vx / curSpd) * maxSpd;
+          p.vy = (p.vy / curSpd) * maxSpd;
+        }
 
-      // Границы океана (мягкий отскок)
-      player.radius = Math.min(28, 12 + Math.sqrt(mass) * 1.15);
-      if (player.x < player.radius) { player.x = player.radius; player.vx *= -0.6; }
-      if (player.x > cw - player.radius) { player.x = cw - player.radius; player.vx *= -0.6; }
-      if (player.y < player.radius) { player.y = player.radius; player.vy *= -0.6; }
-      if (player.y > ch - player.radius) { player.y = ch - player.radius; player.vy *= -0.6; }
+        p.x += p.vx;
+        p.y += p.vy;
 
-      // Хвост ДНК (растёт вместе с массой)
-      player.trail.unshift({ x: player.x, y: player.y });
-      const maxTrail = Math.min(48, 8 + Math.floor(mass * 0.7));
-      if (player.trail.length > maxTrail) {
-        player.trail.length = maxTrail;
-      }
+        if (p.x < p.radius) { p.x = p.radius; p.vx *= -0.5; }
+        if (p.x > cw - p.radius) { p.x = cw - p.radius; p.vx *= -0.5; }
+        if (p.y < p.radius) { p.y = p.radius; p.vy *= -0.5; }
+        if (p.y > ch - p.radius) { p.y = ch - p.radius; p.vy *= -0.5; }
 
-      // 2. Убегающая еда (молекулы уворачиваются от клетки)
+        // Наращиваем или укорачиваем физические звенья ДНК под текущую массу
+        while (p.segments.length < targetSegCount) {
+          const tail = p.segments[p.segments.length - 1] || { x: p.x, y: p.y };
+          p.segments.push({ x: tail.x, y: tail.y });
+        }
+        if (p.segments.length > targetSegCount) {
+          p.segments.length = targetSegCount;
+        }
+
+        // Кинематика цепочки: каждое звено тянется за предыдущим
+        let leaderX = p.x;
+        let leaderY = p.y;
+        for (let s = 0; s < p.segments.length; s++) {
+          const seg = p.segments[s];
+          const dx = leaderX - seg.x;
+          const dy = leaderY - seg.y;
+          const d = Math.hypot(dx, dy);
+          if (d > segSpacing) {
+            seg.x = leaderX - (dx / d) * segSpacing;
+            seg.y = leaderY - (dy / d) * segSpacing;
+          }
+          leaderX = seg.x;
+          leaderY = seg.y;
+        }
+      });
+
+      // 2. Убегающая еда (реагирует на ближайшего из игроков)
       for (let i = foods.length - 1; i >= 0; i--) {
         const f = foods[i];
         f.wobble += 0.08;
 
-        const dx = f.x - player.x;
-        const dy = f.y - player.y;
-        const dist = Math.hypot(dx, dy);
+        let nearestP = players[0];
+        let minDist = Infinity;
+        for (const p of players) {
+          const d = Math.hypot(f.x - p.x, f.y - p.y);
+          if (d < minDist) {
+            minDist = d;
+            nearestP = p;
+          }
+        }
 
-        // Реакция побега, когда игрок приближается ближе 115px
-        if (dist < 115 && dist > 1) {
-          const panic = (115 - dist) / 115;
-          f.vx += (dx / dist) * 0.24 * panic;
-          f.vy += (dy / dist) * 0.24 * panic;
+        if (minDist < 115 && minDist > 1) {
+          const panic = (115 - minDist) / 115;
+          f.vx += ((f.x - nearestP.x) / minDist) * 0.24 * panic;
+          f.vy += ((f.y - nearestP.y) / minDist) * 0.24 * panic;
         } else {
-          // Лёгкое хаотичное виляние
           f.vx += Math.cos(f.wobble) * 0.04;
           f.vy += Math.sin(f.wobble) * 0.04;
         }
 
         const fSpd = Math.hypot(f.vx, f.vy);
-        const fMax = f.isGolden ? 3.35 : 2.65;
+        const fMax = lvl.foodSpeed * (f.isGolden ? 1.85 : 1.55);
         if (fSpd > fMax) {
           f.vx = (f.vx / fSpd) * fMax;
           f.vy = (f.vy / fSpd) * fMax;
@@ -412,52 +807,170 @@
         f.x += f.vx;
         f.y += f.vy;
 
-        // Отскок еды от краёв экрана с уводом от угла
         const pad = 16;
-        if (f.x < pad) { f.x = pad; f.vx = Math.abs(f.vx) + 0.4; }
-        if (f.x > cw - pad) { f.x = cw - pad; f.vx = -Math.abs(f.vx) - 0.4; }
-        if (f.y < pad) { f.y = pad; f.vy = Math.abs(f.vy) + 0.4; }
-        if (f.y > ch - pad) { f.y = ch - pad; f.vy = -Math.abs(f.vy) - 0.4; }
+        if (f.x < pad) { f.x = pad; f.vx = Math.abs(f.vx) + 0.35; }
+        if (f.x > cw - pad) { f.x = cw - pad; f.vx = -Math.abs(f.vx) - 0.35; }
+        if (f.y < pad) { f.y = pad; f.vy = Math.abs(f.vy) + 0.35; }
+        if (f.y > ch - pad) { f.y = ch - pad; f.vy = -Math.abs(f.vy) - 0.35; }
 
-        // Поимка еды!
-        if (dist < player.radius + f.radius + 3) {
-          mass += f.value;
-          score += f.value * 10;
-          spawnParticles(f.x, f.y, f.isGolden ? '#F5B041' : '#58D68D', 10);
-          addFloatText(f.x, f.y - 8, `+${f.value} масса`, f.isGolden ? '#F5B041' : '#58D68D');
-          foods.splice(i, 1);
-          spawnFood(Math.random() < 0.22);
-          updateHud();
+        // Поимка любой из клеток
+        let eatenBy = null;
+        for (const p of players) {
+          if (Math.hypot(f.x - p.x, f.y - p.y) < p.radius + f.radius + 3) {
+            eatenBy = p;
+            break;
+          }
         }
-      }
 
-      // 3. Преграды (минеральные кристаллы)
-      for (let i = obstacles.length - 1; i >= 0; i--) {
-        const ob = obstacles[i];
-        ob.rot += ob.rotSpeed;
+        if (eatenBy) {
+          mass += f.value;
+          score += f.value * 12;
+          spawnParticles(f.x, f.y, f.isGolden ? '#F5B041' : lvl.color, 10);
+          addFloatText(f.x, f.y - 8, `+${f.value}`, f.isGolden ? '#F5B041' : lvl.color);
+          foods.splice(i, 1);
+          spawnFood(Math.random() < 0.24);
+          updateHud();
 
-        const dist = Math.hypot(player.x - ob.x, player.y - ob.y);
-        if (dist < player.radius + ob.radius - 3) {
-          if (mass >= ob.reqMass) {
-            // Массы хватает — РАЗБИВАЕМ ПРЕГРАДУ!
-            const bonus = ob.reqMass * 5;
-            score += bonus;
-            mass += 2;
-            spawnParticles(ob.x, ob.y, '#85C1E9', 22);
-            addFloatText(ob.x, ob.y - 10, `РАЗБИТО! +${bonus}`, '#85C1E9');
-            obstacles.splice(i, 1);
-            spawnObstacle();
-            updateHud();
-          } else {
-            // Массы не хватает — столкновение
-            spawnParticles(player.x, player.y, '#E74C3C', 26);
-            endGame(`Для разрушения кристалла нужна масса ${ob.reqMass}, а у вас была ${mass}.`);
-            return;
+          // Проверка наполнения песочных часов уровня
+          if (!boss && !endlessMode && score >= lvl.targetScore) {
+            if (lvl.hasBoss) {
+              spawnBossForLevel(lvl);
+            } else {
+              advanceLevel();
+            }
           }
         }
       }
 
-      // 4. Частицы и всплывающий текст
+      // 3. Преграды-кристаллы
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const ob = obstacles[i];
+        ob.rot += ob.rotSpeed;
+
+        let hitPlayer = null;
+        for (const p of players) {
+          if (Math.hypot(p.x - ob.x, p.y - ob.y) < p.radius + ob.radius - 3) {
+            hitPlayer = p;
+            break;
+          }
+        }
+
+        if (hitPlayer) {
+          if (mass >= ob.reqMass) {
+            const bonus = ob.reqMass * 4;
+            score += bonus;
+            mass += 2;
+            spawnParticles(ob.x, ob.y, '#85C1E9', 20);
+            addFloatText(ob.x, ob.y - 10, `+${bonus}`, '#85C1E9');
+            obstacles.splice(i, 1);
+            spawnObstacle();
+            updateHud();
+
+            if (!boss && !endlessMode && score >= lvl.targetScore) {
+              if (lvl.hasBoss) {
+                spawnBossForLevel(lvl);
+              } else {
+                advanceLevel();
+              }
+            }
+          } else {
+            // Отталкиваем и снимаем часть массы в лайт-режиме
+            const dx = hitPlayer.x - ob.x;
+            const dy = hitPlayer.y - ob.y;
+            const d = Math.max(1, Math.hypot(dx, dy));
+            hitPlayer.vx = (dx / d) * 5.2;
+            hitPlayer.vy = (dy / d) * 5.2;
+            damagePlayerLight(hitPlayer.x, hitPlayer.y);
+            if (!isRunning) return;
+          }
+        }
+      }
+
+      // 4. Логика Босса (орбитальное ядро Bora FM)
+      if (boss) {
+        boss.rot += 0.025;
+        if (boss.hitFlash > 0) boss.hitFlash -= 1;
+
+        boss.x += boss.vx;
+        boss.y += boss.vy;
+        if (boss.x < boss.radius + 18 || boss.x > cw - boss.radius - 18) boss.vx *= -1;
+        if (boss.y < boss.radius + 14 || boss.y > ch * 0.44) boss.vy *= -1;
+
+        // Босс периодически выпускает энергетические импульсы вниз
+        boss.shootTimer += 1;
+        if (boss.shootTimer >= 115) {
+          boss.shootTimer = 0;
+          const targetP = players[Math.floor(Math.random() * players.length)];
+          const ang = Math.atan2(targetP.y - boss.y, targetP.x - boss.x);
+          bossBullets.push({
+            x: boss.x,
+            y: boss.y,
+            vx: Math.cos(ang) * 2.2,
+            vy: Math.sin(ang) * 2.2,
+            radius: 6
+          });
+        }
+
+        // Столкновение игроков с Боссом
+        for (const p of players) {
+          const dist = Math.hypot(p.x - boss.x, p.y - boss.y);
+          if (dist < p.radius + boss.radius) {
+            const dx = p.x - boss.x;
+            const dy = p.y - boss.y;
+            const d = Math.max(1, dist);
+            p.vx = (dx / d) * 6.5;
+            p.vy = (dy / d) * 6.5;
+
+            if (mass >= boss.reqMass) {
+              boss.hp -= 1;
+              boss.hitFlash = 14;
+              score += 60;
+              spawnParticles(boss.x, boss.y, '#F5B041', 24);
+              addFloatText(boss.x, boss.y - 16, 'УДАР ПО БОССУ!', '#F5B041');
+              updateHud();
+
+              if (boss.hp <= 0) {
+                score += 150;
+                spawnParticles(boss.x, boss.y, '#FFE599', 36);
+                boss = null;
+                bossBullets = [];
+                advanceLevel();
+                break;
+              }
+            } else {
+              damagePlayerLight(p.x, p.y);
+              if (!isRunning) return;
+            }
+          }
+        }
+      }
+
+      // 5. Импульсы Босса
+      for (let i = bossBullets.length - 1; i >= 0; i--) {
+        const b = bossBullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (b.x < 0 || b.x > cw || b.y < 0 || b.y > ch) {
+          bossBullets.splice(i, 1);
+          continue;
+        }
+
+        let hit = false;
+        for (const p of players) {
+          if (Math.hypot(b.x - p.x, b.y - p.y) < p.radius + b.radius) {
+            hit = true;
+            damagePlayerLight(p.x, p.y);
+            break;
+          }
+        }
+        if (hit) {
+          bossBullets.splice(i, 1);
+          if (!isRunning) return;
+        }
+      }
+
+      // 6. Частицы и всплывающий текст
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
@@ -479,8 +992,10 @@
     function drawFrame() {
       ctx.clearRect(0, 0, cw, ch);
 
-      // Лёгкая сетка первобытного океана
-      ctx.strokeStyle = 'rgba(88, 214, 141, 0.07)';
+      const lvl = getCurrentLevel();
+
+      // Лёгкая сетка среды
+      ctx.strokeStyle = 'rgba(232, 238, 245, 0.05)';
       ctx.lineWidth = 1;
       const step = 36;
       for (let x = 0; x < cw; x += step) {
@@ -490,7 +1005,7 @@
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
       }
 
-      // Преграды-кристаллы
+      // Кристаллы-преграды
       obstacles.forEach(ob => {
         const breakable = mass >= ob.reqMass;
         ctx.save();
@@ -513,7 +1028,6 @@
         ctx.stroke();
         ctx.restore();
 
-        // Число требуемой массы в центре кристалла
         ctx.fillStyle = breakable ? '#D6EAF8' : '#FADBD8';
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
@@ -521,44 +1035,112 @@
         ctx.fillText(String(ob.reqMass), ob.x, ob.y);
       });
 
-      // Убегающая еда (молекулы)
+      // Убегающая еда
       foods.forEach(f => {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.radius + 4, 0, Math.PI * 2);
-        ctx.fillStyle = f.isGolden ? 'rgba(245, 176, 65, 0.22)' : 'rgba(88, 214, 141, 0.20)';
+        ctx.fillStyle = f.isGolden ? 'rgba(245, 176, 65, 0.24)' : 'rgba(88, 214, 141, 0.20)';
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-        ctx.fillStyle = f.isGolden ? '#F5B041' : '#58D68D';
+        ctx.fillStyle = f.isGolden ? '#F5B041' : lvl.color;
         ctx.fill();
       });
 
-      // Хвост ДНК игрока
-      for (let i = player.trail.length - 1; i >= 0; i--) {
-        const pt = player.trail[i];
-        const ratio = 1 - i / player.trail.length;
+      // Босс в стиле логотипа Bora FM (орбитальные кольца + ядро)
+      if (boss) {
+        const canHitBoss = mass >= boss.reqMass;
+        ctx.save();
+        ctx.translate(boss.x, boss.y);
+
+        // Внешняя пунктирная орбита
+        ctx.save();
+        ctx.rotate(boss.rot);
+        ctx.strokeStyle = boss.hitFlash > 0 ? '#FFFFFF' : (canHitBoss ? '#5DADE2' : '#EC7063');
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, player.radius * ratio * 0.78, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(88, 214, 141, ${(ratio * 0.38).toFixed(2)})`;
+        ctx.arc(0, 0, boss.radius + 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Внутренняя орбита
+        ctx.save();
+        ctx.rotate(-boss.rot * 1.4);
+        ctx.strokeStyle = '#F5B041';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([12, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, boss.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Ядро Босса
+        ctx.beginPath();
+        ctx.arc(0, 0, boss.radius * 0.68, 0, Math.PI * 2);
+        ctx.fillStyle = boss.hitFlash > 0 ? 'rgba(255, 255, 255, 0.6)' : 'rgba(231, 76, 60, 0.42)';
         ctx.fill();
+
+        ctx.fillStyle = '#E8EEF5';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(boss.reqMass), 0, 0);
+        ctx.restore();
       }
 
-      // Ядро клетки LUCA
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(46, 204, 113, 0.35)';
-      ctx.strokeStyle = '#58D68D';
-      ctx.lineWidth = 2.5;
-      ctx.fill();
-      ctx.stroke();
+      // Импульсы Босса
+      bossBullets.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#EC7063';
+        ctx.fill();
+      });
 
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.radius * 0.42, 0, Math.PI * 2);
-      ctx.fillStyle = '#E8EEF5';
-      ctx.fill();
+      // Игроки и их длинные физические цепочки ДНК
+      const blinkSkip = invulnTimer > 0 && Math.floor(invulnTimer / 5) % 2 === 0;
+      if (!blinkSkip) {
+        players.forEach(p => {
+          // Сегменты ДНК (от хвоста к голове)
+          for (let s = p.segments.length - 1; s >= 0; s--) {
+            const seg = p.segments[s];
+            const ratio = 1 - s / (p.segments.length + 1);
+            const segR = Math.max(3.5, p.radius * (0.35 + ratio * 0.52));
 
-      // Осколки и всплывающие очки
+            ctx.beginPath();
+            ctx.arc(seg.x, seg.y, segR, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = 0.25 + ratio * 0.55;
+            ctx.fill();
+
+            // Внутренний узел спирали ДНК через одно звено
+            if (s % 2 === 0) {
+              ctx.beginPath();
+              ctx.arc(seg.x, seg.y, segR * 0.38, 0, Math.PI * 2);
+              ctx.fillStyle = '#E8EEF5';
+              ctx.fill();
+            }
+          }
+          ctx.globalAlpha = 1;
+
+          // Голова клетки LUCA
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(7, 11, 25, 0.72)';
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 2.6;
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius * 0.42, 0, Math.PI * 2);
+          ctx.fillStyle = p.coreColor;
+          ctx.fill();
+        });
+      }
+
+      // Осколки и всплывающий текст
       particles.forEach(p => {
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = p.color;
