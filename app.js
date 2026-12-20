@@ -52,7 +52,6 @@
     }
   ];
 
-  // Точные имена файлов из репозитория Bora-audio для нестандартных случаев
   const EXACT_FILE_OVERRIDES = {
     90: '90-henry-bessemer-converter.m4a.m4a',
     97: '97-johannes-gutenberg-printing-press_.m4a'
@@ -127,7 +126,6 @@
     return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
   }
 
-  // Точное приведение имени файла к реальному файлу в Bora-audio (№01–51 без _, №52–148 с _.m4a)
   function resolveAudioUrl(url) {
     if (!url) return '';
     const clean = url.trim();
