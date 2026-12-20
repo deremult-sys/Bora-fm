@@ -64,11 +64,13 @@
     selectedTrack: null,
     currentLiveTrack: null,
     currentTheme: 'cosmos',
+    skipOffsetSec: 0,
     adminClicks: 0,
     adminClickTimer: null
   };
 
   let isRadioLoading = false;
+  let triedLowercaseFallback = false;
 
   const stageContent = document.getElementById('stage-content');
   const navRadioBtn = document.getElementById('nav-radio');
@@ -203,8 +205,8 @@
     const totalCycleSec = list.reduce((acc, t) => acc + t.durationSec, 0);
     if (totalCycleSec <= 0) return null;
 
-    const nowSec = Math.floor(Date.now() / 1000);
-    let posInCycle = nowSec % totalCycleSec;
+    const nowSec = Math.floor(Date.now() / 1000) + state.skipOffsetSec;
+    let posInCycle = ((nowSec % totalCycleSec) + totalCycleSec) % totalCycleSec;
 
     for (let i = 0; i < list.length; i++) {
       const track = list[i];
@@ -253,10 +255,11 @@
     }
   }
 
-  function playRadioAtCurrentTime(live) {
+  function playRadioAtCurrentTime(live, customUrl = null) {
     if (!live || state.isMuted) return;
 
     radioAudio.removeAttribute('crossorigin');
+    const targetUrl = customUrl || live.track.fullAudioUrl;
 
     const applySeekAndPlay = () => {
       const freshLive = getLiveBroadcastState() || live;
@@ -266,12 +269,15 @@
         }
       } catch (_) {}
       isRadioLoading = false;
-      radioAudio.play().catch(() => {});
+      radioAudio.play().catch(() => {
+        isRadioLoading = false;
+      });
     };
 
-    if (radioAudio.src !== live.track.fullAudioUrl) {
+    if (radioAudio.src !== targetUrl) {
       isRadioLoading = true;
-      radioAudio.src = live.track.fullAudioUrl;
+      if (!customUrl) triedLowercaseFallback = false;
+      radioAudio.src = targetUrl;
       radioAudio.addEventListener('canplay', applySeekAndPlay, { once: true });
       radioAudio.load();
     } else if (radioAudio.readyState >= 2) {
@@ -283,11 +289,51 @@
     }
   }
 
+  // Защита от тишины при 404 или несовпадении регистра файла на GitHub
+  radioAudio.addEventListener('error', () => {
+    isRadioLoading = false;
+    if (state.isMuted) return;
+
+    const live = getLiveBroadcastState();
+    if (!live) return;
+
+    const lowerFile = live.track.audioUrl ? live.track.audioUrl.toLowerCase() : '';
+    const lowerUrl = resolveAudioUrl(lowerFile);
+
+    if (!triedLowercaseFallback && lowerUrl && lowerUrl !== radioAudio.src) {
+      triedLowercaseFallback = true;
+      playRadioAtCurrentTime(live, lowerUrl);
+      return;
+    }
+
+    // Если файл недоступен на сервере — мгновенно переходим к следующему треку без тишины
+    triedLowercaseFallback = false;
+    state.skipOffsetSec += (live.remainingSec + 1);
+    const nextLive = getLiveBroadcastState();
+    if (nextLive) {
+      updateRadioUI();
+      playRadioAtCurrentTime(nextLive);
+    }
+  });
+
+  // Автопереход по фактическому окончанию аудиофайла
+  radioAudio.addEventListener('ended', () => {
+    isRadioLoading = false;
+    if (state.isMuted) return;
+    const live = getLiveBroadcastState();
+    if (live && live.remainingSec > 1 && live.remainingSec < 25) {
+      state.skipOffsetSec += live.remainingSec;
+    }
+    syncRadioStream(true);
+    updateRadioUI();
+  });
+
   function syncRadioStream(forceSeek = false) {
     const live = getLiveBroadcastState();
     if (!live) return;
 
-    const prevUrl = state.currentLiveTrack ? state.currentLiveTrack.fullAudioUrl : '';
+    const prevId = state.currentLiveTrack ? `${state.currentLiveTrack.categoryKey}_${state.currentLiveTrack.id}` : '';
+    const currId = `${live.track.categoryKey}_${live.track.id}`;
     state.currentLiveTrack = live.track;
 
     if (state.activeView === 'radio') {
@@ -301,7 +347,8 @@
 
     if (isRadioLoading && !forceSeek) return;
 
-    if (radioAudio.src !== live.track.fullAudioUrl || prevUrl !== live.track.fullAudioUrl || forceSeek) {
+    if (prevId !== currId || forceSeek) {
+      triedLowercaseFallback = false;
       playRadioAtCurrentTime(live);
     } else if (radioAudio.readyState >= 2 && Math.abs(radioAudio.currentTime - live.elapsedSec) > 4) {
       playRadioAtCurrentTime(live);
@@ -874,7 +921,6 @@
       }
     };
 
-    // 180 объёмных 3D-звёзд, летящих из точки горизонта на зрителя
     const warpStars = Array.from({ length: 180 }, () => ({
       angle: Math.random() * Math.PI * 2,
       z: Math.random(),
@@ -883,7 +929,6 @@
       twinkle: Math.random() * Math.PI * 2
     }));
 
-    // Фоновые звёзды для широкого экрана Windows
     const outerStars = Array.from({ length: 140 }, () => ({
       x: Math.random(),
       y: Math.random(),
@@ -914,7 +959,6 @@
       const horizonY = h * 0.58;
       const cx = w * 0.5;
 
-      // 1. НЕБО И ДАЛЬНИЙ КОСМОС (выше горизонта)
       const skyGrad = iCtx.createLinearGradient(0, 0, 0, horizonY);
       skyGrad.addColorStop(0, pal.skyTop);
       skyGrad.addColorStop(0.65, pal.skyMid);
@@ -922,7 +966,6 @@
       iCtx.fillStyle = skyGrad;
       iCtx.fillRect(0, 0, w, horizonY);
 
-      // Дрейфующие туманности и слои атмосферы
       const neb1X = cx + Math.sin(tick * 0.35) * (w * 0.26);
       const neb1Y = horizonY * 0.42 + Math.cos(tick * 0.28) * (h * 0.06);
       const nebGrad1 = iCtx.createRadialGradient(neb1X, neb1Y, 4, neb1X, neb1Y, w * 0.55);
@@ -939,7 +982,6 @@
       iCtx.fillStyle = nebGrad2;
       iCtx.fillRect(0, 0, w, horizonY);
 
-      // 3D-поток звёзд со шлейфами из точки схода на горизонте
       const maxRadius = Math.hypot(w * 0.65, horizonY * 1.15);
       warpStars.forEach(star => {
         const prevZ = star.z;
@@ -957,7 +999,6 @@
         const x2 = cx + Math.cos(star.angle) * rNow;
         const y2 = horizonY + Math.sin(star.angle) * rNow * 0.72;
 
-        // Звёздный поток рисуем в верхней полусфере (небо/космос)
         if (y2 <= horizonY + 4) {
           const alpha = Math.min(0.95, star.z * (0.65 + 0.35 * Math.sin(tick * 3 + star.twinkle)));
           iCtx.strokeStyle = `rgba(232, 238, 245, ${alpha.toFixed(2)})`;
@@ -969,7 +1010,6 @@
         }
       });
 
-      // 2. СВЕТИЛО И ЭНЕРГЕТИЧЕСКОЕ ЯДРО НА ЛИНИИ ГОРИЗОНТА
       const pulse = 1 + Math.sin(tick * (state.isMuted ? 1.1 : 2.4)) * (state.isMuted ? 0.05 : 0.14);
       const sunRadius = w * 0.13 * pulse;
 
@@ -991,14 +1031,12 @@
       iCtx.arc(cx, horizonY, sunRadius, Math.PI, Math.PI * 2);
       iCtx.fill();
 
-      // 3. ЗЕМЛЯ И ВСТРЕЧНЫЙ 3D-ТУННЕЛЬ (ниже горизонта)
       const groundGrad = iCtx.createLinearGradient(0, horizonY, 0, h);
       groundGrad.addColorStop(0, pal.groundTop);
       groundGrad.addColorStop(1, pal.groundBot);
       iCtx.fillStyle = groundGrad;
       iCtx.fillRect(0, horizonY, w, h - horizonY);
 
-      // Световая дорожка-отражение на земле от горизонта
       const reflGrad = iCtx.createLinearGradient(0, horizonY, 0, h);
       reflGrad.addColorStop(0, pal.sunGlow);
       reflGrad.addColorStop(0.45, pal.nebulaA);
@@ -1014,7 +1052,6 @@
       iCtx.fill();
       iCtx.globalAlpha = 1;
 
-      // Перспективные лучи земли (веер из точки горизонта)
       iCtx.strokeStyle = pal.rayColor;
       iCtx.lineWidth = 1.1;
       const rays = 14;
@@ -1026,7 +1063,6 @@
         iCtx.stroke();
       }
 
-      // Слой А: Поток ПРИБЛИЖЕНИЯ (волны летят из точки горизонта на зрителя)
       const flowIn = (tick * 0.42) % 1;
       const stepsIn = 9;
       for (let k = 0; k < stepsIn; k++) {
@@ -1042,7 +1078,6 @@
         iCtx.stroke();
       }
 
-      // Слой Б: Поток ОТДАЛЕНИЯ (встречные арки уходят от зрителя в точку схода)
       const flowOut = 1 - ((tick * 0.28) % 1);
       const stepsOut = 6;
       for (let k = 0; k < stepsOut; k++) {
@@ -1060,7 +1095,6 @@
       }
       iCtx.globalAlpha = 1;
 
-      // Светящаяся линия самого горизонта
       const lineGrad = iCtx.createLinearGradient(0, horizonY, w, horizonY);
       lineGrad.addColorStop(0, 'rgba(255,255,255,0)');
       lineGrad.addColorStop(0.5, pal.sunCore);
@@ -1072,7 +1106,6 @@
       iCtx.lineTo(w, horizonY);
       iCtx.stroke();
 
-      // 4. ЖИВОЙ КОСМИЧЕСКИЙ ФОН ПО БОКАМ ДЛЯ WINDOWS (#outer-bg-canvas)
       const ow = outerCanvas.width;
       const oh = outerCanvas.height;
       oCtx.fillStyle = '#03050c';
