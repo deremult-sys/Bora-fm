@@ -1,5 +1,6 @@
 /* ==========================================================================
    BORA FM — Главная логика (app.js)
+   Собственный бесплатный 24/7 онлайн-эфир на JS + нотный плейлист
    ========================================================================== */
 
 (() => {
@@ -66,6 +67,8 @@
     adminClicks: 0,
     adminClickTimer: null
   };
+
+  let isRadioLoading = false;
 
   const stageContent = document.getElementById('stage-content');
   const navRadioBtn = document.getElementById('nav-radio');
@@ -229,6 +232,7 @@
   function muteRadioForExternalMedia() {
     if (!state.isMuted) {
       state.isMuted = true;
+      isRadioLoading = false;
       radioAudio.pause();
       updateRadioUI();
     }
@@ -252,23 +256,29 @@
   function playRadioAtCurrentTime(live) {
     if (!live || state.isMuted) return;
 
-    const seekAndPlay = () => {
+    radioAudio.removeAttribute('crossorigin');
+
+    const applySeekAndPlay = () => {
+      const freshLive = getLiveBroadcastState() || live;
       try {
-        if (isFinite(radioAudio.duration) && live.elapsedSec < radioAudio.duration) {
-          radioAudio.currentTime = live.elapsedSec;
+        if (isFinite(radioAudio.duration) && freshLive.elapsedSec < radioAudio.duration) {
+          radioAudio.currentTime = freshLive.elapsedSec;
         }
       } catch (_) {}
+      isRadioLoading = false;
       radioAudio.play().catch(() => {});
     };
 
     if (radioAudio.src !== live.track.fullAudioUrl) {
+      isRadioLoading = true;
       radioAudio.src = live.track.fullAudioUrl;
-      radioAudio.addEventListener('loadeddata', seekAndPlay, { once: true });
+      radioAudio.addEventListener('canplay', applySeekAndPlay, { once: true });
       radioAudio.load();
     } else if (radioAudio.readyState >= 2) {
-      seekAndPlay();
-    } else {
-      radioAudio.addEventListener('loadeddata', seekAndPlay, { once: true });
+      applySeekAndPlay();
+    } else if (!isRadioLoading) {
+      isRadioLoading = true;
+      radioAudio.addEventListener('canplay', applySeekAndPlay, { once: true });
       radioAudio.load();
     }
   }
@@ -289,11 +299,13 @@
       return;
     }
 
+    if (isRadioLoading && !forceSeek) return;
+
     if (radioAudio.src !== live.track.fullAudioUrl || prevUrl !== live.track.fullAudioUrl || forceSeek) {
       playRadioAtCurrentTime(live);
-    } else if (Math.abs(radioAudio.currentTime - live.elapsedSec) > 3) {
+    } else if (radioAudio.readyState >= 2 && Math.abs(radioAudio.currentTime - live.elapsedSec) > 4) {
       playRadioAtCurrentTime(live);
-    } else if (radioAudio.paused) {
+    } else if (radioAudio.paused && radioAudio.readyState >= 2 && !radioAudio.seeking) {
       radioAudio.play().catch(() => {});
     }
   }
@@ -303,6 +315,7 @@
     state.isMuted = !state.isMuted;
 
     if (state.isMuted) {
+      isRadioLoading = false;
       radioAudio.pause();
     } else {
       const live = getLiveBroadcastState();
