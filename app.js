@@ -253,6 +253,9 @@
       cardVideo.removeAttribute('src');
       cardVideo.load();
     }
+    if (window.BoraGameLuca) {
+      window.BoraGameLuca.stop();
+    }
   }
 
   function playRadioAtCurrentTime(live, customUrl = null) {
@@ -289,7 +292,6 @@
     }
   }
 
-  // Защита от тишины при 404 или несовпадении регистра файла на GitHub
   radioAudio.addEventListener('error', () => {
     isRadioLoading = false;
     if (state.isMuted) return;
@@ -306,7 +308,6 @@
       return;
     }
 
-    // Если файл недоступен на сервере — мгновенно переходим к следующему треку без тишины
     triedLowercaseFallback = false;
     state.skipOffsetSec += (live.remainingSec + 1);
     const nextLive = getLiveBroadcastState();
@@ -316,7 +317,6 @@
     }
   });
 
-  // Автопереход по фактическому окончанию аудиофайла
   radioAudio.addEventListener('ended', () => {
     isRadioLoading = false;
     if (state.isMuted) return;
@@ -380,6 +380,10 @@
   }
 
   function switchView(viewName) {
+    if (viewName !== 'games' && window.BoraGameLuca) {
+      window.BoraGameLuca.stop();
+    }
+
     state.activeView = viewName;
     setActiveNavHighlight();
 
@@ -400,7 +404,12 @@
       state.currentTheme = 'horizon';
       renderOrderView();
     } else if (viewName === 'games') {
-      renderStubView('Игры Bora FM', 'Раздел в разработке: здесь появятся исторические мини-игры со своим звуком.');
+      state.currentTheme = 'earth';
+      if (window.BoraGameLuca) {
+        window.BoraGameLuca.mount(stageContent);
+      } else {
+        renderStubView('Игры Bora FM', 'Подключите файл game-luca.js для запуска игры.');
+      }
     } else if (viewName === 'media') {
       renderStubView('Медиатека', 'Раздел в разработке: здесь появятся книги и видеоматериалы проекта.');
     } else if (viewName === 'shara') {
