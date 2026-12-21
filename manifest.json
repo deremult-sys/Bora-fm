@@ -1,0 +1,18 @@
+{
+  "name": "Bora FM — Самые первые в истории",
+  "short_name": "Bora FM",
+  "description": "Круглосуточное авторское музыкальное и историческое радио Bora FM.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070B19",
+  "theme_color": "#070B19",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
