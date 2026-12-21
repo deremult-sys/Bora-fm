@@ -71,7 +71,14 @@
     currentTheme: 'cosmos',
     skipOffsetSec: 0,
     adminClicks: 0,
-    adminClickTimer: null
+    adminClickTimer: null,
+    media: {
+      items: [],
+      index: 0,
+      isLoading: false,
+      error: null,
+      slideshowTimer: null
+    }
   };
 
   let isRadioLoading = false;
@@ -377,11 +384,15 @@
     if (viewName !== 'games' && window.BoraGameLuca) {
       window.BoraGameLuca.stop();
     }
+    if (viewName !== 'media' && state.media.slideshowTimer) {
+      clearInterval(state.media.slideshowTimer);
+      state.media.slideshowTimer = null;
+    }
 
     state.activeView = viewName;
     setActiveNavHighlight();
 
-    if (viewName === 'games' || viewName === 'media' || viewName === 'shara') {
+    if (viewName === 'games' || viewName === 'shara') {
       muteRadioForExternalMedia();
     }
 
@@ -405,7 +416,8 @@
         renderStubView('Игры Bora FM', 'Подключите файл game-luca.js для запуска игры.');
       }
     } else if (viewName === 'media') {
-      renderStubView('Медиатека', 'Раздел в разработке: здесь появятся книги и видеоматериалы проекта.');
+      state.currentTheme = 'horizon';
+      renderMediaView();
     } else if (viewName === 'shara') {
       renderStubView('Шара', 'Раздел в разработке: здесь появятся бонусные выпуски и специальный контент со своим звуком.');
     }
@@ -466,9 +478,21 @@
   }
 
   function updateRadioUI() {
-    if (state.activeView !== 'radio') return;
     const live = getLiveBroadcastState();
     if (!live) return;
+
+    if (state.activeView === 'media') {
+      const mDot = document.getElementById('media-live-dot');
+      const mText = document.getElementById('media-live-text');
+      if (mDot) mDot.className = `live-dot ${state.isMuted ? 'muted' : ''}`;
+      if (mText) {
+        const prefix = state.isMuted ? 'Эфир без звука • Включить' : 'Эфир 24/7 • Приглушить';
+        mText.textContent = `${prefix} • ${live.track.title}`;
+      }
+      return;
+    }
+
+    if (state.activeView !== 'radio') return;
 
     const dot = document.getElementById('live-dot');
     const statusText = document.getElementById('live-status-text');
@@ -749,6 +773,208 @@
     stageContent.appendChild(stub);
   }
 
+  /* ========================================================================
+     РАЗДЕЛ «МЕДИА»: МЕСОПОТАМИЯ (MET MUSEUM OPEN ACCESS API, DEPT 3)
+     ======================================================================== */
+  const MET_API_BASE = 'https://metmuseum.org';
+
+  async function loadMesopotamiaArtworks() {
+    if (state.media.items.length || state.media.isLoading) return;
+    state.media.isLoading = true;
+    state.media.error = null;
+
+    try {
+      const searchUrl = `${MET_API_BASE}/search?departmentId=3&hasImages=true&q=Mesopotamia`;
+      const res = await fetch(searchUrl);
+      if (!res.ok) throw new Error('Ошибка сети при обращении к архиву музея');
+      const data = await res.json();
+      const ids = Array.isArray(data.objectIDs) ? data.objectIDs : [];
+
+      const pool = [...ids].sort(() => Math.random() - 0.5).slice(0, 45);
+      const objects = await Promise.all(
+        pool.map(id =>
+          fetch(`${MET_API_BASE}/objects/${id}`)
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null)
+        )
+      );
+
+      const valid = objects.filter(
+        obj =>
+          obj &&
+          obj.isPublicDomain === true &&
+          (obj.primaryImageSmall || obj.primaryImage)
+      );
+
+      if (!valid.length) {
+        throw new Error('Не удалось получить публичные изображения из коллекции');
+      }
+
+      state.media.items = valid;
+      state.media.index = 0;
+    } catch (err) {
+      state.media.error = err.message || 'Ошибка загрузки экспонатов';
+    } finally {
+      state.media.isLoading = false;
+      if (state.activeView === 'media') renderMediaView();
+    }
+  }
+
+  function stepMedia(delta) {
+    const len = state.media.items.length;
+    if (!len) return;
+    state.media.index = (state.media.index + delta + len) % len;
+    renderMediaView();
+  }
+
+  function shuffleMediaItems() {
+    const arr = [...state.media.items];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    state.media.items = arr;
+    state.media.index = 0;
+    renderMediaView();
+  }
+
+  function toggleMediaSlideshow() {
+    if (state.media.slideshowTimer) {
+      clearInterval(state.media.slideshowTimer);
+      state.media.slideshowTimer = null;
+    } else {
+      state.media.slideshowTimer = setInterval(() => {
+        if (state.activeView !== 'media') {
+          clearInterval(state.media.slideshowTimer);
+          state.media.slideshowTimer = null;
+          return;
+        }
+        stepMedia(1);
+      }, 8000);
+    }
+    renderMediaView();
+  }
+
+  function renderMediaView() {
+    clearStage();
+
+    const wrap = el('div', 'media-view');
+    wrap.style.cssText = 'display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:8px;';
+
+    const live = getLiveBroadcastState();
+    const radioBar = el('button', 'live-badge');
+    radioBar.style.cssText = 'cursor:pointer;width:100%;max-width:560px;margin:0 auto;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    radioBar.addEventListener('click', toggleRadioMute);
+
+    const mDot = el('span', `live-dot ${state.isMuted ? 'muted' : ''}`);
+    mDot.id = 'media-live-dot';
+    const prefix = state.isMuted ? 'Эфир без звука • Включить' : 'Эфир 24/7 • Приглушить';
+    const trackLabel = live ? ` • ${live.track.title}` : '';
+    const mText = el('span', '', `${prefix}${trackLabel}`);
+    mText.id = 'media-live-text';
+    mText.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    radioBar.append(mDot, mText);
+    wrap.appendChild(radioBar);
+
+    if (!state.media.items.length) {
+      const box = el('div', 'stub-box');
+      if (state.media.error) {
+        const retryBtn = el('button', 'admin-btn', 'Повторить загрузку');
+        retryBtn.style.marginTop = '10px';
+        retryBtn.addEventListener('click', () => {
+          state.media.error = null;
+          loadMesopotamiaArtworks();
+          renderMediaView();
+        });
+        box.append(el('h2', '', 'Месопотамия • Архив Метрополитен-музея'), el('p', '', state.media.error), retryBtn);
+      } else {
+        box.append(el('h2', '', 'Месопотамия'), el('p', '', 'Загрузка подлинных экспонатов из коллекции Met Museum...'));
+        loadMesopotamiaArtworks();
+      }
+      wrap.appendChild(box);
+      stageContent.appendChild(wrap);
+      return;
+    }
+
+    const item = state.media.items[state.media.index];
+    const thumbUrl = item.primaryImageSmall || item.primaryImage;
+    const fullUrl = item.primaryImage || item.primaryImageSmall;
+
+    const centerZone = el('div', 'media-center-zone');
+    centerZone.style.cssText = 'flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:4px 0;';
+
+    const frame = el('a', 'media-art-frame');
+    frame.href = fullUrl;
+    frame.target = '_blank';
+    frame.rel = 'noopener noreferrer';
+    frame.title = 'Открыть оригинал в полном разрешении в новой вкладке';
+    frame.style.cssText = 'display:flex;align-items:center;justify-content:center;max-height:46vh;max-width:92%;border-radius:14px;overflow:hidden;border:1px solid rgba(245,176,65,0.42);background:rgba(5,8,20,0.72);box-shadow:0 12px 36px rgba(0,0,0,0.65);cursor:zoom-in;transition:transform 0.2s ease;';
+
+    const img = document.createElement('img');
+    img.src = thumbUrl;
+    img.alt = item.title || 'Экспонат Месопотамии';
+    img.style.cssText = 'max-height:45vh;max-width:100%;width:auto;height:auto;object-fit:contain;display:block;';
+    frame.appendChild(img);
+
+    let touchStartX = 0;
+    frame.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    frame.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(dx) > 42) {
+        e.preventDefault();
+        stepMedia(dx < 0 ? 1 : -1);
+      }
+    });
+
+    centerZone.appendChild(frame);
+    wrap.appendChild(centerZone);
+
+    const bottomZone = el('div', 'media-bottom-zone');
+    bottomZone.style.cssText = 'background:rgba(7,12,28,0.82);backdrop-filter:blur(8px);border:1px solid rgba(133,193,233,0.22);border-radius:14px;padding:10px 14px;max-width:640px;width:100%;margin:0 auto;text-align:center;';
+
+    const headerTag = el(
+      'div',
+      'radio-cycle-label',
+      `Месопотамия • Экспонат ${state.media.index + 1} из ${state.media.items.length} • Met Museum`
+    );
+    const titleEl = el('div', 'radio-track-title', item.title || 'Без названия');
+    titleEl.style.cssText = 'font-size:1.02rem;margin:3px 0;';
+
+    const metaParts = [item.objectDate, item.medium].filter(Boolean);
+    const metaEl = el('div', 'staff-node-meta', metaParts.join(' • ') || 'Древний Ближний Восток');
+    metaEl.style.marginBottom = '8px';
+
+    const controls = el('div', 'media-controls');
+    controls.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;';
+
+    const prevBtn = el('button', 'admin-btn', '← Назад');
+    prevBtn.addEventListener('click', () => stepMedia(-1));
+
+    const nextBtn = el('button', 'admin-btn', 'Вперёд →');
+    nextBtn.addEventListener('click', () => stepMedia(1));
+
+    const slideBtn = el(
+      'button',
+      'admin-btn',
+      state.media.slideshowTimer ? '⏸ Пауза (8с)' : '▶ Слайд-шоу'
+    );
+    if (state.media.slideshowTimer) {
+      slideBtn.style.borderColor = '#F5B041';
+      slideBtn.style.color = '#FFE599';
+    }
+    slideBtn.addEventListener('click', toggleMediaSlideshow);
+
+    const shuffleBtn = el('button', 'admin-btn', 'Перемешать');
+    shuffleBtn.addEventListener('click', shuffleMediaItems);
+
+    controls.append(prevBtn, nextBtn, slideBtn, shuffleBtn);
+    bottomZone.append(headerTag, titleEl, metaEl, controls);
+    wrap.appendChild(bottomZone);
+
+    stageContent.appendChild(wrap);
+  }
   /* ========================================================================
      СКРЫТЫЙ АДМИН-РЕЖИМ: ТАСОВКА ФАРО (74 + 74)
      ======================================================================== */
@@ -1159,6 +1385,12 @@
         }
       });
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (state.activeView !== 'media') return;
+      if (e.key === 'ArrowLeft') stepMedia(-1);
+      if (e.key === 'ArrowRight') stepMedia(1);
+    });
 
     await loadCatalog();
     switchView('radio');
