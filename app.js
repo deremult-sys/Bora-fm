@@ -53,6 +53,82 @@
     }
   ];
 
+  const EXTRA_PLAYLIST_SECTIONS = [
+    {
+      key: 'gilgamesh',
+      title: 'Эпос о Гильгамеше',
+      subtitle: 'Древнейший литературный эпос • Раздел наполняется',
+      theme: 'horizon',
+      desc: 'Музыкальный цикл по мотивам шумеро-аккадского эпоса о царе Урука — в процессе записи и подготовки.'
+    },
+    {
+      key: 'sport',
+      title: 'Спорт',
+      subtitle: 'Первые рекорды и олимпийские вершины • Раздел наполняется',
+      theme: 'earth',
+      desc: 'Истории первых чемпионов, легендарных стартов и мировых спортивных достижений — скоро в каталоге.'
+    },
+    {
+      key: 'piter',
+      title: 'Питер',
+      subtitle: 'Первые страницы истории Санкт-Петербурга • Раздел наполняется',
+      theme: 'sky',
+      desc: 'Музыкальная хроника основателей, архитекторов и главных открытий Северной столицы — скоро в эфире.'
+    },
+    {
+      key: 'dead_languages',
+      title: 'Мёртвые языки',
+      subtitle: 'Голоса древних цивилизаций • Раздел наполняется',
+      theme: 'cosmos',
+      desc: 'Композиции и реконструкции на шумерском, аккадском, древнеегипетском и других древних языках — скоро.'
+    }
+  ];
+
+  const MEDIA_SECTIONS = [
+    {
+      key: 'hammurabi',
+      title: 'Стела Хаммурапи (Столб)',
+      subtitle: 'Месопотамия • Вавилония • XVIII в. до н. э.',
+      file: 'media-mesopotamia.json',
+      theme: 'horizon'
+    }
+  ];
+
+  const MIX_SECTIONS = [
+    {
+      key: 'stories',
+      title: 'Истории',
+      file: 'mix-stories.json',
+      theme: 'horizon',
+      color: 'rgba(245, 176, 65, 0.22)',
+      border: 'rgba(245, 176, 65, 0.65)'
+    },
+    {
+      key: 'humor',
+      title: 'Юмор',
+      file: 'mix-humor.json',
+      theme: 'earth',
+      color: 'rgba(88, 214, 141, 0.20)',
+      border: 'rgba(88, 214, 141, 0.62)'
+    },
+    {
+      key: 'sad',
+      title: 'Грусть',
+      file: 'mix-sad.json',
+      theme: 'sky',
+      color: 'rgba(133, 193, 233, 0.20)',
+      border: 'rgba(133, 193, 233, 0.62)'
+    },
+    {
+      key: 'mix',
+      title: 'Микс',
+      file: 'mix-mix.json',
+      theme: 'cosmos',
+      color: 'rgba(162, 155, 254, 0.22)',
+      border: 'rgba(162, 155, 254, 0.65)'
+    }
+  ];
+
   const EXACT_FILE_OVERRIDES = {
     90: '090-henry-bessemer-converter.m4a',
     97: '097-johannes-gutenberg-printing-press.m4a'
@@ -74,11 +150,16 @@
     adminClicks: 0,
     adminClickTimer: null,
     media: {
-      items: [],
+      sectionKey: 'hammurabi',
+      cache: {},
       index: 0,
       isLoading: false,
       error: null,
       slideshowTimer: null
+    },
+    mix: {
+      sectionKey: null,
+      cache: {}
     }
   };
 
@@ -257,6 +338,7 @@
   function stopCardMedia() {
     const cardAudio = document.getElementById('card-audio-player');
     const cardVideo = document.getElementById('card-video-player');
+    const mixAudio = document.getElementById('mix-audio-player');
     if (cardAudio) {
       cardAudio.pause();
       cardAudio.removeAttribute('src');
@@ -266,6 +348,11 @@
       cardVideo.pause();
       cardVideo.removeAttribute('src');
       cardVideo.load();
+    }
+    if (mixAudio) {
+      mixAudio.pause();
+      mixAudio.removeAttribute('src');
+      mixAudio.load();
     }
     if (window.BoraGameLuca) {
       window.BoraGameLuca.stop();
@@ -393,7 +480,7 @@
     state.activeView = viewName;
     setActiveNavHighlight();
 
-    if (viewName === 'games' || viewName === 'shara') {
+    if (viewName === 'games' || viewName === 'shara' || viewName === 'mix') {
       muteRadioForExternalMedia();
     }
 
@@ -417,13 +504,15 @@
         renderStubView('Игры Bora FM', 'Подключите файл game-luca.js для запуска игры.');
       }
     } else if (viewName === 'media') {
-      state.currentTheme = 'horizon';
+      const sec = getActiveMediaSection();
+      state.currentTheme = sec?.theme || 'horizon';
       renderMediaView();
-    } else if (viewName === 'shara') {
-      renderStubView('Шара', 'Раздел в разработке: здесь появятся бонусные выпуски и специальный контент со своим звуком.');
+    } else if (viewName === 'shara' || viewName === 'mix') {
+      state.mix.sectionKey = null;
+      state.currentTheme = 'cosmos';
+      renderMixView();
     }
   }
-
   function renderRadioView() {
     clearStage();
     const live = getLiveBroadcastState();
@@ -513,7 +602,7 @@
   }
 
   /* ========================================================================
-     НОТНЫЙ ПЛЕЙЛИСТ: Эпохи -> Направления -> Партитура -> Карточка
+     НОТНЫЙ ПЛЕЙЛИСТ: Эпохи + 4 новых раздела -> Направления -> Партитура
      ======================================================================== */
   function renderPlaylistView() {
     if (state.playlistStep === 'eras') {
@@ -554,7 +643,40 @@
       staff.appendChild(btn);
     });
 
+    EXTRA_PLAYLIST_SECTIONS.forEach(sec => {
+      const btn = el('button', 'staff-node');
+      const head = el('span', 'note-head');
+      const title = el('div', 'staff-node-title', sec.title);
+      const meta = el('div', 'staff-node-meta', sec.subtitle);
+      btn.append(head, title, meta);
+
+      btn.addEventListener('click', () => {
+        renderExtraSectionStub(sec);
+      });
+
+      staff.appendChild(btn);
+    });
+
     stageContent.append(header, staff);
+  }
+
+  function renderExtraSectionStub(sec) {
+    clearStage();
+    state.currentTheme = sec.theme || 'horizon';
+
+    const header = el('div', 'playlist-header');
+    const backBtn = el('button', 'playlist-back-btn', '← Эпохи');
+    backBtn.addEventListener('click', () => {
+      state.playlistStep = 'eras';
+      renderPlaylistView();
+    });
+    const crumb = el('span', 'playlist-breadcrumb', sec.title);
+    header.append(backBtn, crumb);
+
+    const stub = el('div', 'stub-box');
+    stub.append(el('h2', '', sec.title), el('p', '', sec.desc));
+
+    stageContent.append(header, stub);
   }
 
   function renderStaffDirections() {
@@ -707,7 +829,7 @@
   }
 
   /* ========================================================================
-     ТИХИЕ РАЗДЕЛЫ: «ЗНАЙ» (С ГК/КоАП/УК РФ И @feyksy) И «ЗАКАЗ» (БЕЗ СБОРА ПДН)
+     ТИХИЕ РАЗДЕЛЫ: «ЗНАЙ» И «ЗАКАЗ»
      ======================================================================== */
   function renderKnowView() {
     clearStage();
@@ -775,32 +897,44 @@
   }
 
   /* ========================================================================
-     РАЗДЕЛ «МЕДИА»: МЕСОПОТАМИЯ (СОБСТВЕННЫЙ АРХИВ BORA-MEDIA)
+     РАЗДЕЛ «МЕДИА»: РАСШИРЯЕМЫЙ КАТАЛОГ ФОТО (BORA-MEDIA)
      ======================================================================== */
-  async function loadMesopotamiaArtworks() {
-    if (state.media.items.length || state.media.isLoading) return;
+  function getActiveMediaSection() {
+    return MEDIA_SECTIONS.find(s => s.key === state.media.sectionKey) || MEDIA_SECTIONS[0];
+  }
+
+  function getActiveMediaItems() {
+    const sec = getActiveMediaSection();
+    return sec ? (state.media.cache[sec.key] || []) : [];
+  }
+
+  async function loadMediaSection(sectionKey) {
+    const sec = MEDIA_SECTIONS.find(s => s.key === sectionKey) || MEDIA_SECTIONS[0];
+    if (!sec) return;
+    if (state.media.cache[sec.key]?.length || state.media.isLoading) return;
+
     state.media.isLoading = true;
     state.media.error = null;
 
     try {
-      const res = await fetch('media-mesopotamia.json', { cache: 'no-cache' });
-      if (!res.ok) throw new Error('Не удалось загрузить каталог media-mesopotamia.json');
+      const res = await fetch(sec.file, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`Не удалось загрузить каталог ${sec.file}`);
       const list = safeParseJsonArray(await res.text());
 
       const items = list.map(entry => {
         const fullUrl = entry.file.startsWith('http') ? entry.file : MEDIA_BASE_URL + entry.file;
         return {
-          title: entry.title || 'Артефакт Месопотамии',
-          objectDate: entry.date || 'Древняя Месопотамия',
-          medium: entry.material || 'Музейная коллекция',
+          title: entry.title || sec.title,
+          objectDate: entry.date || '',
+          medium: entry.material || '',
           primaryImageSmall: fullUrl,
           primaryImage: fullUrl
         };
       });
 
-      if (!items.length) throw new Error('Каталог медиа пока пуст');
+      if (!items.length) throw new Error('Раздел пока наполняется');
 
-      state.media.items = items;
+      state.media.cache[sec.key] = items;
       state.media.index = 0;
     } catch (err) {
       state.media.error = err.message || 'Ошибка загрузки экспонатов';
@@ -810,20 +944,34 @@
     }
   }
 
+  function selectMediaSection(sectionKey) {
+    if (state.media.slideshowTimer) {
+      clearInterval(state.media.slideshowTimer);
+      state.media.slideshowTimer = null;
+    }
+    state.media.sectionKey = sectionKey;
+    state.media.index = 0;
+    state.media.error = null;
+    const sec = getActiveMediaSection();
+    if (sec?.theme) state.currentTheme = sec.theme;
+    renderMediaView();
+  }
+
   function stepMedia(delta) {
-    const len = state.media.items.length;
+    const len = getActiveMediaItems().length;
     if (!len) return;
     state.media.index = (state.media.index + delta + len) % len;
     renderMediaView();
   }
 
   function shuffleMediaItems() {
-    const arr = [...state.media.items];
+    const sec = getActiveMediaSection();
+    const arr = [...getActiveMediaItems()];
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }
-    state.media.items = arr;
+    if (sec) state.media.cache[sec.key] = arr;
     state.media.index = 0;
     renderMediaView();
   }
@@ -847,13 +995,18 @@
 
   function renderMediaView() {
     clearStage();
+    const sec = getActiveMediaSection();
+    const items = getActiveMediaItems();
 
     const wrap = el('div', 'media-view');
     wrap.style.cssText = 'display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:8px;';
 
+    const topCol = el('div', 'media-top-col');
+    topCol.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:center;width:100%;';
+
     const live = getLiveBroadcastState();
     const radioBar = el('button', 'live-badge');
-    radioBar.style.cssText = 'cursor:pointer;width:100%;max-width:560px;margin:0 auto;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    radioBar.style.cssText = 'cursor:pointer;width:100%;max-width:560px;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
     radioBar.addEventListener('click', toggleRadioMute);
 
     const mDot = el('span', `live-dot ${state.isMuted ? 'muted' : ''}`);
@@ -864,29 +1017,46 @@
     mText.id = 'media-live-text';
     mText.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
     radioBar.append(mDot, mText);
-    wrap.appendChild(radioBar);
+    topCol.appendChild(radioBar);
 
-    if (!state.media.items.length) {
+    if (MEDIA_SECTIONS.length > 1) {
+      const tabsRow = el('div', 'media-sections-bar');
+      tabsRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;';
+      MEDIA_SECTIONS.forEach(s => {
+        const tab = el('button', 'admin-btn', s.title);
+        if (s.key === sec.key) {
+          tab.style.borderColor = '#F5B041';
+          tab.style.color = '#FFE599';
+        }
+        tab.addEventListener('click', () => selectMediaSection(s.key));
+        tabsRow.appendChild(tab);
+      });
+      topCol.appendChild(tabsRow);
+    }
+
+    wrap.appendChild(topCol);
+
+    if (!items.length) {
       const box = el('div', 'stub-box');
       if (state.media.error) {
         const retryBtn = el('button', 'admin-btn', 'Повторить загрузку');
         retryBtn.style.marginTop = '10px';
         retryBtn.addEventListener('click', () => {
           state.media.error = null;
-          loadMesopotamiaArtworks();
+          loadMediaSection(sec.key);
           renderMediaView();
         });
-        box.append(el('h2', '', 'Месопотамия • Архив Bora FM'), el('p', '', state.media.error), retryBtn);
+        box.append(el('h2', '', `${sec.title} • Архив Bora FM`), el('p', '', state.media.error), retryBtn);
       } else {
-        box.append(el('h2', '', 'Месопотамия'), el('p', '', 'Загрузка экспонатов Месопотамии из архива Bora FM...'));
-        loadMesopotamiaArtworks();
+        box.append(el('h2', '', sec.title), el('p', '', `Загрузка экспонатов раздела «${sec.title}»...`));
+        loadMediaSection(sec.key);
       }
       wrap.appendChild(box);
       stageContent.appendChild(wrap);
       return;
     }
 
-    const item = state.media.items[state.media.index];
+    const item = items[state.media.index];
     const thumbUrl = item.primaryImageSmall || item.primaryImage;
     const fullUrl = item.primaryImage || item.primaryImageSmall;
 
@@ -902,7 +1072,7 @@
 
     const img = document.createElement('img');
     img.src = thumbUrl;
-    img.alt = item.title || 'Экспонат Месопотамии';
+    img.alt = item.title || sec.title;
     img.style.cssText = 'max-height:45vh;max-width:100%;width:auto;height:auto;object-fit:contain;display:block;';
     frame.appendChild(img);
 
@@ -927,13 +1097,13 @@
     const headerTag = el(
       'div',
       'radio-cycle-label',
-      `Месопотамия • Экспонат ${state.media.index + 1} из ${state.media.items.length} • Архив Bora FM`
+      `${sec.title} • Экспонат ${state.media.index + 1} из ${items.length} • Архив Bora FM`
     );
     const titleEl = el('div', 'radio-track-title', item.title || 'Без названия');
     titleEl.style.cssText = 'font-size:1.02rem;margin:3px 0;';
 
     const metaParts = [item.objectDate, item.medium].filter(Boolean);
-    const metaEl = el('div', 'staff-node-meta', metaParts.join(' • ') || 'Древний Ближний Восток');
+    const metaEl = el('div', 'staff-node-meta', metaParts.join(' • ') || sec.subtitle);
     metaEl.style.marginBottom = '8px';
 
     const controls = el('div', 'media-controls');
@@ -964,6 +1134,118 @@
     wrap.appendChild(bottomZone);
 
     stageContent.appendChild(wrap);
+  }
+
+  /* ========================================================================
+     РАЗДЕЛ «МИКС»: 4 ПОСТОЯННЫХ КРУГА (ИСТОРИИ, ЮМОР, ГРУСТЬ, МИКС)
+     ======================================================================== */
+  async function openMixSection(sec) {
+    state.mix.sectionKey = sec.key;
+    state.currentTheme = sec.theme || 'cosmos';
+
+    if (!state.mix.cache[sec.key]) {
+      try {
+        const res = await fetch(sec.file, { cache: 'no-cache' });
+        if (res.ok) {
+          const raw = safeParseJsonArray(await res.text());
+          state.mix.cache[sec.key] = raw.map((t, idx) => ({
+            ...t,
+            id: t.id || idx + 1,
+            fullAudioUrl: resolveAudioUrl(t.audioUrl || t.file || '')
+          }));
+        } else {
+          state.mix.cache[sec.key] = [];
+        }
+      } catch (_) {
+        state.mix.cache[sec.key] = [];
+      }
+    }
+
+    renderMixView();
+  }
+
+  function renderMixView() {
+    clearStage();
+
+    if (!state.mix.sectionKey) {
+      const wrap = el('div', 'mix-hub');
+      wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:18px;';
+
+      const label = el('div', 'playlist-breadcrumb', 'Микс • Выберите настроение');
+      const grid = el('div', 'mix-circles-grid');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(126px, 148px));gap:18px;justify-content:center;align-items:center;';
+
+      MIX_SECTIONS.forEach(sec => {
+        const circle = el('button', 'mix-circle-btn');
+        circle.style.cssText = `width:136px;height:136px;border-radius:50%;border:1.5px solid ${sec.border};background:radial-gradient(circle at 30% 30%, ${sec.color}, rgba(7,12,28,0.86));box-shadow:0 10px 28px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;font-size:1.05rem;font-weight:700;letter-spacing:0.03em;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform 0.18s ease, box-shadow 0.18s ease;`;
+
+        const titleSpan = el('span', '', sec.title);
+        const subSpan = el('span', '', 'Скоро');
+        subSpan.style.cssText = 'font-size:0.72rem;font-weight:400;opacity:0.72;letter-spacing:0.04em;';
+
+        circle.append(titleSpan, subSpan);
+        circle.addEventListener('click', () => openMixSection(sec));
+        grid.appendChild(circle);
+      });
+
+      wrap.append(label, grid);
+      stageContent.appendChild(wrap);
+      return;
+    }
+
+    const sec = MIX_SECTIONS.find(s => s.key === state.mix.sectionKey) || MIX_SECTIONS[0];
+    const tracks = state.mix.cache[sec.key] || [];
+
+    const header = el('div', 'playlist-header');
+    const backBtn = el('button', 'playlist-back-btn', '← Круги');
+    backBtn.addEventListener('click', () => {
+      stopCardMedia();
+      state.mix.sectionKey = null;
+      state.currentTheme = 'cosmos';
+      renderMixView();
+    });
+    const crumb = el('span', 'playlist-breadcrumb', `Микс • ${sec.title}`);
+    header.append(backBtn, crumb);
+
+    if (!tracks.length) {
+      const stub = el('div', 'stub-box');
+      stub.append(
+        el('h2', '', sec.title),
+        el('p', '', `Раздел «${sec.title}» наполняется. Новые треки появятся здесь автоматически после загрузки в ${sec.file}.`)
+      );
+      stageContent.append(header, stub);
+      return;
+    }
+
+    const playerBox = el('div', 'song-card');
+    playerBox.style.marginBottom = '10px';
+    const nowTitle = el('div', 'radio-cycle-label', `Выберите композицию (${tracks.length})`);
+    const audio = document.createElement('audio');
+    audio.id = 'mix-audio-player';
+    audio.controls = true;
+    audio.preload = 'metadata';
+    audio.style.cssText = 'width:100%;height:36px;margin-top:6px;';
+    audio.addEventListener('play', muteRadioForExternalMedia);
+    playerBox.append(nowTitle, audio);
+
+    const list = el('div', 'score-list');
+    tracks.forEach((t, idx) => {
+      const row = el('button', 'score-row');
+      const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
+      const info = el('div', 'score-info');
+      info.append(el('div', 'score-title', t.title || `Трек ${idx + 1}`));
+      const dur = el('span', 'score-dur', t.duration || '');
+      row.append(num, info, dur);
+      row.addEventListener('click', () => {
+        muteRadioForExternalMedia();
+        nowTitle.textContent = t.title || `Трек ${idx + 1}`;
+        audio.src = t.fullAudioUrl;
+        audio.play().catch(() => {});
+      });
+      list.appendChild(row);
+    });
+
+    stageContent.append(header, playerBox, list);
   }
   /* ========================================================================
      СКРЫТЫЙ АДМИН-РЕЖИМ: ТАСОВКА ФАРО (74 + 74)
