@@ -776,7 +776,8 @@
   /* ========================================================================
      РАЗДЕЛ «МЕДИА»: МЕСОПОТАМИЯ (MET MUSEUM OPEN ACCESS API, DEPT 3)
      ======================================================================== */
-  const MET_API_BASE = 'https://metmuseum.org';
+    const MET_API_BASE = 'https:' + SLASH + SLASH + 'collectionapi.metmuseum.org' + SLASH + 'public' + SLASH + 'collection' + SLASH + 'v1';
+
 
   async function loadMesopotamiaArtworks() {
     if (state.media.items.length || state.media.isLoading) return;
