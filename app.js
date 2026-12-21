@@ -94,19 +94,6 @@
     if (stageContent) stageContent.textContent = '';
   }
 
-  function createSvgIcon(paths) {
-    const ns = 'http:' + SLASH + SLASH + 'www.w3.org' + SLASH + '2000' + SLASH + 'svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    paths.forEach(item => {
-      const shape = document.createElementNS(ns, item.tag);
-      Object.entries(item.attrs).forEach(([k, v]) => shape.setAttribute(k, v));
-      svg.appendChild(shape);
-    });
-    return svg;
-  }
-
   function parseDurationSec(durStr) {
     if (!durStr || typeof durStr !== 'string') return 210;
     const parts = durStr.trim().split(':').map(Number);
@@ -440,33 +427,19 @@
     const { track, elapsedSec, progressPct } = live;
 
     const view = el('div', 'radio-view');
+    view.style.justifyContent = 'space-between';
 
-    const badge = el('div', 'live-badge');
+    const badge = el('button', 'live-badge');
+    badge.id = 'radio-trigger-btn';
+    badge.style.cursor = 'pointer';
+    badge.setAttribute('aria-label', 'Приглушить или включить звук эфира');
+    badge.addEventListener('click', toggleRadioMute);
+
     const dot = el('span', `live-dot ${state.isMuted ? 'muted' : ''}`);
     dot.id = 'live-dot';
-    const statusText = el('span', '', state.isMuted ? 'Эфир без звука' : 'Прямой эфир 24/7');
+    const statusText = el('span', '', state.isMuted ? 'Эфир без звука • Нажмите' : 'Прямой эфир 24/7');
     statusText.id = 'live-status-text';
     badge.append(dot, statusText);
-
-    const btn = el('button', `radio-center-trigger ${state.isMuted ? 'is-muted' : ''}`);
-    btn.id = 'radio-trigger-btn';
-    btn.setAttribute('aria-label', 'Приглушить или включить звук эфира');
-
-    const svg = state.isMuted
-      ? createSvgIcon([
-          { tag: 'path', attrs: { d: 'M11 5L6 9H2V15H6L11 19V5Z', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linejoin': 'round' } },
-          { tag: 'line', attrs: { x1: '22', y1: '9', x2: '16', y2: '15', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round' } },
-          { tag: 'line', attrs: { x1: '16', y1: '9', x2: '22', y2: '15', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round' } }
-        ])
-      : createSvgIcon([
-          { tag: 'path', attrs: { d: 'M11 5L6 9H2V15H6L11 19V5Z', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linejoin': 'round' } },
-          { tag: 'path', attrs: { d: 'M15.54 8.46C16.4774 9.39764 17.004 10.6692 17.004 11.995C17.004 13.3208 16.4774 14.5924 15.54 15.53', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round' } },
-          { tag: 'path', attrs: { d: 'M19.07 4.93C20.9447 6.80528 21.9979 9.34836 21.9979 12C21.9979 14.6516 20.9447 17.1947 19.07 19.07', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round' } }
-        ]);
-
-    const btnLabel = el('span', '', state.isMuted ? 'Включить звук' : 'Приглушить');
-    btn.append(svg, btnLabel);
-    btn.addEventListener('click', toggleRadioMute);
 
     const card = el('div', 'radio-track-card');
     const catEl = el('div', 'radio-cycle-label', `${track.category} • ${track.year || ''}`);
@@ -488,7 +461,7 @@
     timeRow.append(elSpan, totSpan);
 
     card.append(catEl, titleEl, progWrap, timeRow);
-    view.append(badge, btn, card);
+    view.append(badge, card);
     stageContent.appendChild(view);
   }
 
@@ -499,7 +472,6 @@
 
     const dot = document.getElementById('live-dot');
     const statusText = document.getElementById('live-status-text');
-    const triggerBtn = document.getElementById('radio-trigger-btn');
     const catEl = document.getElementById('live-track-cat');
     const titleEl = document.getElementById('live-track-title');
     const fillEl = document.getElementById('live-progress-fill');
@@ -507,19 +479,12 @@
     const totalEl = document.getElementById('live-time-total');
 
     if (dot) dot.className = `live-dot ${state.isMuted ? 'muted' : ''}`;
-    if (statusText) statusText.textContent = state.isMuted ? 'Эфир без звука' : 'Прямой эфир 24/7';
+    if (statusText) statusText.textContent = state.isMuted ? 'Эфир без звука • Нажмите' : 'Прямой эфир 24/7';
     if (catEl) catEl.textContent = `${live.track.category} • ${live.track.year || ''}`;
     if (titleEl) titleEl.textContent = live.track.title;
     if (fillEl) fillEl.style.width = `${live.progressPct.toFixed(1)}%`;
     if (elapsedEl) elapsedEl.textContent = formatTime(live.elapsedSec);
     if (totalEl) totalEl.textContent = live.track.duration;
-
-    if (triggerBtn) {
-      const wasMuted = triggerBtn.classList.contains('is-muted');
-      if (wasMuted !== state.isMuted) {
-        renderRadioView();
-      }
-    }
   }
 
   /* ========================================================================
