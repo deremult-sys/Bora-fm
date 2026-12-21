@@ -778,40 +778,99 @@
      ======================================================================== */
     const MET_API_BASE = 'https:' + SLASH + SLASH + 'collectionapi.metmuseum.org' + SLASH + 'public' + SLASH + 'collection' + SLASH + 'v1';
 
-
   async function loadMesopotamiaArtworks() {
     if (state.media.items.length || state.media.isLoading) return;
     state.media.isLoading = true;
     state.media.error = null;
 
+    // 1. Попытка №1: Met Museum Open Access API (Department 3)
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
       const searchUrl = `${MET_API_BASE}/search?departmentId=3&hasImages=true&q=Mesopotamia`;
-      const res = await fetch(searchUrl);
-      if (!res.ok) throw new Error('Ошибка сети при обращении к архиву музея');
-      const data = await res.json();
-      const ids = Array.isArray(data.objectIDs) ? data.objectIDs : [];
+      const res = await fetch(searchUrl, { signal: controller.signal });
+      clearTimeout(timeoutId);
 
-      const pool = [...ids].sort(() => Math.random() - 0.5).slice(0, 45);
-      const objects = await Promise.all(
-        pool.map(id =>
-          fetch(`${MET_API_BASE}/objects/${id}`)
-            .then(r => (r.ok ? r.json() : null))
-            .catch(() => null)
-        )
-      );
+      if (res.ok) {
+        const data = await res.json();
+        const ids = Array.isArray(data.objectIDs) ? data.objectIDs : [];
+        const pool = [...ids].sort(() => Math.random() - 0.5).slice(0, 40);
+        const objects = await Promise.all(
+          pool.map(id =>
+            fetch(`${MET_API_BASE}/objects/${id}`)
+              .then(r => (r.ok ? r.json() : null))
+              .catch(() => null)
+          )
+        );
+        const valid = objects.filter(
+          obj => obj && obj.isPublicDomain === true && (obj.primaryImageSmall || obj.primaryImage)
+        );
+        if (valid.length) {
+          state.media.items = valid;
+          state.media.index = 0;
+          state.media.isLoading = false;
+          if (state.activeView === 'media') renderMediaView();
+          return;
+        }
+      }
+    } catch (_) {
+      // Переходим к резервному источнику без вывода ошибки пользователю
+    }
 
-      const valid = objects.filter(
-        obj =>
-          obj &&
-          obj.isPublicDomain === true &&
-          (obj.primaryImageSmall || obj.primaryImage)
-      );
+    // 2. Попытка №2 (резерв без VPN): Wikimedia Commons API (музейные экспонаты Месопотамии)
+    try {
+      const wikiHost = 'https:' + SLASH + SLASH + 'commons.wikimedia.org' + SLASH + 'w' + SLASH + 'api.php';
+      const params = new URLSearchParams({
+        action: 'query',
+        format: 'json',
+        origin: '*',
+        generator: 'categorymembers',
+        gcmtitle: 'Category:Mesopotamian_antiquities_in_the_British_Museum',
+        gcmtype: 'file',
+        gcmlimit: '45',
+        prop: 'imageinfo',
+        iiprop: 'url|extmetadata',
+        iiurlwidth: '900'
+      });
 
-      if (!valid.length) {
-        throw new Error('Не удалось получить публичные изображения из коллекции');
+      const wRes = await fetch(`${wikiHost}?${params.toString()}`);
+      if (!wRes.ok) throw new Error('Не удалось связаться с музейным архивом');
+      const wData = await wRes.json();
+      const pages = wData?.query?.pages ? Object.values(wData.query.pages) : [];
+
+      const wikiItems = pages
+        .map(p => {
+          const info = p.imageinfo?.[0];
+          if (!info || !info.thumburl) return null;
+          const meta = info.extmetadata || {};
+          const rawTitle = (meta.ObjectName?.value || p.title || '')
+            .replace(/^File:/i, '')
+            .replace(/\.[a-z0-9]+$/i, '')
+            .replace(/<[^>]*>/g, '')
+            .replace(/_/g, ' ')
+            .trim();
+          const rawDate = (meta.DateTimeOriginal?.value || '')
+            .replace(/<[^>]*>/g, '')
+            .trim();
+          const rawDesc = (meta.Credit?.value || 'Британский музей • Общественное достояние')
+            .replace(/<[^>]*>/g, '')
+            .trim();
+
+          return {
+            title: rawTitle || 'Артефакт Месопотамии',
+            objectDate: rawDate || 'Древняя Месопотамия',
+            medium: rawDesc.slice(0, 90),
+            primaryImageSmall: info.thumburl,
+            primaryImage: info.url || info.thumburl
+          };
+        })
+        .filter(Boolean);
+
+      if (!wikiItems.length) {
+        throw new Error('Архив временно недоступен');
       }
 
-      state.media.items = valid;
+      state.media.items = wikiItems;
       state.media.index = 0;
     } catch (err) {
       state.media.error = err.message || 'Ошибка загрузки экспонатов';
@@ -820,6 +879,7 @@
       if (state.activeView === 'media') renderMediaView();
     }
   }
+
 
   function stepMedia(delta) {
     const len = state.media.items.length;
