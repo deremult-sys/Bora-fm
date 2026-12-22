@@ -917,13 +917,35 @@
       mediaBox.appendChild(audio);
     }
 
-        const desc = el('div', 'song-card-desc', track.fact || '');
+  const desc = el('div', 'song-card-desc', track.fact || '');
 
-    const slug = (track.audioUrl || '').replace(/\.m4a$/i, '').split('-')[0].toLowerCase() || String(track.id);
-    const shareUrl = `${window.location.origin}${window.location.pathname}?track=${encodeURIComponent(slug)}`;
+  const slug = (track.audioUrl || '').replace(/\.m4a$/i, '').split('-')[0].toLowerCase() || String(track.id);
+  const shareUrl = `${window.location.origin}${window.location.pathname}?track=${encodeURIComponent(slug)}`;
+
+  const shareBtn = el('button', 'admin-btn', 'Скопировать ссылку на песню');
+  shareBtn.style.marginTop = '12px';
+  shareBtn.addEventListener('click', () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl);
+      }
+    } catch (_) {}
+    shareBtn.textContent = 'Ссылка скопирована ✓';
+    setTimeout(() => {
+      shareBtn.textContent = 'Скопировать ссылку на песню';
+    }, 2000);
+  });
+
+  card.append(meta, title, mediaBox, desc, shareBtn);
+      stageContent.append(header, card);
+
+  try {
     if (window.history && window.history.replaceState) {
       window.history.replaceState(null, '', `?track=${encodeURIComponent(slug)}`);
     }
+  } catch (_) {}
+}
+
 
     const shareBtn = el('button', 'admin-btn', 'Скопировать ссылку на песню');
     shareBtn.style.marginTop = '12px';
