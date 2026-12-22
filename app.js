@@ -887,7 +887,9 @@
     header.append(backBtn, crumb);
 
     const card = el('div', 'song-card');
-    const meta = el('div', 'song-card-meta', `${track.year || ''} • ${track.genre || ''} • ${track.duration}`);
+        card.style.cssText = 'opacity:1 !important;visibility:visible !important;display:flex !important;flex-direction:column;gap:10px;position:relative;z-index:5;';
+
+     const meta = el('div', 'song-card-meta', `${track.year || ''} • ${track.genre || ''} • ${track.duration}`);
     const title = el('div', 'song-card-title', track.title);
 
     const mediaBox = el('div', track.videoUrl ? 'song-video-box' : '');
