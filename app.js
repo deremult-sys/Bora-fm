@@ -947,20 +947,6 @@
 }
 
 
-    const shareBtn = el('button', 'admin-btn', 'Скопировать ссылку на песню');
-    shareBtn.style.marginTop = '12px';
-    shareBtn.addEventListener('click', () => {
-      navigator.clipboard?.writeText(shareUrl);
-      shareBtn.textContent = 'Ссылка скопирована ✓';
-      setTimeout(() => {
-        shareBtn.textContent = 'Скопировать ссылку на песню';
-      }, 2000);
-    });
-
-    card.append(meta, title, mediaBox, desc, shareBtn);
-    stageContent.appendChild(header, card);
-  }
-
 
   /* ========================================================================
      ТИХИЕ РАЗДЕЛЫ: «ЗНАЙ» И «ЗАКАЗ»
