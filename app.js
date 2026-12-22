@@ -915,11 +915,28 @@
       mediaBox.appendChild(audio);
     }
 
-    const desc = el('div', 'song-card-desc', track.fact || '');
+        const desc = el('div', 'song-card-desc', track.fact || '');
 
-    card.append(meta, title, mediaBox, desc);
-    stageContent.append(header, card);
+    const slug = (track.audioUrl || '').replace(/\.m4a$/i, '').split('-')[0].toLowerCase() || String(track.id);
+    const shareUrl = `${window.location.origin}${window.location.pathname}?track=${encodeURIComponent(slug)}`;
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', `?track=${encodeURIComponent(slug)}`);
+    }
+
+    const shareBtn = el('button', 'admin-btn', 'Скопировать ссылку на песню');
+    shareBtn.style.marginTop = '12px';
+    shareBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(shareUrl);
+      shareBtn.textContent = 'Ссылка скопирована ✓';
+      setTimeout(() => {
+        shareBtn.textContent = 'Скопировать ссылку на песню';
+      }, 2000);
+    });
+
+    card.append(meta, title, mediaBox, desc, shareBtn);
+    stageContent.appendChild(header, card);
   }
+
 
   /* ========================================================================
      ТИХИЕ РАЗДЕЛЫ: «ЗНАЙ» И «ЗАКАЗ»
@@ -1758,10 +1775,31 @@
       if (e.key === 'ArrowLeft') stepMedia(-1);
       if (e.key === 'ArrowRight') stepMedia(1);
     });
-
     await loadCatalog();
-    switchView('radio');
 
+    const params = new URLSearchParams(window.location.search);
+    const trackParam = (params.get('track') || '').trim().toLowerCase();
+    if (trackParam) {
+      const allExtra = Object.values(state.extraTracks).flat();
+      const pool = [...state.allTracks, ...allExtra];
+      const found = pool.find(t => {
+        const raw = (t.audioUrl || '').replace(/\.m4a$/i, '').toLowerCase();
+        const prefix = raw.split('-')[0];
+        return raw === trackParam || prefix === trackParam || String(parseInt(prefix, 10)) === trackParam;
+      });
+      if (found) {
+        state.selectedTrack = found;
+        state.selectedExtraKey = found.extraKey || null;
+        state.playlistStep = 'card';
+        switchView('playlist');
+      } else {
+        switchView('radio');
+      }
+    } else {
+      switchView('radio');
+    }
+
+    
     setInterval(() => {
       syncRadioStream(false);
       updateRadioUI();
