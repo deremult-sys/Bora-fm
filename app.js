@@ -130,11 +130,19 @@
     }
   ];
 
-  const EXACT_FILE_OVERRIDES = {
+ const EXACT_FILE_OVERRIDES = {
+    45: '45-religion.m4a',
     90: '090-henry-bessemer-converter.m4a',
-    97: '097-johannes-gutenberg-printing-press.m4a'
+    97: '097-johannes-gutenberg-printing-press.m4a',
+    112: '112-ada-lovelace-first-algorithm.m4a',
+    128: '128-аntuan-Lavuazye.m4a',
+    129: '129-кarl-Linnei.m4a',
+    130: '130-гilyam-Garvei.m4a',
+    131: '131-вzheims-Hatton.m4a',
+    136: '136-Ivan-pavlov.m4a',
+    141: '141-chak-leger.m4a',
+    147: '147-zhak-lv-kusto.m4a'
   };
-
   const state = {
     categories: [],
     extraTracks: {},
