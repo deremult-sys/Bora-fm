@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    BORA FM — Главная логика (app.js)
    Собственный бесплатный 24/7 онлайн-эфир на JS + 3D-сцена бесконечности
    ========================================================================== */
@@ -57,7 +57,8 @@
     {
       key: 'gilgamesh',
       title: 'Эпос о Гильгамеше',
-      subtitle: 'Древнейший литературный эпос • Раздел наполняется',
+      subtitle: 'Древнейший литературный эпос',
+      file: 'tracks-gilgamesh.json',
       theme: 'horizon',
       desc: 'Музыкальный цикл по мотивам шумеро-аккадского эпоса о царе Урука — в процессе записи и подготовки.'
     },
@@ -136,6 +137,7 @@
 
   const state = {
     categories: [],
+    extraTracks: {},
     allTracks: [],
     broadcastOrder: [],
     isMuted: true,
@@ -143,6 +145,7 @@
     playlistStep: 'eras',
     selectedEraKey: null,
     selectedCategoryKey: null,
+    selectedExtraKey: null,
     selectedTrack: null,
     currentLiveTrack: null,
     currentTheme: 'cosmos',
@@ -275,6 +278,31 @@
 
     state.categories = loadedCategories;
     state.allTracks = loadedCategories.flatMap(c => c.tracks);
+
+    for (const extra of EXTRA_PLAYLIST_SECTIONS) {
+      if (!extra.file) {
+        state.extraTracks[extra.key] = [];
+        continue;
+      }
+      let tracks = [];
+      try {
+        const res = await fetch(extra.file, { cache: 'no-cache' });
+        if (res.ok) {
+          tracks = safeParseJsonArray(await res.text());
+        }
+      } catch (_) {
+        tracks = [];
+      }
+      state.extraTracks[extra.key] = tracks.map((t, idx) => ({
+        ...t,
+        id: t.id || idx + 1,
+        category: t.category || extra.title,
+        extraKey: extra.key,
+        theme: extra.theme,
+        durationSec: parseDurationSec(t.duration),
+        fullAudioUrl: resolveAudioUrl(t.audioUrl)
+      }));
+    }
 
     const savedOrder = localStorage.getItem('bora_broadcast_order');
     if (savedOrder) {
@@ -513,6 +541,7 @@
       renderMixView();
     }
   }
+
   function renderRadioView() {
     clearStage();
     const live = getLiveBroadcastState();
@@ -611,6 +640,8 @@
       renderStaffDirections();
     } else if (state.playlistStep === 'tracks') {
       renderScoreList();
+    } else if (state.playlistStep === 'extra_tracks') {
+      renderExtraScoreList();
     } else if (state.playlistStep === 'card') {
       renderTrackCard();
     }
@@ -636,6 +667,7 @@
 
       btn.addEventListener('click', () => {
         state.selectedEraKey = era.key;
+        state.selectedExtraKey = null;
         state.playlistStep = 'categories';
         renderPlaylistView();
       });
@@ -644,14 +676,22 @@
     });
 
     EXTRA_PLAYLIST_SECTIONS.forEach(sec => {
+      const extraList = state.extraTracks[sec.key] || [];
       const btn = el('button', 'staff-node');
       const head = el('span', 'note-head');
       const title = el('div', 'staff-node-title', sec.title);
-      const meta = el('div', 'staff-node-meta', sec.subtitle);
+      const metaText = extraList.length ? `${sec.subtitle} • ${extraList.length} треков` : sec.subtitle;
+      const meta = el('div', 'staff-node-meta', metaText);
       btn.append(head, title, meta);
 
       btn.addEventListener('click', () => {
-        renderExtraSectionStub(sec);
+        state.selectedExtraKey = sec.key;
+        if (extraList.length) {
+          state.playlistStep = 'extra_tracks';
+          renderPlaylistView();
+        } else {
+          renderExtraSectionStub(sec);
+        }
       });
 
       staff.appendChild(btn);
@@ -659,7 +699,6 @@
 
     stageContent.append(header, staff);
   }
-
   function renderExtraSectionStub(sec) {
     clearStage();
     state.currentTheme = sec.theme || 'horizon';
@@ -667,6 +706,7 @@
     const header = el('div', 'playlist-header');
     const backBtn = el('button', 'playlist-back-btn', '← Эпохи');
     backBtn.addEventListener('click', () => {
+      state.selectedExtraKey = null;
       state.playlistStep = 'eras';
       renderPlaylistView();
     });
@@ -677,6 +717,51 @@
     stub.append(el('h2', '', sec.title), el('p', '', sec.desc));
 
     stageContent.append(header, stub);
+  }
+
+  function renderExtraScoreList() {
+    clearStage();
+    const sec = EXTRA_PLAYLIST_SECTIONS.find(s => s.key === state.selectedExtraKey);
+    if (!sec) {
+      state.playlistStep = 'eras';
+      renderStaffEras();
+      return;
+    }
+
+    state.currentTheme = sec.theme || 'horizon';
+
+    const header = el('div', 'playlist-header');
+    const backBtn = el('button', 'playlist-back-btn', '← Эпохи');
+    backBtn.addEventListener('click', () => {
+      state.selectedExtraKey = null;
+      state.playlistStep = 'eras';
+      renderPlaylistView();
+    });
+    const crumb = el('span', 'playlist-breadcrumb', sec.title);
+    header.append(backBtn, crumb);
+
+    const tracks = state.extraTracks[sec.key] || [];
+    const list = el('div', 'score-list');
+    tracks.forEach((track, idx) => {
+      const row = el('button', 'score-row');
+      const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
+      const info = el('div', 'score-info');
+      const tTitle = el('div', 'score-title', track.title);
+      const tMeta = el('div', 'staff-node-meta', `${track.year || ''} • ${track.genre || ''}`);
+      info.append(tTitle, tMeta);
+      const dur = el('span', 'score-dur', track.duration);
+
+      row.append(num, info, dur);
+      row.addEventListener('click', () => {
+        state.selectedTrack = track;
+        state.playlistStep = 'card';
+        renderPlaylistView();
+      });
+
+      list.appendChild(row);
+    });
+
+    stageContent.append(header, list);
   }
 
   function renderStaffDirections() {
@@ -776,7 +861,7 @@
     clearStage();
     const track = state.selectedTrack;
     if (!track) {
-      state.playlistStep = 'tracks';
+      state.playlistStep = state.selectedExtraKey ? 'extra_tracks' : 'tracks';
       renderPlaylistView();
       return;
     }
@@ -787,7 +872,7 @@
     const backBtn = el('button', 'playlist-back-btn', '← Партитура');
     backBtn.addEventListener('click', () => {
       stopCardMedia();
-      state.playlistStep = 'tracks';
+      state.playlistStep = track.extraKey ? 'extra_tracks' : 'tracks';
       renderPlaylistView();
     });
     const crumb = el('span', 'playlist-breadcrumb', track.category);
@@ -1247,6 +1332,7 @@
 
     stageContent.append(header, playerBox, list);
   }
+
   /* ========================================================================
      СКРЫТЫЙ АДМИН-РЕЖИМ: ТАСОВКА ФАРО (74 + 74)
      ======================================================================== */
@@ -1632,6 +1718,7 @@
 
     navPlaylistBtn.addEventListener('click', () => {
       stopCardMedia();
+      state.selectedExtraKey = null;
       state.playlistStep = 'eras';
       switchView('playlist');
     });
