@@ -1799,11 +1799,31 @@
       switchView('radio');
     }
 
-    
-    setInterval(() => {
+        setInterval(() => {
       syncRadioStream(false);
       updateRadioUI();
     }, 1000);
+
+    initCookieNotice();
+  }
+
+  function initCookieNotice() {
+    if (localStorage.getItem('bora_cookie_ok') === '1') return;
+
+    const banner = el('div', 'cookie-banner');
+    banner.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;max-width:420px;width:calc(100% - 24px);background:rgba(7,11,25,0.94);backdrop-filter:blur(10px);border:1px solid rgba(245,176,65,0.45);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 28px rgba(0,0,0,0.7);font-size:0.78rem;line-height:1.35;color:#E8EEF5;';
+
+    const text = el('span', '', 'Мы используем файлы cookie и Яндекс Метрику для работы плеера и статистики.');
+    const btn = el('button', 'admin-btn', 'Понятно');
+    btn.style.cssText = 'flex-shrink:0;padding:6px 12px;border-color:#F5B041;color:#FFE599;cursor:pointer;';
+
+    btn.addEventListener('click', () => {
+      localStorage.setItem('bora_cookie_ok', '1');
+      banner.remove();
+    });
+
+    banner.append(text, btn);
+    document.body.appendChild(banner);
   }
 
   if (document.readyState === 'loading') {
@@ -1812,3 +1832,5 @@
     init();
   }
 })();
+
+   
