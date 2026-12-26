@@ -1992,7 +1992,7 @@
 
       stageContent.append(header, list);
       return;
-    },
+    }
          const isStories = sec.key === 'stories';
 
     if (isStories) {
