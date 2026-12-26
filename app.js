@@ -2012,7 +2012,7 @@
 
     const glassCardStyle = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;background:rgba(15,20,40,0.52);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.14);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.55);';
     const glassNavBtnStyle = 'flex:1;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);color:#F4F7FB;font-size:0.84rem;font-weight:500;cursor:pointer;transition:background 0.2s ease;';
-
+const isPereskaz = sec.key === 'pereskaz';
     if (isPereskaz) {
       const bremTracks = state.mix.cache.brem || [];
 
