@@ -14,5 +14,158 @@
     "duration": "01:05",
     "videoUrl": "pritcha.mp4",
     "fact": "Встретили в лесу четыре мудреца говорящую кучу: первый испугался и убежал, второй съел её назло, третий плюнул свысока — и только четвёртый спокойно прошёл мимо, оставив её тихо раствориться в земле без чужого внимания."
+  },
+  {
+    "id": 3,
+    "title": "Юмор. Выпуск 1",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:53",
+    "audioUrl": "smeh1.m4a",
+    "images": ["dog1.jpg", "dog2.jpg", "dog3.jpg", "dog4.jpg", "dog5.jpg"],
+    "fact": "Первый музыкально-юмористический выпуск коллекции Bora FM с кадрами нашего харизматичного героя."
+  },
+  {
+    "id": 4,
+    "title": "Юмор. Выпуск 2",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "03:23",
+    "audioUrl": "smeh2.m4a",
+    "images": ["dog6.jpg", "dog7.jpg", "dog8.jpg", "dog9.jpg", "dog10.jpg"],
+    "fact": "Второй выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 5,
+    "title": "Юмор. Выпуск 3",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:58",
+    "audioUrl": "smeh3.m4a",
+    "images": ["dog11.jpg", "dog12.jpg", "dog13.jpg", "dog14.jpg", "dog15.jpg"],
+    "fact": "Третий выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 6,
+    "title": "Юмор. Выпуск 4",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:19",
+    "audioUrl": "smeh4.m4a",
+    "images": ["dog16.jpg", "dog17.jpg", "dog18.jpg", "dog19.jpg", "dog20.jpg"],
+    "fact": "Четвёртый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 7,
+    "title": "Юмор. Выпуск 5",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:29",
+    "audioUrl": "smeh5.m4a",
+    "images": ["dog21.jpg", "dog22.jpg", "dog23.jpg", "dog24.jpg", "dog25.jpg"],
+    "fact": "Пятый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 8,
+    "title": "Юмор. Выпуск 6",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:45",
+    "audioUrl": "smeh6.m4a",
+    "images": ["dog26.jpg", "dog27.jpg", "dog28.jpg", "dog29.jpg", "dog30.jpg"],
+    "fact": "Шестой выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 9,
+    "title": "Юмор. Выпуск 7",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:31",
+    "audioUrl": "smeh7.m4a",
+    "images": ["dog31.jpg", "dog32.jpg", "dog33.jpg", "dog34.jpg", "dog35.jpg"],
+    "fact": "Седьмой выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 10,
+    "title": "Юмор. Выпуск 8",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:47",
+    "audioUrl": "smeh8.m4a",
+    "images": ["dog36.jpg", "dog37.jpg", "dog38.jpg", "dog39.jpg", "dog40.jpg"],
+    "fact": "Восьмой выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 11,
+    "title": "Юмор. Выпуск 9",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:38",
+    "audioUrl": "smeh9.m4a",
+    "images": ["dog41.jpg", "dog42.jpg", "dog43.jpg", "dog44.jpg", "dog45.jpg"],
+    "fact": "Девятый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 12,
+    "title": "Юмор. Выпуск 10",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "03:01",
+    "audioUrl": "smeh10.m4a",
+    "images": ["dog1.jpg", "dog5.jpg", "dog10.jpg", "dog15.jpg", "dog20.jpg"],
+    "fact": "Десятый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 13,
+    "title": "Юмор. Выпуск 11",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:47",
+    "audioUrl": "smeh11.m4a",
+    "images": ["dog2.jpg", "dog7.jpg", "dog12.jpg", "dog17.jpg", "dog22.jpg"],
+    "fact": "Одиннадцатый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 14,
+    "title": "Юмор. Выпуск 12",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "03:02",
+    "audioUrl": "smeh12.m4a",
+    "images": ["dog3.jpg", "dog8.jpg", "dog13.jpg", "dog18.jpg", "dog23.jpg"],
+    "fact": "Двенадцатый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 15,
+    "title": "Юмор. Выпуск 13",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:57",
+    "audioUrl": "smeh13.m4a",
+    "images": ["dog4.jpg", "dog9.jpg", "dog14.jpg", "dog19.jpg", "dog24.jpg"],
+    "fact": "Тринадцатый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 16,
+    "title": "Юмор. Выпуск 14",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:57",
+    "audioUrl": "smeh14.m4a",
+    "images": ["dog25.jpg", "dog28.jpg", "dog31.jpg", "dog34.jpg", "dog37.jpg"],
+    "fact": "Четырнадцатый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 17,
+    "title": "Юмор. Выпуск 15",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "03:01",
+    "audioUrl": "smeh15.m4a",
+    "images": ["dog26.jpg", "dog29.jpg", "dog32.jpg", "dog35.jpg", "dog38.jpg"],
+    "fact": "Пятнадцатый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 18,
+    "title": "Юмор. Выпуск 16",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:32",
+    "audioUrl": "smeh16.m4a",
+    "images": ["dog27.jpg", "dog30.jpg", "dog33.jpg", "dog36.jpg", "dog39.jpg"],
+    "fact": "Шестнадцатый выпуск юмористического цикла Bora FM."
+  },
+  {
+    "id": 19,
+    "title": "Юмор. Выпуск 17",
+    "genre": "Шоу и шутки • Bora FM",
+    "duration": "02:31",
+    "audioUrl": "smeh17.m4a",
+    "images": ["dog40.jpg", "dog41.jpg", "dog42.jpg", "dog43.jpg", "dog44.jpg", "dog45.jpg"],
+    "fact": "Семнадцатый выпуск юмористического цикла Bora FM."
   }
 ]
