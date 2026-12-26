@@ -1818,6 +1818,46 @@
       stageContent.append(header, list);
       return;
     }
+  function applyTransparentInvertedBg(imgEl, threshold = 42) {
+  if (!imgEl || !imgEl.src || imgEl.dataset.bgCleaned) return;
+  const src = imgEl.src;
+  const loader = new Image();
+  loader.crossOrigin = 'anonymous';
+  loader.onload = () => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = loader.naturalWidth;
+      c.height = loader.naturalHeight;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(loader, 0, 0);
+      const imgData = ctx.getImageData(0, 0, c.width, c.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = Math.min(255, (255 - d[i]) * 1.15);
+        const g = Math.min(255, (255 - d[i + 1]) * 1.15);
+        const b = Math.min(255, (255 - d[i + 2]) * 1.15);
+        d[i] = r;
+        d[i + 1] = g;
+        d[i + 2] = b;
+        const brightness = Math.max(r, g, b);
+        if (brightness < threshold) {
+          d[i + 3] = 0;
+        } else if (brightness < threshold + 30) {
+          d[i + 3] = Math.round(((brightness - threshold) / 30) * d[i + 3]);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      imgEl.dataset.bgCleaned = '1';
+      imgEl.src = c.toDataURL('image/png');
+    } catch (e) {
+      imgEl.style.filter = 'invert(1) brightness(1.15)';
+      imgEl.style.mixBlendMode = 'screen';
+    }
+  };
+  loader.src = src;
+}
+
+
       function createModernAudioPlayer(src, options = {}) {
       const wrap = el('div', '');
       wrap.style.cssText = 'width:100%;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,0.06);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.12);box-sizing:border-box;';
@@ -1947,12 +1987,13 @@
         donkeyBox.title = 'Нажми на осла!';
         donkeyBox.style.cssText = 'position:absolute;right:10px;bottom:8px;width:96px;height:96px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.55s cubic-bezier(.22,1.15,.36,1), opacity 0.35s ease;z-index:5;user-select:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.85));';
 
-        const dImg = document.createElement('img');
-             dImg.src = MEDIA_BASE_URL + 'donkey.png?v=2';
-        dImg.alt = 'Осёл';
-        dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;filter:invert(1) brightness(1.15);mix-blend-mode:screen;pointer-events:none;';
+            const dImg = document.createElement('img');
+    dImg.src = MEDIA_BASE_URL + 'donkey.png?v=2';
+    dImg.alt = 'Осёл';
+    dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none;transition:transform 0.35s cubic-bezier(.22,1,.36,1);';
+    applyTransparentInvertedBg(dImg);
+    donkeyBox.appendChild(dImg);
 
-        donkeyBox.appendChild(dImg);
 
         const bubble = el('span', '', '');
         bubble.style.cssText = 'position:absolute;top:-18px;left:50%;transform:translateX(-50%);background:rgba(255,209,102,0.95);color:#140A1E;font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity 0.25s ease;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.4);';
