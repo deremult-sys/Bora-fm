@@ -1818,23 +1818,112 @@
       stageContent.append(header, list);
       return;
     }
-    const isPereskaz = sec.key === 'pereskaz';
+      function createModernAudioPlayer(src, options = {}) {
+      const wrap = el('div', '');
+      wrap.style.cssText = 'width:100%;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,0.06);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.12);box-sizing:border-box;';
+
+      const audio = document.createElement('audio');
+      audio.id = 'mix-audio-player';
+      audio.src = src;
+      audio.preload = 'metadata';
+      audio.style.display = 'none';
+      audio.addEventListener('play', muteRadioForExternalMedia);
+      if (options.onEnded) audio.addEventListener('ended', options.onEnded);
+
+      const controlsRow = el('div', '');
+      controlsRow.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;';
+
+      const playBtn = el('button', '', '▶');
+      playBtn.type = 'button';
+      playBtn.setAttribute('aria-label', 'Воспроизвести или пауза');
+      playBtn.style.cssText = 'flex-shrink:0;width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(135deg, #FFD166, #F59E0B);color:#140A1E;font-size:1.05rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(245,158,11,0.45);transition:transform 0.16s ease, box-shadow 0.16s ease;';
+
+      const trackCol = el('div', '');
+      trackCol.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;';
+
+      const barBg = el('div', '');
+      barBg.style.cssText = 'position:relative;width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,0.16);cursor:pointer;overflow:visible;';
+
+      const barFill = el('div', '');
+      barFill.style.cssText = 'position:relative;width:0%;height:100%;border-radius:999px;background:linear-gradient(90deg, #00F5D4, #FFD166);box-shadow:0 0 10px rgba(0,245,212,0.55);transition:width 0.1s linear;';
+
+      const thumb = el('span', '');
+      thumb.style.cssText = 'position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;background:#FFF;box-shadow:0 0 10px #FFD166;';
+      barFill.appendChild(thumb);
+      barBg.appendChild(barFill);
+
+      const timeRow = el('div', '');
+      timeRow.style.cssText = 'display:flex;justify-content:space-between;font-size:0.74rem;color:rgba(244,247,251,0.72);font-variant-numeric:tabular-nums;';
+      const curSpan = el('span', '', '00:00');
+      const durSpan = el('span', '', options.fallbackDur || '--:--');
+      timeRow.append(curSpan, durSpan);
+
+      trackCol.append(barBg, timeRow);
+      controlsRow.append(playBtn, trackCol);
+      wrap.append(audio, controlsRow);
+
+      const syncBtn = () => {
+        playBtn.textContent = audio.paused ? '▶' : '❚❚';
+      };
+
+      playBtn.addEventListener('click', () => {
+        if (audio.paused) {
+          audio.play().catch(() => {});
+        } else {
+          audio.pause();
+        }
+        syncBtn();
+      });
+
+      audio.addEventListener('play', syncBtn);
+      audio.addEventListener('pause', syncBtn);
+      audio.addEventListener('loadedmetadata', () => {
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          durSpan.textContent = formatTime(audio.duration);
+        }
+      });
+      audio.addEventListener('timeupdate', () => {
+        curSpan.textContent = formatTime(audio.currentTime);
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          const pct = Math.min(100, (audio.currentTime / audio.duration) * 100);
+          barFill.style.width = `${pct.toFixed(1)}%`;
+        }
+      });
+
+      barBg.addEventListener('click', (e) => {
+        if (!isFinite(audio.duration) || audio.duration <= 0) return;
+        const rect = barBg.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        audio.currentTime = ratio * audio.duration;
+      });
+
+      if (options.autoplay) {
+        audio.play().then(syncBtn).catch(syncBtn);
+      }
+
+      return { wrap, audio };
+    }
 
     function createAnimatedArtwork(imgFile, options = {}) {
       const wrap = el('div', '');
-      wrap.style.cssText = 'position:relative;width:100%;max-width:290px;height:190px;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center, rgba(45,22,64,0.85), rgba(10,6,20,0.96));border:1.5px solid rgba(255,217,102,0.45);box-shadow:0 10px 28px rgba(0,0,0,0.65);';
+      wrap.style.cssText = 'position:relative;width:100%;height:220px;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:rgba(10,12,26,0.65);box-shadow:0 12px 32px rgba(0,0,0,0.55);';
 
       const img = document.createElement('img');
       img.src = MEDIA_BASE_URL + imgFile;
       img.alt = '';
-      img.style.cssText = 'width:100%;height:100%;object-fit:contain;transition:transform 0.4s ease;will-change:transform;';
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;transition:transform 0.5s ease;will-change:transform;';
       wrap.appendChild(img);
+
+      // Мягкая современная виньетка снизу и сверху
+      const vignette = el('div', '');
+      vignette.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg, rgba(6,9,24,0.22) 0%, rgba(6,9,24,0) 45%, rgba(6,9,24,0.78) 100%);pointer-events:none;';
+      wrap.appendChild(vignette);
 
       Array.from({ length: 12 }, () => {
         const s = el('span', '', options.sym || '♪');
         const left = 8 + Math.random() * 84;
         const delay = (Math.random() * 3).toFixed(2);
-        s.style.cssText = `position:absolute;left:${left}%;bottom:8px;font-size:13px;color:rgba(255,232,133,0.75);pointer-events:none;animation:boraFloatUp 3.2s linear ${delay}s infinite;opacity:0;`;
+        s.style.cssText = `position:absolute;left:${left}%;bottom:10px;font-size:14px;color:rgba(255,232,133,0.82);text-shadow:0 2px 8px rgba(0,0,0,0.6);pointer-events:none;animation:boraFloatUp 3.2s linear ${delay}s infinite;opacity:0;`;
         wrap.appendChild(s);
         return s;
       });
@@ -1845,25 +1934,26 @@
           clearInterval(animTimer);
           return;
         }
-        angle += 0.08;
-        const scale = 1.03 + Math.sin(angle) * 0.035;
-        const rot = Math.sin(angle * 0.7) * 1.4;
+        angle += 0.06;
+        const scale = 1.04 + Math.sin(angle) * 0.035;
+        const rot = Math.sin(angle * 0.7) * 1.1;
         img.style.transform = `scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
       }, 60);
 
+      // Интерактивный Осёл как чистый силуэт без белого кружка
       if (options.withDonkey) {
         const donkeyBox = el('div', '');
         donkeyBox.title = 'Нажми на осла!';
-        donkeyBox.style.cssText = 'position:absolute;right:8px;bottom:6px;width:86px;height:86px;background:rgba(255,250,240,0.92);border-radius:50%;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,0.55);border:2px solid #FFD166;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.55s cubic-bezier(.22,1.15,.36,1), opacity 0.35s ease;z-index:5;user-select:none;';
+        donkeyBox.style.cssText = 'position:absolute;right:10px;bottom:8px;width:96px;height:96px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.55s cubic-bezier(.22,1.15,.36,1), opacity 0.35s ease;z-index:5;user-select:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.85));';
 
         const dImg = document.createElement('img');
         dImg.src = MEDIA_BASE_URL + 'donkey.png';
         dImg.alt = 'Осёл';
-        dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;pointer-events:none;';
+        dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;filter:invert(1) brightness(1.15);mix-blend-mode:screen;pointer-events:none;';
         donkeyBox.appendChild(dImg);
 
         const bubble = el('span', '', '');
-        bubble.style.cssText = 'position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#FFD166;color:#1A0826;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity 0.25s ease;pointer-events:none;';
+        bubble.style.cssText = 'position:absolute;top:-18px;left:50%;transform:translateX(-50%);background:rgba(255,209,102,0.95);color:#140A1E;font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity 0.25s ease;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.4);';
         donkeyBox.appendChild(bubble);
 
         let trickIndex = 0;
@@ -1882,22 +1972,22 @@
           launchHumorConfetti(wrap);
 
           if (mode === 0) {
-            donkeyBox.style.transform = 'translateY(-62px) scale(1.15)';
+            donkeyBox.style.transform = 'translateY(-68px) scale(1.18)';
             setTimeout(() => { donkeyBox.style.transform = 'translateY(0) scale(1)'; }, 320);
           } else if (mode === 1) {
-            donkeyBox.style.transform = 'translateX(120px) rotate(18deg)';
+            donkeyBox.style.transform = 'translateX(130px) rotate(18deg)';
             setTimeout(() => { donkeyBox.style.transform = 'translateX(-12px) rotate(-6deg)'; }, 450);
             setTimeout(() => { donkeyBox.style.transform = 'translateX(0) rotate(0deg)'; }, 750);
           } else if (mode === 2) {
             donkeyBox.style.transform = 'translateY(10px) rotate(165deg) scale(0.95)';
             setTimeout(() => { donkeyBox.style.transform = 'translateY(0) rotate(0deg) scale(1)'; }, 650);
           } else if (mode === 3) {
-            donkeyBox.style.transform = 'rotate(-22deg) scale(1.1)';
-            setTimeout(() => { donkeyBox.style.transform = 'rotate(22deg) scale(1.1)'; }, 180);
+            donkeyBox.style.transform = 'rotate(-22deg) scale(1.12)';
+            setTimeout(() => { donkeyBox.style.transform = 'rotate(22deg) scale(1.12)'; }, 180);
             setTimeout(() => { donkeyBox.style.transform = 'rotate(-14deg)'; }, 360);
             setTimeout(() => { donkeyBox.style.transform = 'rotate(0deg) scale(1)'; }, 520);
           } else {
-            donkeyBox.style.transform = 'translateY(-45px) rotate(-360deg) scale(1.12)';
+            donkeyBox.style.transform = 'translateY(-48px) rotate(-360deg) scale(1.15)';
             setTimeout(() => { donkeyBox.style.transform = 'translateY(0) rotate(0deg) scale(1)'; }, 550);
           }
 
@@ -1916,9 +2006,12 @@
     if (!document.getElementById('bora-float-style')) {
       const st = document.createElement('style');
       st.id = 'bora-float-style';
-      st.textContent = '@keyframes boraFloatUp { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 20% { opacity: 0.85; } 100% { transform: translateY(-165px) scale(1.15); opacity: 0; } }';
+      st.textContent = '@keyframes boraFloatUp { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-185px) scale(1.15); opacity: 0; } }';
       document.head.appendChild(st);
     }
+
+    const glassCardStyle = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;background:rgba(15,20,40,0.52);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.14);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.55);';
+    const glassNavBtnStyle = 'flex:1;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);color:#F4F7FB;font-size:0.84rem;font-weight:500;cursor:pointer;transition:background 0.2s ease;';
 
     if (isPereskaz) {
       const bremTracks = state.mix.cache.brem || [];
@@ -1939,48 +2032,43 @@
           header.append(backBtn, crumb);
 
           const card = el('div', 'song-card');
-          card.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(42,18,16,0.86);border:1.5px solid rgba(255,217,61,0.65);border-radius:18px;padding:14px;box-shadow:0 14px 36px rgba(255,140,66,0.32);';
-
-          const title = el('h2', 'song-card-title', item.title);
-          title.style.cssText = 'width:100%;text-align:center;margin:0;font-size:1.0rem;color:#FFF3B0;';
-
-          const meta = el('div', 'staff-node-meta', item.genre || '');
-          meta.style.cssText = 'width:100%;text-align:center;color:#FFBE0B;opacity:0.92;';
+          card.style.cssText = glassCardStyle;
 
           const artStage = createAnimatedArtwork(item.image || `brem${idx + 1}.jpg`, { withDonkey: true, sym: '♫' });
+
+          const title = el('h2', 'song-card-title', item.title);
+          title.style.cssText = 'width:100%;text-align:left;margin:0;font-size:1.05rem;font-weight:700;color:#FFF;';
+
+          const meta = el('div', 'staff-node-meta', item.genre || '');
+          meta.style.cssText = 'width:100%;text-align:left;color:rgba(255,209,102,0.88);font-size:0.78rem;margin-top:-6px;';
 
           const rawFile = (item.audioUrl || '').trim();
           const audioSrc = rawFile.toLowerCase().endsWith('.mp3')
             ? AUDIO_BASE_URL + rawFile.replace(/^\/+/, '').toLowerCase()
             : item.fullAudioUrl;
 
-          const audio = document.createElement('audio');
-          audio.id = 'mix-audio-player';
-          audio.src = audioSrc;
-          audio.controls = true;
-          audio.preload = 'metadata';
-          audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
-          audio.addEventListener('play', muteRadioForExternalMedia);
-          audio.addEventListener('ended', () => {
-            if (idx < bremTracks.length - 1) {
-              state.mix.selectedItemId = bremTracks[idx + 1].id;
-              renderMixView();
+          const player = createModernAudioPlayer(audioSrc, {
+            autoplay: true,
+            fallbackDur: item.duration,
+            onEnded: () => {
+              if (idx < bremTracks.length - 1) {
+                state.mix.selectedItemId = bremTracks[idx + 1].id;
+                renderMixView();
+              }
             }
           });
 
-          const hint = el('div', 'staff-node-meta', 'Нажми на осла в углу картинки — он умеет прыгать, падать и убегать');
-          hint.style.cssText = 'font-size:0.74rem;opacity:0.78;text-align:center;';
-
           const desc = el('div', 'song-card-desc', item.fact || '');
-          desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
+          desc.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
 
-          card.append(title, meta, artStage, hint, audio, desc);
+          card.append(artStage, title, meta, player.wrap, desc);
 
           const navRow = el('div', 'card-nav-row');
-          const prevBtn = el('button', 'ghost-btn', '← Предыдущий акт');
-          const nextBtn = el('button', 'ghost-btn', 'Следующий акт →');
-          prevBtn.disabled = idx <= 0;
-          nextBtn.disabled = idx >= bremTracks.length - 1;
+          navRow.style.cssText = 'display:flex;gap:10px;width:100%;margin-top:8px;';
+          const prevBtn = el('button', '', '← Предыдущий');
+          const nextBtn = el('button', '', 'Следующий →');
+          prevBtn.style.cssText = glassNavBtnStyle + (idx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
+          nextBtn.style.cssText = glassNavBtnStyle + (idx >= bremTracks.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
 
           prevBtn.addEventListener('click', () => {
             if (idx > 0) {
@@ -1999,7 +2087,6 @@
 
           navRow.append(prevBtn, nextBtn);
           stageContent.append(header, card, navRow);
-          audio.play().catch(() => {});
           return;
         }
 
@@ -2051,34 +2138,32 @@
         header.append(backBtn, crumb);
 
         const card = el('div', 'song-card');
-        card.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(24,12,42,0.86);border:1.5px solid rgba(0,245,212,0.55);border-radius:18px;padding:14px;box-shadow:0 14px 36px rgba(155,89,182,0.35);';
-
-        const title = el('h2', 'song-card-title', item.title);
-        title.style.cssText = 'width:100%;text-align:center;margin:0;font-size:1.02rem;color:#E0FBF6;';
-
-        const meta = el('div', 'staff-node-meta', item.genre || '');
-        meta.style.cssText = 'width:100%;text-align:center;color:#00F5D4;opacity:0.92;';
+        card.style.cssText = glassCardStyle;
 
         const artStage = createAnimatedArtwork(item.image || 'o_henry.jpg', { withDonkey: false, sym: '✦' });
 
-        const audio = document.createElement('audio');
-        audio.id = 'mix-audio-player';
-        audio.src = item.fullAudioUrl;
-        audio.controls = true;
-        audio.preload = 'metadata';
-        audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
-        audio.addEventListener('play', muteRadioForExternalMedia);
+        const title = el('h2', 'song-card-title', item.title);
+        title.style.cssText = 'width:100%;text-align:left;margin:0;font-size:1.05rem;font-weight:700;color:#FFF;';
+
+        const meta = el('div', 'staff-node-meta', item.genre || '');
+        meta.style.cssText = 'width:100%;text-align:left;color:#00F5D4;font-size:0.78rem;margin-top:-6px;';
+
+        const player = createModernAudioPlayer(item.fullAudioUrl, {
+          autoplay: true,
+          fallbackDur: item.duration
+        });
 
         const desc = el('div', 'song-card-desc', item.fact || '');
-        desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
+        desc.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
 
-        card.append(title, meta, artStage, audio, desc);
+        card.append(artStage, title, meta, player.wrap, desc);
 
         const navRow = el('div', 'card-nav-row');
-        const prevBtn = el('button', 'ghost-btn', '← Предыдущая');
-        const nextBtn = el('button', 'ghost-btn', 'Следующая →');
-        prevBtn.disabled = idx <= 0;
-        nextBtn.disabled = idx >= tracks.length - 1;
+        navRow.style.cssText = 'display:flex;gap:10px;width:100%;margin-top:8px;';
+        const prevBtn = el('button', '', '← Предыдущая');
+        const nextBtn = el('button', '', 'Следующая →');
+        prevBtn.style.cssText = glassNavBtnStyle + (idx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
+        nextBtn.style.cssText = glassNavBtnStyle + (idx >= tracks.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
 
         prevBtn.addEventListener('click', () => {
           if (idx > 0) {
@@ -2097,7 +2182,6 @@
 
         navRow.append(prevBtn, nextBtn);
         stageContent.append(header, card, navRow);
-        audio.play().catch(() => {});
         return;
       }
 
@@ -2113,7 +2197,7 @@
       header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Пересказ'));
 
       const bremBanner = el('button', 'score-row');
-      bremBanner.style.cssText = 'width:100%;margin-bottom:10px;background:linear-gradient(135deg, rgba(255,140,66,0.28), rgba(255,94,98,0.22));border:1.5px solid rgba(255,217,61,0.75);box-shadow:0 8px 22px rgba(255,140,66,0.25);';
+      bremBanner.style.cssText = 'width:100%;margin-bottom:10px;background:rgba(255,255,255,0.08);backdrop-filter:blur(12px);border:1px solid rgba(255,209,102,0.45);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,0.35);';
       const bremIcon = el('span', 'score-num', '🐴');
       bremIcon.style.fontSize = '1.25rem';
       const bremInfo = el('div', 'score-info');
@@ -2197,9 +2281,7 @@
     }
 
     const playerBox = el('div', 'song-card');
-    playerBox.style.cssText = isHumor
-      ? 'position:relative;margin-bottom:10px;background:rgba(38,14,48,0.78);border:1.5px solid rgba(255,217,61,0.55);border-radius:16px;padding:12px;box-shadow:0 12px 32px rgba(255,107,107,0.28);'
-      : 'position:relative;margin-bottom:10px;';
+    playerBox.style.cssText = 'position:relative;margin-bottom:10px;background:rgba(15,20,40,0.55);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.14);border-radius:18px;padding:14px;box-shadow:0 16px 40px rgba(0,0,0,0.5);';
 
     const topMetaRow = el('div', '');
     topMetaRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;';
@@ -2210,16 +2292,16 @@
 
     if (isHumor) {
       const funBtn = el('button', 'admin-btn', '😂 Смех!');
-      funBtn.style.cssText = 'flex-shrink:0;border-color:#FFD93D;color:#FFF3B0;background:rgba(255,107,107,0.28);font-weight:700;';
+      funBtn.style.cssText = 'flex-shrink:0;border-color:rgba(255,209,102,0.5);color:#FFF3B0;background:rgba(255,255,255,0.08);font-weight:700;';
       funBtn.addEventListener('click', () => launchHumorConfetti(playerBox));
       topMetaRow.appendChild(funBtn);
     }
 
     const mediaStage = el('div', '');
-    mediaStage.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:6px 0;';
+    mediaStage.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:6px 0;width:100%;';
 
     const descBox = el('div', 'song-card-desc', tracks[0].fact || '');
-    descBox.style.cssText = 'font-size:0.84rem;line-height:1.4;margin-top:6px;opacity:0.92;';
+    descBox.style.cssText = 'font-size:0.84rem;line-height:1.45;margin-top:6px;color:rgba(244,247,251,0.86);';
 
     const loadItemIntoStage = (item, autoplay = false) => {
       if (state.mix.slideTimer) {
@@ -2242,7 +2324,7 @@
         video.setAttribute('playsinline', '');
         video.setAttribute('webkit-playsinline', '');
         video.preload = 'metadata';
-        video.style.cssText = 'width:100%;max-height:42vh;border-radius:12px;background:#000;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
+        video.style.cssText = 'width:100%;max-height:42vh;border-radius:14px;background:#000;box-shadow:0 10px 28px rgba(0,0,0,0.6);';
         video.addEventListener('play', muteRadioForExternalMedia);
         mediaStage.appendChild(video);
         if (autoplay) video.play().catch(() => {});
@@ -2253,7 +2335,7 @@
           const getImgUrl = (name) => name.startsWith('http') ? name : MEDIA_BASE_URL + name;
           slideImg.src = getImgUrl(item.images[0]);
           slideImg.alt = item.title || 'Кадр';
-          slideImg.style.cssText = 'max-height:30vh;max-width:100%;border-radius:12px;object-fit:contain;box-shadow:0 8px 22px rgba(0,0,0,0.55);';
+          slideImg.style.cssText = 'max-height:30vh;max-width:100%;border-radius:14px;object-fit:contain;box-shadow:0 8px 24px rgba(0,0,0,0.55);';
           mediaStage.appendChild(slideImg);
           if (item.images.length > 1) {
             state.mix.slideTimer = setInterval(() => {
@@ -2267,15 +2349,11 @@
             }, 4000);
           }
         }
-        const audio = document.createElement('audio');
-        audio.id = 'mix-audio-player';
-        audio.src = item.fullAudioUrl;
-        audio.controls = true;
-        audio.preload = 'metadata';
-        audio.style.cssText = 'width:100%;height:36px;';
-        audio.addEventListener('play', muteRadioForExternalMedia);
-        mediaStage.appendChild(audio);
-        if (autoplay) audio.play().catch(() => {});
+        const player = createModernAudioPlayer(item.fullAudioUrl, {
+          autoplay,
+          fallbackDur: item.duration
+        });
+        mediaStage.appendChild(player.wrap);
       }
     };
 
@@ -2296,11 +2374,9 @@
       list.appendChild(row);
     });
 
-   
     stageContent.append(header, playerBox, list);
     loadItemIntoStage(tracks[0], false);
   }
-
 
 
   /* ========================================================================
