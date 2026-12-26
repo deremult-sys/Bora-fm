@@ -128,7 +128,16 @@
       theme: 'cosmos',
       color: 'rgba(162, 155, 254, 0.22)',
       border: 'rgba(162, 155, 254, 0.65)'
+    },
+         {
+      key: 'books',
+      title: 'Книги',
+      file: 'mix-books.json',
+      theme: 'books',
+      color: 'rgba(212, 163, 89, 0.26)',
+      border: 'rgba(245, 176, 65, 0.82)'
     }
+
   ];
 
  const EXACT_FILE_OVERRIDES = {
@@ -1322,7 +1331,8 @@
         circle.style.cssText = `width:136px;height:136px;border-radius:50%;border:1.5px solid ${sec.border};background:radial-gradient(circle at 30% 30%, ${sec.color}, rgba(7,12,28,0.86));box-shadow:0 10px 28px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;font-size:1.05rem;font-weight:700;letter-spacing:0.03em;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform 0.18s ease, box-shadow 0.18s ease;`;
 
         const titleSpan = el('span', '', sec.title);
-        const subText = sec.key === 'humor' ? 'Видео и шоу' : 'Скоро';
+                const subText = sec.key === 'humor' ? 'Видео и шоу' : (sec.key === 'books' ? '6 разборов' : 'Скоро');
+
         const subSpan = el('span', '', subText);
         subSpan.style.cssText = 'font-size:0.72rem;font-weight:400;opacity:0.82;letter-spacing:0.04em;';
 
@@ -1633,7 +1643,21 @@
         rayColor: 'rgba(255, 217, 61, 0.42)',
         ringIn: 'rgba(0, 245, 212, 0.55)',
         ringOut: 'rgba(255, 107, 107, 0.45)'
+      },
+             books: {
+        skyTop: '#160A1E',
+        skyMid: '#3B1845',
+        nebulaA: 'rgba(245, 176, 65, 0.26)',
+        nebulaB: 'rgba(46, 204, 113, 0.16)',
+        sunCore: '#FFE6A7',
+        sunGlow: 'rgba(245, 176, 65, 0.62)',
+        groundTop: '#1E2D4A',
+        groundBot: '#0B0614',
+        rayColor: 'rgba(245, 176, 65, 0.28)',
+        ringIn: 'rgba(245, 176, 65, 0.36)',
+        ringOut: 'rgba(88, 214, 141, 0.24)'
       }
+
 
     };
 
