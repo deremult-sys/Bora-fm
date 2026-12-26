@@ -1870,6 +1870,8 @@
     const sec = MIX_SECTIONS.find(s => s.key === state.mix.sectionKey) || MIX_SECTIONS[0];
     const tracks = state.mix.cache[sec.key] || [];
     const isHumor = sec.key === 'humor';
+       const glassCardStyle = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;background:rgba(15,20,40,0.52);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.14);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.55);';
+    const glassNavBtnStyle = 'flex:1;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);color:#F4F7FB;font-size:0.84rem;font-weight:500;cursor:pointer;transition:background 0.2s ease;';
     const isBooks = sec.key === 'books';
 
     // ОТДЕЛЬНЫЙ ПОЛНОЭКРАННЫЙ РЕЖИМ ДЛЯ КАЖДОЙ КНИГИ
@@ -2025,14 +2027,14 @@
         const crumb = el('span', 'playlist-breadcrumb', `Выпуск ${idx + 1} из ${tracks.length}`);
         header.append(backBtn, crumb);
 
-        const card = el('div', 'song-card');
-        card.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(28,16,14,0.84);border:1.5px solid rgba(245,176,65,0.6);border-radius:18px;padding:14px;box-shadow:0 14px 36px rgba(0,0,0,0.65);';
+            const card = el('div', 'song-card');
+        card.style.cssText = glassCardStyle;
 
         const title = el('h2', 'song-card-title', story.title);
-        title.style.cssText = 'text-align:center;margin:0;font-size:1.05rem;color:#FFE8B3;';
+        title.style.cssText = 'width:100%;text-align:left;margin:0;font-size:1.05rem;font-weight:700;color:#FFF;';
 
         const meta = el('div', 'staff-node-meta', story.genre || '');
-        meta.style.cssText = 'text-align:center;color:#F5B041;opacity:0.92;';
+        meta.style.cssText = 'width:100%;text-align:left;color:rgba(255,209,102,0.88);font-size:0.78rem;margin-top:-6px;';
 
         let visualEl;
         const customImg = story.image || (Array.isArray(story.images) && story.images[0]);
@@ -2040,32 +2042,30 @@
           visualEl = document.createElement('img');
           visualEl.src = customImg.startsWith('http') ? customImg : MEDIA_BASE_URL + customImg;
           visualEl.alt = story.title || 'Иллюстрация';
-          visualEl.style.cssText = 'width:100%;max-width:280px;height:175px;border-radius:14px;object-fit:cover;border:1px solid rgba(245,176,65,0.32);box-shadow:0 8px 22px rgba(0,0,0,0.55);';
+          visualEl.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;object-fit:cover;border:1px solid rgba(255,255,255,0.16);box-shadow:0 10px 26px rgba(0,0,0,0.55);';
         } else {
           visualEl = document.createElement('canvas');
-          visualEl.width = 280;
-          visualEl.height = 175;
-          visualEl.style.cssText = 'width:100%;max-width:280px;height:175px;border-radius:14px;background:radial-gradient(circle at center, rgba(64,30,14,0.75), rgba(12,8,18,0.92));border:1px solid rgba(245,176,65,0.32);';
+          visualEl.width = 300;
+          visualEl.height = 185;
+          visualEl.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(255,255,255,0.06), rgba(6,9,24,0.45));border:1px solid rgba(255,255,255,0.14);';
         }
 
-        const audio = document.createElement('audio');
-        audio.id = 'mix-audio-player';
-        audio.src = story.fullAudioUrl;
-        audio.controls = true;
-        audio.preload = 'metadata';
-        audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
-        audio.addEventListener('play', muteRadioForExternalMedia);
+        const player = createModernAudioPlayer(story.fullAudioUrl, {
+          autoplay: true,
+          fallbackDur: story.duration
+        });
 
         const desc = el('div', 'song-card-desc', story.fact || '');
-        desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
+        desc.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
 
-        card.append(title, meta, visualEl, audio, desc);
+        card.append(title, meta, visualEl, player.wrap, desc);
 
         const navRow = el('div', 'card-nav-row');
-        const prevBtn = el('button', 'ghost-btn', '← Предыдущий');
-        const nextBtn = el('button', 'ghost-btn', 'Следующий →');
-        prevBtn.disabled = idx <= 0;
-        nextBtn.disabled = idx >= tracks.length - 1;
+        navRow.style.cssText = 'display:flex;gap:10px;width:100%;margin-top:8px;';
+        const prevBtn = el('button', '', '← Предыдущий');
+        const nextBtn = el('button', '', 'Следующий →');
+        prevBtn.style.cssText = glassNavBtnStyle + (idx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
+        nextBtn.style.cssText = glassNavBtnStyle + (idx >= tracks.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
 
         prevBtn.addEventListener('click', () => {
           if (idx > 0) {
@@ -2088,8 +2088,8 @@
         if (!customImg) {
           mountStoryScene(visualEl, story);
         }
-        audio.play().catch(() => {});
         return;
+
       }
 
       const header = el('div', 'playlist-header');
@@ -2359,8 +2359,7 @@
       document.head.appendChild(st);
     }
 
-    const glassCardStyle = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;background:rgba(15,20,40,0.52);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.14);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.55);';
-    const glassNavBtnStyle = 'flex:1;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);color:#F4F7FB;font-size:0.84rem;font-weight:500;cursor:pointer;transition:background 0.2s ease;';
+  
 const isPereskaz = sec.key === 'pereskaz';
     if (isPereskaz) {
       const bremTracks = state.mix.cache.brem || [];
