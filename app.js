@@ -2915,7 +2915,9 @@ const isPereskaz = sec.key === 'pereskaz';
       }
 
 
-      const descBox = el('div', 'song-card-desc', item.fact || '');
+      const cleanFact = (item.fact || '').replace(/\s*\[\d+(?:\.\d+)*(?:,\s*\d+(?:\.\d+)*)*\]/g, '');
+const descBox = el('div', 'song-card-desc', cleanFact);
+
       descBox.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
 
       playerBox.append(topMetaRow, mediaStage, descBox);
