@@ -2394,332 +2394,168 @@
      3D-СЦЕНА БЕСКОНЕЧНОСТИ: КОСМОС / НЕБО / ГОРИЗОНТ / ЗЕМЛЯ + ФОН WINDOWS
      ======================================================================== */
   function initInfinityCanvases() {
-    const innerCanvas = document.getElementById('infinity-canvas');
     const outerCanvas = document.getElementById('outer-bg-canvas');
-    if (!innerCanvas || !outerCanvas) return;
+    const innerCanvas = document.getElementById('infinity-canvas');
+    if (!outerCanvas || !innerCanvas) return;
 
-    const iCtx = innerCanvas.getContext('2d');
     const oCtx = outerCanvas.getContext('2d');
+    const iCtx = innerCanvas.getContext('2d');
 
     const palettes = {
       cosmos: {
-        skyTop: '#050814',
-        skyMid: '#0F2352',
-        nebulaA: 'rgba(92, 118, 255, 0.18)',
-        nebulaB: 'rgba(245, 176, 65, 0.14)',
-        sunCore: '#FFE599',
-        sunGlow: 'rgba(245, 176, 65, 0.45)',
-        groundTop: '#0B1633',
-        groundBot: '#040712',
-        rayColor: 'rgba(130, 177, 255, 0.28)',
-        ringIn: 'rgba(245, 176, 65, 0.34)',
-        ringOut: 'rgba(116, 185, 255, 0.24)'
+        base: '#060918',
+        orb1: 'rgba(99, 102, 241, 0.42)',
+        orb2: 'rgba(245, 158, 11, 0.26)',
+        orb3: 'rgba(14, 165, 233, 0.30)',
+        accent: 'rgba(255, 224, 163, 0.55)'
       },
       sky: {
-        skyTop: '#060B1A',
-        skyMid: '#184487',
-        nebulaA: 'rgba(102, 178, 255, 0.22)',
-        nebulaB: 'rgba(162, 155, 254, 0.16)',
-        sunCore: '#D6EAF8',
-        sunGlow: 'rgba(133, 193, 233, 0.5)',
-        groundTop: '#0D254C',
-        groundBot: '#050C1C',
-        rayColor: 'rgba(133, 193, 233, 0.30)',
-        ringIn: 'rgba(133, 193, 233, 0.38)',
-        ringOut: 'rgba(162, 155, 254, 0.24)'
+        base: '#050C1F',
+        orb1: 'rgba(56, 189, 248, 0.40)',
+        orb2: 'rgba(129, 140, 248, 0.34)',
+        orb3: 'rgba(251, 191, 36, 0.22)',
+        accent: 'rgba(186, 230, 253, 0.55)'
       },
       horizon: {
-        skyTop: '#09091C',
-        skyMid: '#36265C',
-        nebulaA: 'rgba(243, 156, 18, 0.20)',
-        nebulaB: 'rgba(231, 76, 60, 0.14)',
-        sunCore: '#FAD7A0',
-        sunGlow: 'rgba(243, 156, 18, 0.52)',
-        groundTop: '#1E1A3D',
-        groundBot: '#070814',
-        rayColor: 'rgba(245, 176, 65, 0.30)',
-        ringIn: 'rgba(245, 176, 65, 0.40)',
-        ringOut: 'rgba(235, 152, 78, 0.24)'
+        base: '#0D091F',
+        orb1: 'rgba(245, 158, 11, 0.40)',
+        orb2: 'rgba(236, 72, 153, 0.28)',
+        orb3: 'rgba(99, 102, 241, 0.32)',
+        accent: 'rgba(253, 230, 138, 0.60)'
       },
       earth: {
-        skyTop: '#050A17',
-        skyMid: '#123C52',
-        nebulaA: 'rgba(88, 214, 141, 0.19)',
-        nebulaB: 'rgba(52, 152, 219, 0.16)',
-        sunCore: '#D4EFDF',
-        sunGlow: 'rgba(88, 214, 141, 0.46)',
-        groundTop: '#0C2B38',
-        groundBot: '#040E14',
-        rayColor: 'rgba(88, 214, 141, 0.28)',
-        ringIn: 'rgba(88, 214, 141, 0.38)',
-        ringOut: 'rgba(72, 201, 176, 0.24)'
+        base: '#051218',
+        orb1: 'rgba(16, 185, 129, 0.38)',
+        orb2: 'rgba(6, 182, 212, 0.30)',
+        orb3: 'rgba(245, 158, 11, 0.20)',
+        accent: 'rgba(167, 243, 208, 0.55)'
       },
-             humor: {
-        skyTop: '#2B0938',
-        skyMid: '#FF5E62',
-        nebulaA: 'rgba(255, 217, 61, 0.34)',
-        nebulaB: 'rgba(0, 245, 212, 0.28)',
-        sunCore: '#FFF7AE',
-        sunGlow: 'rgba(255, 190, 11, 0.72)',
-        groundTop: '#0F6E6E',
-        groundBot: '#1A0826',
-        rayColor: 'rgba(255, 217, 61, 0.42)',
-        ringIn: 'rgba(0, 245, 212, 0.55)',
-        ringOut: 'rgba(255, 107, 107, 0.45)'
+      humor: {
+        base: '#16071F',
+        orb1: 'rgba(244, 63, 94, 0.48)',
+        orb2: 'rgba(250, 204, 21, 0.36)',
+        orb3: 'rgba(45, 212, 191, 0.36)',
+        accent: 'rgba(254, 240, 138, 0.68)'
       },
-             books: {
-        skyTop: '#160A1E',
-        skyMid: '#3B1845',
-        nebulaA: 'rgba(245, 176, 65, 0.26)',
-        nebulaB: 'rgba(46, 204, 113, 0.16)',
-        sunCore: '#FFE6A7',
-        sunGlow: 'rgba(245, 176, 65, 0.62)',
-        groundTop: '#1E2D4A',
-        groundBot: '#0B0614',
-        rayColor: 'rgba(245, 176, 65, 0.28)',
-        ringIn: 'rgba(245, 176, 65, 0.36)',
-        ringOut: 'rgba(88, 214, 141, 0.24)'
+      books: {
+        base: '#100818',
+        orb1: 'rgba(217, 119, 6, 0.42)',
+        orb2: 'rgba(147, 51, 234, 0.34)',
+        orb3: 'rgba(16, 185, 129, 0.24)',
+        accent: 'rgba(253, 230, 138, 0.62)'
       },
-             brem: {
-        skyTop: '#240B1C',
-        skyMid: '#B83B2A',
-        nebulaA: 'rgba(255, 190, 11, 0.30)',
-        nebulaB: 'rgba(255, 94, 98, 0.24)',
-        sunCore: '#FFF3B0',
-        sunGlow: 'rgba(255, 159, 28, 0.72)',
-        groundTop: '#3B1E32',
-        groundBot: '#120714',
-        rayColor: 'rgba(255, 209, 102, 0.36)',
-        ringIn: 'rgba(255, 190, 11, 0.48)',
-        ringOut: 'rgba(255, 94, 98, 0.38)'
+      brem: {
+        base: '#170812',
+        orb1: 'rgba(249, 115, 22, 0.48)',
+        orb2: 'rgba(225, 29, 72, 0.38)',
+        orb3: 'rgba(250, 204, 21, 0.32)',
+        accent: 'rgba(254, 243, 199, 0.68)'
       },
       pereskaz: {
-        skyTop: '#140826',
-        skyMid: '#4A156B',
-        nebulaA: 'rgba(0, 245, 212, 0.25)',
-        nebulaB: 'rgba(255, 118, 214, 0.22)',
-        sunCore: '#D9FFF8',
-        sunGlow: 'rgba(0, 245, 212, 0.62)',
-        groundTop: '#1D1B4B',
-        groundBot: '#090514',
-        rayColor: 'rgba(0, 245, 212, 0.30)',
-        ringIn: 'rgba(0, 245, 212, 0.42)',
-        ringOut: 'rgba(255, 118, 214, 0.32)'
+        base: '#0B061A',
+        orb1: 'rgba(168, 85, 247, 0.46)',
+        orb2: 'rgba(20, 184, 166, 0.40)',
+        orb3: 'rgba(236, 72, 153, 0.32)',
+        accent: 'rgba(153, 246, 228, 0.65)'
       }
-
-
-
     };
 
-    const warpStars = Array.from({ length: 180 }, () => ({
-      angle: Math.random() * Math.PI * 2,
-      z: Math.random(),
-      speed: 0.0022 + Math.random() * 0.0038,
-      size: 0.6 + Math.random() * 1.5,
-      twinkle: Math.random() * Math.PI * 2
-    }));
-
-    const outerStars = Array.from({ length: 140 }, () => ({
+    const bokeh = Array.from({ length: 42 }, () => ({
       x: Math.random(),
       y: Math.random(),
-      r: 0.5 + Math.random() * 1.6,
+      r: 0.8 + Math.random() * 2.6,
+      vx: (Math.random() - 0.5) * 0.008,
+      vy: -(0.004 + Math.random() * 0.01),
       phase: Math.random() * Math.PI * 2
     }));
 
     function resize() {
-      const dpr = window.devicePixelRatio || 1;
-      innerCanvas.width = innerCanvas.offsetWidth * dpr;
-      innerCanvas.height = innerCanvas.offsetHeight * dpr;
       outerCanvas.width = window.innerWidth;
       outerCanvas.height = window.innerHeight;
+      const rect = innerCanvas.parentElement.getBoundingClientRect();
+      innerCanvas.width = Math.max(300, Math.floor(rect.width));
+      innerCanvas.height = Math.max(400, Math.floor(rect.height));
     }
 
-    window.addEventListener('resize', resize);
     resize();
+    window.addEventListener('resize', resize);
 
-    let tick = 0;
-
-    function renderFrame() {
-      const speedMult = state.isMuted ? 0.75 : 1.25;
-      tick += 0.014 * speedMult;
-
-      const w = innerCanvas.width;
-      const h = innerCanvas.height;
+    function drawAuroraMesh(ctx, w, h, tick, isOuter) {
       const pal = palettes[state.currentTheme] || palettes.cosmos;
-      const horizonY = h * 0.58;
-      const cx = w * 0.5;
+      const pulse = state.isMuted ? 1 : (1 + Math.sin(tick * 2.2) * 0.06);
 
-      const skyGrad = iCtx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0, pal.skyTop);
-      skyGrad.addColorStop(0.65, pal.skyMid);
-      skyGrad.addColorStop(1, pal.groundTop);
-      iCtx.fillStyle = skyGrad;
-      iCtx.fillRect(0, 0, w, horizonY);
+      // Глубокая матовая подложка
+      ctx.fillStyle = pal.base;
+      ctx.fillRect(0, 0, w, h);
 
-      const neb1X = cx + Math.sin(tick * 0.35) * (w * 0.26);
-      const neb1Y = horizonY * 0.42 + Math.cos(tick * 0.28) * (h * 0.06);
-      const nebGrad1 = iCtx.createRadialGradient(neb1X, neb1Y, 4, neb1X, neb1Y, w * 0.55);
-      nebGrad1.addColorStop(0, pal.nebulaA);
-      nebGrad1.addColorStop(1, 'rgba(5, 8, 20, 0)');
-      iCtx.fillStyle = nebGrad1;
-      iCtx.fillRect(0, 0, w, horizonY);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
 
-      const neb2X = cx - Math.cos(tick * 0.25) * (w * 0.28);
-      const neb2Y = horizonY * 0.68;
-      const nebGrad2 = iCtx.createRadialGradient(neb2X, neb2Y, 4, neb2X, neb2Y, w * 0.48);
-      nebGrad2.addColorStop(0, pal.nebulaB);
-      nebGrad2.addColorStop(1, 'rgba(5, 8, 20, 0)');
-      iCtx.fillStyle = nebGrad2;
-      iCtx.fillRect(0, 0, w, horizonY);
-
-      const maxRadius = Math.hypot(w * 0.65, horizonY * 1.15);
-      warpStars.forEach(star => {
-        const prevZ = star.z;
-        star.z += star.speed * speedMult;
-        if (star.z >= 1) {
-          star.z = 0.02;
-          star.angle = Math.random() * Math.PI * 2;
+      // 3 плавно дрейфующие световые сферы (Mesh Gradient)
+      const orbs = [
+        {
+          x: w * (0.28 + Math.sin(tick * 0.27) * 0.18),
+          y: h * (0.26 + Math.cos(tick * 0.21) * 0.16),
+          r: Math.max(w, h) * 0.62 * pulse,
+          color: pal.orb1
+        },
+        {
+          x: w * (0.74 + Math.cos(tick * 0.23) * 0.18),
+          y: h * (0.68 + Math.sin(tick * 0.19) * 0.16),
+          r: Math.max(w, h) * 0.65 * pulse,
+          color: pal.orb2
+        },
+        {
+          x: w * (0.50 + Math.sin(tick * 0.17 + 1.5) * 0.22),
+          y: h * (0.48 + Math.cos(tick * 0.25 + 0.8) * 0.20),
+          r: Math.max(w, h) * 0.54,
+          color: pal.orb3
         }
+      ];
 
-        const rNow = Math.pow(star.z, 1.85) * maxRadius;
-        const rPrev = Math.pow(Math.max(0.01, prevZ - star.speed * 1.6), 1.85) * maxRadius;
-
-        const x1 = cx + Math.cos(star.angle) * rPrev;
-        const y1 = horizonY + Math.sin(star.angle) * rPrev * 0.72;
-        const x2 = cx + Math.cos(star.angle) * rNow;
-        const y2 = horizonY + Math.sin(star.angle) * rNow * 0.72;
-
-        if (y2 <= horizonY + 4) {
-          const alpha = Math.min(0.95, star.z * (0.65 + 0.35 * Math.sin(tick * 3 + star.twinkle)));
-          iCtx.strokeStyle = `rgba(232, 238, 245, ${alpha.toFixed(2)})`;
-          iCtx.lineWidth = star.size * (0.4 + star.z * 0.9);
-          iCtx.beginPath();
-          iCtx.moveTo(x1, y1);
-          iCtx.lineTo(x2, y2);
-          iCtx.stroke();
-        }
+      orbs.forEach(o => {
+        const g = ctx.createRadialGradient(o.x, o.y, 4, o.x, o.y, o.r);
+        g.addColorStop(0, o.color);
+        g.addColorStop(0.55, o.color.replace(/[\d.]+\)$/, '0.12)'));
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
       });
 
-      const pulse = 1 + Math.sin(tick * (state.isMuted ? 1.1 : 2.4)) * (state.isMuted ? 0.05 : 0.14);
-      const sunRadius = w * 0.13 * pulse;
+      // Тонкий световой ореол в верхней трети экрана
+      const topSheen = ctx.createRadialGradient(w * 0.5, h * 0.12, 10, w * 0.5, h * 0.12, w * 0.65);
+      topSheen.addColorStop(0, pal.accent.replace(/[\d.]+\)$/, '0.18)'));
+      topSheen.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = topSheen;
+      ctx.fillRect(0, 0, w, h);
 
-      const sunHalo = iCtx.createRadialGradient(cx, horizonY, 2, cx, horizonY, sunRadius * 3.4);
-      sunHalo.addColorStop(0, pal.sunGlow);
-      sunHalo.addColorStop(0.5, pal.nebulaB);
-      sunHalo.addColorStop(1, 'rgba(7, 11, 25, 0)');
-      iCtx.fillStyle = sunHalo;
-      iCtx.beginPath();
-      iCtx.arc(cx, horizonY, sunRadius * 3.4, Math.PI, Math.PI * 2);
-      iCtx.fill();
+      ctx.restore();
 
-      const sunDisk = iCtx.createRadialGradient(cx, horizonY, 1, cx, horizonY, sunRadius);
-      sunDisk.addColorStop(0, pal.sunCore);
-      sunDisk.addColorStop(0.7, pal.sunGlow);
-      sunDisk.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      iCtx.fillStyle = sunDisk;
-      iCtx.beginPath();
-      iCtx.arc(cx, horizonY, sunRadius, Math.PI, Math.PI * 2);
-      iCtx.fill();
-
-      const groundGrad = iCtx.createLinearGradient(0, horizonY, 0, h);
-      groundGrad.addColorStop(0, pal.groundTop);
-      groundGrad.addColorStop(1, pal.groundBot);
-      iCtx.fillStyle = groundGrad;
-      iCtx.fillRect(0, horizonY, w, h - horizonY);
-
-      const reflGrad = iCtx.createLinearGradient(0, horizonY, 0, h);
-      reflGrad.addColorStop(0, pal.sunGlow);
-      reflGrad.addColorStop(0.45, pal.nebulaA);
-      reflGrad.addColorStop(1, 'rgba(4, 7, 18, 0)');
-      iCtx.globalAlpha = 0.32;
-      iCtx.beginPath();
-      iCtx.moveTo(cx - sunRadius * 1.1, horizonY);
-      iCtx.lineTo(cx + sunRadius * 1.1, horizonY);
-      iCtx.lineTo(cx + w * 0.42, h);
-      iCtx.lineTo(cx - w * 0.42, h);
-      iCtx.closePath();
-      iCtx.fillStyle = reflGrad;
-      iCtx.fill();
-      iCtx.globalAlpha = 1;
-
-      iCtx.strokeStyle = pal.rayColor;
-      iCtx.lineWidth = 1.1;
-      const rays = 14;
-      for (let i = -rays; i <= rays; i++) {
-        const spread = i / rays;
-        iCtx.beginPath();
-        iCtx.moveTo(cx + spread * (w * 0.04), horizonY);
-        iCtx.lineTo(cx + spread * (w * 1.65), h);
-        iCtx.stroke();
+      // Лёгкое мягкое боке (световые пылинки с глубиной резкости)
+      const count = isOuter ? 42 : 26;
+      for (let i = 0; i < count; i++) {
+        const b = bokeh[i];
+        const bx = ((b.x + tick * b.vx) % 1 + 1) % 1 * w;
+        const by = ((b.y + tick * b.vy) % 1 + 1) % 1 * h;
+        const alpha = 0.14 + 0.36 * (0.5 + 0.5 * Math.sin(tick * 1.4 + b.phase));
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      const flowIn = (tick * 0.42) % 1;
-      const stepsIn = 9;
-      for (let k = 0; k < stepsIn; k++) {
-        const t = (k + flowIn) / stepsIn;
-        const eased = Math.pow(t, 2.35);
-        const y = horizonY + eased * (h - horizonY);
-        iCtx.strokeStyle = pal.ringIn;
-        iCtx.lineWidth = 0.8 + eased * 1.6;
-        iCtx.globalAlpha = 0.25 + eased * 0.65;
-        iCtx.beginPath();
-        iCtx.moveTo(0, y);
-        iCtx.lineTo(w, y);
-        iCtx.stroke();
-      }
+      // Мягкая виньетка по краям для эффекта глубины
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(2, 4, 12, 0.58)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
 
-      const flowOut = 1 - ((tick * 0.28) % 1);
-      const stepsOut = 6;
-      for (let k = 0; k < stepsOut; k++) {
-        const t = (k + flowOut) / stepsOut;
-        const eased = Math.pow(t, 2.1);
-        const y = horizonY + eased * (h - horizonY);
-        const halfSpan = (0.18 + eased * 0.82) * (w * 0.5);
-        iCtx.strokeStyle = pal.ringOut;
-        iCtx.lineWidth = 1.2;
-        iCtx.globalAlpha = (1 - eased) * 0.55;
-        iCtx.beginPath();
-        iCtx.moveTo(cx - halfSpan, y);
-        iCtx.lineTo(cx + halfSpan, y);
-        iCtx.stroke();
-      }
-      iCtx.globalAlpha = 1;
-
-      const lineGrad = iCtx.createLinearGradient(0, horizonY, w, horizonY);
-      lineGrad.addColorStop(0, 'rgba(255,255,255,0)');
-      lineGrad.addColorStop(0.5, pal.sunCore);
-      lineGrad.addColorStop(1, 'rgba(255,255,255,0)');
-      iCtx.strokeStyle = lineGrad;
-      iCtx.lineWidth = 1.6;
-      iCtx.beginPath();
-      iCtx.moveTo(0, horizonY);
-      iCtx.lineTo(w, horizonY);
-      iCtx.stroke();
-
-      const ow = outerCanvas.width;
-      const oh = outerCanvas.height;
-      oCtx.fillStyle = '#03050c';
-      oCtx.fillRect(0, 0, ow, oh);
-
-      if (ow > h * 0.62) {
-        const outerGlow = oCtx.createRadialGradient(ow * 0.5, oh * 0.55, 10, ow * 0.5, oh * 0.55, ow * 0.55);
-        outerGlow.addColorStop(0, pal.nebulaA);
-        outerGlow.addColorStop(0.5, pal.nebulaB);
-        outerGlow.addColorStop(1, 'rgba(3, 5, 12, 0)');
-        oCtx.fillStyle = outerGlow;
-        oCtx.fillRect(0, 0, ow, oh);
-
-        outerStars.forEach(os => {
-          const ox = ((os.x + tick * 0.004) % 1) * ow;
-          const oy = os.y * oh;
-          const a = 0.2 + 0.45 * Math.sin(tick * 1.5 + os.phase);
-          oCtx.fillStyle = `rgba(232, 238, 245, ${a.toFixed(2)})`;
-          oCtx.beginPath();
-          oCtx.arc(ox, oy, os.r, 0, Math.PI * 2);
-          oCtx.fill();
-        });
-      }
-
+    function renderFrame(now) {
+      const tick = now * 0.001;
+      drawAuroraMesh(iCtx, innerCanvas.width, innerCanvas.height, tick, false);
+      drawAuroraMesh(oCtx, outerCanvas.width, outerCanvas.height, tick, true);
       requestAnimationFrame(renderFrame);
     }
 
