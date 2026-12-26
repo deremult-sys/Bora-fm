@@ -2046,7 +2046,9 @@
                 const subText = sec.key === 'humor' ? 'Видео и шоу'
           : (sec.key === 'books' ? '6 разборов'
           : (sec.key === 'stories' ? '15 выпусков'
-          : (sec.key === 'pereskaz' ? 'Сказки и рок-опера' : 'Скоро')));
+         : (sec.key === 'sad' ? '6 треков'
+: (sec.key === 'pereskaz' ? 'Сказки и рок-опера' : 'Скоро'))));
+
 
 
         const subSpan = el('span', '', subText);
@@ -2877,8 +2879,15 @@ const isPereskaz = sec.key === 'pereskaz';
         video.addEventListener('play', muteRadioForExternalMedia);
         mediaStage.appendChild(video);
         video.play().catch(() => {});
-      } else {
-        if (Array.isArray(item.images) && item.images.length) {
+           } else {
+        if (sec.key === 'sad') {
+          const sadCanvas = document.createElement('canvas');
+          sadCanvas.width = 300;
+          sadCanvas.height = 185;
+          sadCanvas.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(133,193,233,0.12), rgba(6,9,24,0.55));border:1px solid rgba(133,193,233,0.28);';
+          mediaStage.appendChild(sadCanvas);
+          mountSadScene(sadCanvas, item);
+        } else if (Array.isArray(item.images) && item.images.length) {
           let imgIdx = 0;
           const slideImg = document.createElement('img');
           const getImgUrl = (name) => name.startsWith('http') ? name : MEDIA_BASE_URL + name;
@@ -2904,6 +2913,7 @@ const isPereskaz = sec.key === 'pereskaz';
         });
         mediaStage.appendChild(player.wrap);
       }
+
 
       const descBox = el('div', 'song-card-desc', item.fact || '');
       descBox.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
