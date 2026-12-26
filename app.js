@@ -1311,11 +1311,448 @@
     }
   }
 
+    function mountBookHourglass(canvas, audioEl) {
+    const ctx = canvas.getContext('2d');
+    const glyphs = ['A', 'Ω', 'M', 'S', 'L', 'W', 'F', 'R', 'é', 'ç', 'ü', 'ã', '✦', '§', '∞'];
+    const particles = Array.from({ length: 34 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vy: -(0.22 + Math.random() * 0.45),
+      vx: (Math.random() - 0.5) * 0.3,
+      char: glyphs[Math.floor(Math.random() * glyphs.length)],
+      size: 11 + Math.floor(Math.random() * 9),
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    const grains = Array.from({ length: 45 }, () => ({
+      t: Math.random(),
+      offset: (Math.random() - 0.5) * 3.5,
+      speed: 0.012 + Math.random() * 0.014
+    }));
+
+    let rafId = null;
+    const start = performance.now();
+
+    function draw(now) {
+      if (!document.body.contains(canvas)) return;
+      const t = (now - start) / 1000;
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Мягкое неоновое ореольное свечение за часами
+      const bgGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, h * 0.48);
+      bgGlow.addColorStop(0, 'rgba(255, 200, 87, 0.22)');
+      bgGlow.addColorStop(0.55, 'rgba(0, 245, 212, 0.08)');
+      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Парящие неоновые буквы вокруг часов
+      particles.forEach(p => {
+        p.y += p.vy;
+        p.x += p.vx + Math.sin(t * 1.4 + p.phase) * 0.18;
+        if (p.y < -16) {
+          p.y = h + 12;
+          p.x = Math.random() * w;
+        }
+        const alpha = 0.28 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + p.phase));
+        ctx.font = `600 ${p.size}px Georgia, serif`;
+        ctx.fillStyle = p.size % 2 === 0
+          ? `rgba(255, 217, 102, ${alpha.toFixed(2)})`
+          : `rgba(94, 242, 214, ${alpha.toFixed(2)})`;
+        ctx.fillText(p.char, p.x, p.y);
+      });
+
+      // Прогресс песка (связан с прогрессом аудио или плавным циклом)
+      let progress = (t * 0.04) % 1;
+      if (audioEl && audioEl.duration && !Number.isNaN(audioEl.duration) && audioEl.duration > 0) {
+        progress = Math.min(0.95, Math.max(0.08, audioEl.currentTime / audioEl.duration));
+      } else {
+        progress = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.35));
+      }
+
+      const glassTop = cy - 68;
+      const glassBot = cy + 68;
+      const halfW = 46;
+
+      // Верхний неоновый песок
+      const topLevel = glassTop + progress * 56;
+      if (topLevel < cy - 4) {
+        const ratio = (cy - topLevel) / 68;
+        const curW = halfW * ratio;
+        const topSand = ctx.createLinearGradient(0, topLevel, 0, cy);
+        topSand.addColorStop(0, '#FFF1A8');
+        topSand.addColorStop(1, '#FF9F1C');
+        ctx.fillStyle = topSand;
+        ctx.beginPath();
+        ctx.moveTo(cx - curW, topLevel);
+        ctx.lineTo(cx + curW, topLevel);
+        ctx.lineTo(cx + 2, cy - 2);
+        ctx.lineTo(cx - 2, cy - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Нижний неоновый песок (горка)
+      const botHeight = progress * 58;
+      const botTop = glassBot - botHeight;
+      const botW = Math.min(halfW - 3, 10 + progress * 38);
+      const botSand = ctx.createLinearGradient(0, botTop, 0, glassBot);
+      botSand.addColorStop(0, '#FFD166');
+      botSand.addColorStop(1, '#F77F00');
+      ctx.fillStyle = botSand;
+      ctx.beginPath();
+      ctx.moveTo(cx - halfW + 2, glassBot);
+      ctx.quadraticCurveTo(cx, botTop - 8, cx + halfW - 2, glassBot);
+      ctx.closePath();
+      ctx.fill();
+
+      // Струйка и искры пересыпающегося неонового песка
+      ctx.strokeStyle = 'rgba(255, 232, 133, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx, botTop);
+      ctx.stroke();
+
+      grains.forEach(g => {
+        g.t = (g.t + g.speed) % 1;
+        const gy = cy + g.t * Math.max(12, botTop - cy);
+        const gx = cx + Math.sin(g.t * 12 + g.offset) * 1.8;
+        ctx.fillStyle = '#FFF8D6';
+        ctx.fillRect(gx, gy, 1.8, 1.8);
+      });
+
+      // Стеклянный контур песочных часов с неоновой обводкой
+      ctx.save();
+      ctx.shadowColor = 'rgba(255, 209, 102, 0.75)';
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = '#FFE89E';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - halfW, glassTop);
+      ctx.lineTo(cx + halfW, glassTop);
+      ctx.bezierCurveTo(cx + halfW, cy - 22, cx + 5, cy - 10, cx + 4, cy);
+      ctx.bezierCurveTo(cx + 5, cy + 10, cx + halfW, cy + 22, cx + halfW, glassBot);
+      ctx.lineTo(cx - halfW, glassBot);
+      ctx.bezierCurveTo(cx - halfW, cy + 22, cx - 5, cy + 10, cx - 4, cy);
+      ctx.bezierCurveTo(cx - 5, cy - 10, cx - halfW, cy - 22, cx - halfW, glassTop);
+      ctx.stroke();
+
+      // Верхняя и нижняя крышки часов
+      ctx.fillStyle = '#F5B041';
+      ctx.fillRect(cx - halfW - 6, glassTop - 5, (halfW + 6) * 2, 5);
+      ctx.fillRect(cx - halfW - 6, glassBot, (halfW + 6) * 2, 5);
+      ctx.restore();
+
+      rafId = requestAnimationFrame(draw);
+    }
+
+    rafId = requestAnimationFrame(draw);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }
+
   function renderMixView() {
     clearStage();
     if (state.mix.slideTimer) {
       clearInterval(state.mix.slideTimer);
       state.mix.slideTimer = null;
+    }
+
+    if (!state.mix.sectionKey) {
+      state.mix.selectedItemId = null;
+      const wrap = el('div', 'mix-hub');
+      wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:18px;';
+
+      const label = el('div', 'playlist-breadcrumb', 'Микс • Выберите настроение');
+      const grid = el('div', 'mix-circles-grid');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(126px, 148px));gap:18px;justify-content:center;align-items:center;';
+
+      MIX_SECTIONS.forEach(sec => {
+        const circle = el('button', 'mix-circle-btn');
+        circle.style.cssText = `width:136px;height:136px;border-radius:50%;border:1.5px solid ${sec.border};background:radial-gradient(circle at 30% 30%, ${sec.color}, rgba(7,12,28,0.86));box-shadow:0 10px 28px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;font-size:1.05rem;font-weight:700;letter-spacing:0.03em;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform 0.18s ease, box-shadow 0.18s ease;`;
+
+        const titleSpan = el('span', '', sec.title);
+        const subText = sec.key === 'humor' ? 'Видео и шоу' : (sec.key === 'books' ? '6 разборов' : 'Скоро');
+        const subSpan = el('span', '', subText);
+        subSpan.style.cssText = 'font-size:0.72rem;font-weight:400;opacity:0.82;letter-spacing:0.04em;';
+
+        circle.append(titleSpan, subSpan);
+        circle.addEventListener('click', () => {
+          state.mix.selectedItemId = null;
+          openMixSection(sec);
+        });
+        grid.appendChild(circle);
+      });
+
+      wrap.append(label, grid);
+      stageContent.appendChild(wrap);
+      return;
+    }
+
+    const sec = MIX_SECTIONS.find(s => s.key === state.mix.sectionKey) || MIX_SECTIONS[0];
+    const tracks = state.mix.cache[sec.key] || [];
+    const isHumor = sec.key === 'humor';
+    const isBooks = sec.key === 'books';
+
+    // ОТДЕЛЬНЫЙ ПОЛНОЭКРАННЫЙ РЕЖИМ ДЛЯ КАЖДОЙ КНИГИ
+    if (isBooks) {
+      if (!tracks.length) {
+        const header = el('div', 'playlist-header');
+        const backBtn = el('button', 'playlist-back-btn', '← Круги');
+        backBtn.addEventListener('click', () => {
+          state.mix.sectionKey = null;
+          state.currentTheme = 'cosmos';
+          renderMixView();
+        });
+        header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Книги'));
+        const stub = el('div', 'stub-box');
+        stub.append(el('h2', '', 'Книги'), el('p', '', 'Загружаем библиотеку...'));
+        stageContent.append(header, stub);
+        return;
+      }
+
+      // Экран 2: открыта конкретная книга
+      if (state.mix.selectedItemId) {
+        const idx = tracks.findIndex(t => t.id === state.mix.selectedItemId);
+        const book = idx >= 0 ? tracks[idx] : tracks[0];
+
+        const header = el('div', 'playlist-header');
+        const backBtn = el('button', 'playlist-back-btn', '← Книги');
+        backBtn.addEventListener('click', () => {
+          stopCardMedia();
+          state.mix.selectedItemId = null;
+          renderMixView();
+        });
+        const crumb = el('span', 'playlist-breadcrumb', `Книга ${idx + 1} из ${tracks.length}`);
+        header.append(backBtn, crumb);
+
+        const card = el('div', 'song-card');
+        card.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(22,12,34,0.82);border:1.5px solid rgba(245,176,65,0.55);border-radius:18px;padding:14px;box-shadow:0 14px 36px rgba(0,0,0,0.65);';
+
+        const title = el('h2', 'song-card-title', book.title);
+        title.style.cssText = 'text-align:center;margin:0;font-size:1.08rem;color:#FFF3D1;';
+
+        const meta = el('div', 'staff-node-meta', book.genre || '');
+        meta.style.cssText = 'text-align:center;color:#F5B041;opacity:0.9;';
+
+        // Центральный экран: песочные часы с неоновым песком и парящими буквами
+        const canvas = document.createElement('canvas');
+        canvas.width = 280;
+        canvas.height = 185;
+        canvas.style.cssText = 'width:100%;max-width:280px;height:185px;border-radius:14px;background:radial-gradient(circle at center, rgba(45,22,64,0.7), rgba(10,6,20,0.9));border:1px solid rgba(255,217,102,0.28);';
+
+        const audio = document.createElement('audio');
+        audio.id = 'mix-audio-player';
+        audio.src = book.fullAudioUrl;
+        audio.controls = true;
+        audio.preload = 'metadata';
+        audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
+        audio.addEventListener('play', muteRadioForExternalMedia);
+
+        const desc = el('div', 'song-card-desc', book.fact || '');
+        desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
+
+        card.append(title, meta, canvas, audio, desc);
+
+        const navRow = el('div', 'card-nav-row');
+        const prevBtn = el('button', 'ghost-btn', '← Предыдущая');
+        const nextBtn = el('button', 'ghost-btn', 'Следующая →');
+        prevBtn.disabled = idx <= 0;
+        nextBtn.disabled = idx >= tracks.length - 1;
+
+        prevBtn.addEventListener('click', () => {
+          if (idx > 0) {
+            stopCardMedia();
+            state.mix.selectedItemId = tracks[idx - 1].id;
+            renderMixView();
+          }
+        });
+        nextBtn.addEventListener('click', () => {
+          if (idx < tracks.length - 1) {
+            stopCardMedia();
+            state.mix.selectedItemId = tracks[idx + 1].id;
+            renderMixView();
+          }
+        });
+
+        navRow.append(prevBtn, nextBtn);
+        stageContent.append(header, card, navRow);
+
+        mountBookHourglass(canvas, audio);
+        audio.play().catch(() => {});
+        return;
+      }
+
+      // Экран 1: полка выбора из 6 книг
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', '← Круги');
+      backBtn.addEventListener('click', () => {
+        stopCardMedia();
+        state.mix.sectionKey = null;
+        state.currentTheme = 'cosmos';
+        renderMixView();
+      });
+      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Выберите книгу'));
+
+      const list = el('div', 'score-list');
+      tracks.forEach((t, idx) => {
+        const row = el('button', 'score-row');
+        const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
+        const info = el('div', 'score-info');
+        info.append(
+          el('div', 'score-title', t.title || `Книга ${idx + 1}`),
+          el('div', 'staff-node-meta', t.genre || '')
+        );
+        const dur = el('span', 'score-dur', t.duration || '');
+        row.append(num, info, dur);
+        row.addEventListener('click', () => {
+          state.mix.selectedItemId = t.id;
+          renderMixView();
+        });
+        list.appendChild(row);
+      });
+
+      stageContent.append(header, list);
+      return;
+    }
+
+    // ОСТАЛЬНЫЕ КРУГИ («ЮМОР» И ДР.)
+    const header = el('div', 'playlist-header');
+    const backBtn = el('button', 'playlist-back-btn', '← Круги');
+    backBtn.addEventListener('click', () => {
+      if (state.mix.slideTimer) {
+        clearInterval(state.mix.slideTimer);
+        state.mix.slideTimer = null;
+      }
+      stopCardMedia();
+      state.mix.sectionKey = null;
+      state.currentTheme = 'cosmos';
+      renderMixView();
+    });
+    const crumb = el('span', 'playlist-breadcrumb', `Микс • ${sec.title}`);
+    header.append(backBtn, crumb);
+
+    if (!tracks.length) {
+      const stub = el('div', 'stub-box');
+      stub.append(
+        el('h2', '', sec.title),
+        el('p', '', `Раздел «${sec.title}» наполняется. Новые выпуски появятся здесь автоматически после загрузки в ${sec.file}.`)
+      );
+      stageContent.append(header, stub);
+      return;
+    }
+
+    const playerBox = el('div', 'song-card');
+    playerBox.style.cssText = isHumor
+      ? 'position:relative;margin-bottom:10px;background:rgba(38,14,48,0.78);border:1.5px solid rgba(255,217,61,0.55);border-radius:16px;padding:12px;box-shadow:0 12px 32px rgba(255,107,107,0.28);'
+      : 'position:relative;margin-bottom:10px;';
+
+    const topMetaRow = el('div', '');
+    topMetaRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;';
+
+    const nowTitle = el('div', 'radio-track-title', tracks[0].title || 'Выпуск 1');
+    nowTitle.style.cssText = 'font-size:1.02rem;text-align:left;';
+    topMetaRow.appendChild(nowTitle);
+
+    if (isHumor) {
+      const funBtn = el('button', 'admin-btn', '😂 Смех!');
+      funBtn.style.cssText = 'flex-shrink:0;border-color:#FFD93D;color:#FFF3B0;background:rgba(255,107,107,0.28);font-weight:700;';
+      funBtn.addEventListener('click', () => launchHumorConfetti(playerBox));
+      topMetaRow.appendChild(funBtn);
+    }
+
+    const mediaStage = el('div', '');
+    mediaStage.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:6px 0;';
+
+    const descBox = el('div', 'song-card-desc', tracks[0].fact || '');
+    descBox.style.cssText = 'font-size:0.84rem;line-height:1.4;margin-top:6px;opacity:0.92;';
+
+    const loadItemIntoStage = (item, autoplay = false) => {
+      if (state.mix.slideTimer) {
+        clearInterval(state.mix.slideTimer);
+        state.mix.slideTimer = null;
+      }
+      muteRadioForExternalMedia();
+      stopCardMedia();
+      nowTitle.textContent = item.title || 'Выпуск';
+      descBox.textContent = item.fact || '';
+      mediaStage.textContent = '';
+
+      if (item.videoUrl) {
+        const vUrl = item.videoUrl.startsWith('http') ? item.videoUrl : MEDIA_BASE_URL + item.videoUrl;
+        const video = document.createElement('video');
+        video.id = 'card-video-player';
+        video.src = vUrl + '#t=0.001';
+        video.controls = true;
+        video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+        video.preload = 'metadata';
+        video.style.cssText = 'width:100%;max-height:42vh;border-radius:12px;background:#000;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
+        video.addEventListener('play', muteRadioForExternalMedia);
+        mediaStage.appendChild(video);
+        if (autoplay) video.play().catch(() => {});
+      } else {
+        if (Array.isArray(item.images) && item.images.length) {
+          let imgIdx = 0;
+          const slideImg = document.createElement('img');
+          const getImgUrl = (name) => name.startsWith('http') ? name : MEDIA_BASE_URL + name;
+          slideImg.src = getImgUrl(item.images[0]);
+          slideImg.alt = item.title || 'Кадр';
+          slideImg.style.cssText = 'max-height:30vh;max-width:100%;border-radius:12px;object-fit:contain;box-shadow:0 8px 22px rgba(0,0,0,0.55);';
+          mediaStage.appendChild(slideImg);
+          if (item.images.length > 1) {
+            state.mix.slideTimer = setInterval(() => {
+              if (state.activeView !== 'shara' && state.activeView !== 'mix') {
+                clearInterval(state.mix.slideTimer);
+                state.mix.slideTimer = null;
+                return;
+              }
+              imgIdx = (imgIdx + 1) % item.images.length;
+              slideImg.src = getImgUrl(item.images[imgIdx]);
+            }, 4000);
+          }
+        }
+        const audio = document.createElement('audio');
+        audio.id = 'mix-audio-player';
+        audio.src = item.fullAudioUrl;
+        audio.controls = true;
+        audio.preload = 'metadata';
+        audio.style.cssText = 'width:100%;height:36px;';
+        audio.addEventListener('play', muteRadioForExternalMedia);
+        mediaStage.appendChild(audio);
+        if (autoplay) audio.play().catch(() => {});
+      }
+    };
+
+    playerBox.append(topMetaRow, mediaStage, descBox);
+
+    const list = el('div', 'score-list');
+    tracks.forEach((t, idx) => {
+      const row = el('button', 'score-row');
+      const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
+      const info = el('div', 'score-info');
+      info.append(
+        el('div', 'score-title', t.title || `Выпуск ${idx + 1}`),
+        el('div', 'staff-node-meta', t.genre || '')
+      );
+      const dur = el('span', 'score-dur', t.duration || '');
+      row.append(num, info, dur);
+      row.addEventListener('click', () => loadItemIntoStage(t, true));
+      list.appendChild(row);
+    });
+
+    stageContent.append(header, playerBox, list);
+    loadItemIntoStage(tracks[0], false);
+  }
+
     }
 
     if (!state.mix.sectionKey) {
