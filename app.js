@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const RADIO_STREAM_URL = 'https://myradio24.org';
-  const AUDIO_BASE_URL = 'https://github.io';
-  const MEDIA_BASE_URL = 'https://github.io';
+  const RADIO_STREAM_URL = 'https://' + 'myradio24.org/bora';
+  const AUDIO_BASE_URL = 'https://' + 'deremult-sys.github.io/Bora-audio/';
+  const MEDIA_BASE_URL = 'https://' + 'deremult-sys.github.io/Bora-media/';
   const STORAGE_KEY = 'borafm_state_v1';
 
   const TRACK_FILES = {
