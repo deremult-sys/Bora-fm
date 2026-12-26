@@ -2043,11 +2043,11 @@
         circle.style.cssText = `width:136px;height:136px;border-radius:50%;border:1.5px solid ${sec.border};background:radial-gradient(circle at 30% 30%, ${sec.color}, rgba(7,12,28,0.86));box-shadow:0 10px 28px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;font-size:1.05rem;font-weight:700;letter-spacing:0.03em;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform 0.18s ease, box-shadow 0.18s ease;`;
 
         const titleSpan = el('span', '', sec.title);
-                const subText = sec.key === 'humor' ? 'Видео и шоу'
+                        const subText = sec.key === 'humor' ? 'Видео 2, аудио 15'
           : (sec.key === 'books' ? '6 разборов'
           : (sec.key === 'stories' ? '15 выпусков'
-         : (sec.key === 'sad' ? '6 треков'
-: (sec.key === 'pereskaz' ? 'Сказки и рок-опера' : 'Скоро'))));
+          : (sec.key === 'sad' ? '6 треков'
+          : (sec.key === 'pereskaz' ? '8 треков' : 'Скоро'))));
 
 
 
