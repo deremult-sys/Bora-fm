@@ -1948,9 +1948,9 @@
         donkeyBox.style.cssText = 'position:absolute;right:10px;bottom:8px;width:96px;height:96px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.55s cubic-bezier(.22,1.15,.36,1), opacity 0.35s ease;z-index:5;user-select:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.85));';
 
         const dImg = document.createElement('img');
-        dImg.src = MEDIA_BASE_URL + 'donkey.png';
+             dImg.src = MEDIA_BASE_URL + 'donkey.png?v=2';
         dImg.alt = 'Осёл';
-        dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none;';
+        dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;filter:invert(1) brightness(1.15);mix-blend-mode:screen;pointer-events:none;';
 
         donkeyBox.appendChild(dImg);
 
