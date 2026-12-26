@@ -2297,23 +2297,18 @@ const isPereskaz = sec.key === 'pereskaz';
       return;
     }
 
-    // ОСТАЛЬНЫЕ КРУГИ («ЮМОР» И ДР.)
-    const header = el('div', 'playlist-header');
-    const backBtn = el('button', 'playlist-back-btn', '← Круги');
-    backBtn.addEventListener('click', () => {
-      if (state.mix.slideTimer) {
-        clearInterval(state.mix.slideTimer);
-        state.mix.slideTimer = null;
-      }
-      stopCardMedia();
-      state.mix.sectionKey = null;
-      state.currentTheme = 'cosmos';
-      renderMixView();
-    });
-    const crumb = el('span', 'playlist-breadcrumb', `Микс • ${sec.title}`);
-    header.append(backBtn, crumb);
-
+        // ОСТАЛЬНЫЕ КРУГИ («ЮМОР» И ДР.) — 2-ШАГОВЫЙ ЭКРАН (СПИСОК -> ОТДЕЛЬНЫЙ ВЫПУСК)
     if (!tracks.length) {
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', '← Круги');
+      backBtn.addEventListener('click', () => {
+        stopCardMedia();
+        state.mix.sectionKey = null;
+        state.currentTheme = 'cosmos';
+        renderMixView();
+      });
+      header.append(backBtn, el('span', 'playlist-breadcrumb', `Микс • ${sec.title}`));
+
       const stub = el('div', 'stub-box');
       stub.append(
         el('h2', '', sec.title),
@@ -2323,39 +2318,47 @@ const isPereskaz = sec.key === 'pereskaz';
       return;
     }
 
-    const playerBox = el('div', 'song-card');
-    playerBox.style.cssText = 'position:relative;margin-bottom:10px;background:rgba(15,20,40,0.55);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.14);border-radius:18px;padding:14px;box-shadow:0 16px 40px rgba(0,0,0,0.5);';
+    // ЭКРАН 2: ОТКРЫТ ВЫБРАННЫЙ ВЫПУСК (ТОЛЬКО ВИДЕО ИЛИ ЗВУК + ОПИСАНИЕ)
+    if (state.mix.selectedItemId) {
+      const idx = tracks.findIndex(t => t.id === state.mix.selectedItemId);
+      const item = idx >= 0 ? tracks[idx] : tracks[0];
 
-    const topMetaRow = el('div', '');
-    topMetaRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;';
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', `← ${sec.title}`);
+      backBtn.addEventListener('click', () => {
+        if (state.mix.slideTimer) {
+          clearInterval(state.mix.slideTimer);
+          state.mix.slideTimer = null;
+        }
+        stopCardMedia();
+        state.mix.selectedItemId = null;
+        renderMixView();
+      });
+      const crumb = el('span', 'playlist-breadcrumb', `Выпуск ${idx + 1} из ${tracks.length}`);
+      header.append(backBtn, crumb);
 
-    const nowTitle = el('div', 'radio-track-title', tracks[0].title || 'Выпуск 1');
-    nowTitle.style.cssText = 'font-size:1.02rem;text-align:left;';
-    topMetaRow.appendChild(nowTitle);
+      const playerBox = el('div', 'song-card');
+      playerBox.style.cssText = glassCardStyle;
 
-    if (isHumor) {
-      const funBtn = el('button', 'admin-btn', '😂 Смех!');
-      funBtn.style.cssText = 'flex-shrink:0;border-color:rgba(255,209,102,0.5);color:#FFF3B0;background:rgba(255,255,255,0.08);font-weight:700;';
-      funBtn.addEventListener('click', () => launchHumorConfetti(playerBox));
-      topMetaRow.appendChild(funBtn);
-    }
+      const topMetaRow = el('div', '');
+      topMetaRow.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;';
 
-    const mediaStage = el('div', '');
-    mediaStage.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:6px 0;width:100%;';
+      const nowTitle = el('div', 'radio-track-title', item.title || `Выпуск ${idx + 1}`);
+      nowTitle.style.cssText = 'font-size:1.05rem;font-weight:700;text-align:left;color:#FFF;';
+      topMetaRow.appendChild(nowTitle);
 
-    const descBox = el('div', 'song-card-desc', tracks[0].fact || '');
-    descBox.style.cssText = 'font-size:0.84rem;line-height:1.45;margin-top:6px;color:rgba(244,247,251,0.86);';
-
-    const loadItemIntoStage = (item, autoplay = false) => {
-      if (state.mix.slideTimer) {
-        clearInterval(state.mix.slideTimer);
-        state.mix.slideTimer = null;
+      if (isHumor) {
+        const funBtn = el('button', 'admin-btn', '😂 Смех!');
+        funBtn.style.cssText = 'flex-shrink:0;border-color:rgba(255,209,102,0.5);color:#FFF3B0;background:rgba(255,255,255,0.08);font-weight:700;';
+        funBtn.addEventListener('click', () => launchHumorConfetti(playerBox));
+        topMetaRow.appendChild(funBtn);
       }
+
+      const mediaStage = el('div', '');
+      mediaStage.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;';
+
       muteRadioForExternalMedia();
       stopCardMedia();
-      nowTitle.textContent = item.title || 'Выпуск';
-      descBox.textContent = item.fact || '';
-      mediaStage.textContent = '';
 
       if (item.videoUrl) {
         const vUrl = item.videoUrl.startsWith('http') ? item.videoUrl : MEDIA_BASE_URL + item.videoUrl;
@@ -2367,10 +2370,10 @@ const isPereskaz = sec.key === 'pereskaz';
         video.setAttribute('playsinline', '');
         video.setAttribute('webkit-playsinline', '');
         video.preload = 'metadata';
-        video.style.cssText = 'width:100%;max-height:42vh;border-radius:14px;background:#000;box-shadow:0 10px 28px rgba(0,0,0,0.6);';
+        video.style.cssText = 'width:100%;max-height:46vh;border-radius:14px;background:#000;box-shadow:0 10px 28px rgba(0,0,0,0.6);';
         video.addEventListener('play', muteRadioForExternalMedia);
         mediaStage.appendChild(video);
-        if (autoplay) video.play().catch(() => {});
+        video.play().catch(() => {});
       } else {
         if (Array.isArray(item.images) && item.images.length) {
           let imgIdx = 0;
@@ -2378,7 +2381,7 @@ const isPereskaz = sec.key === 'pereskaz';
           const getImgUrl = (name) => name.startsWith('http') ? name : MEDIA_BASE_URL + name;
           slideImg.src = getImgUrl(item.images[0]);
           slideImg.alt = item.title || 'Кадр';
-          slideImg.style.cssText = 'max-height:30vh;max-width:100%;border-radius:14px;object-fit:contain;box-shadow:0 8px 24px rgba(0,0,0,0.55);';
+          slideImg.style.cssText = 'max-height:34vh;max-width:100%;border-radius:14px;object-fit:contain;box-shadow:0 8px 24px rgba(0,0,0,0.55);';
           mediaStage.appendChild(slideImg);
           if (item.images.length > 1) {
             state.mix.slideTimer = setInterval(() => {
@@ -2393,14 +2396,59 @@ const isPereskaz = sec.key === 'pereskaz';
           }
         }
         const player = createModernAudioPlayer(item.fullAudioUrl, {
-          autoplay,
+          autoplay: true,
           fallbackDur: item.duration
         });
         mediaStage.appendChild(player.wrap);
       }
-    };
 
-    playerBox.append(topMetaRow, mediaStage, descBox);
+      const descBox = el('div', 'song-card-desc', item.fact || '');
+      descBox.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
+
+      playerBox.append(topMetaRow, mediaStage, descBox);
+
+      const navRow = el('div', 'card-nav-row');
+      navRow.style.cssText = 'display:flex;gap:10px;width:100%;margin-top:8px;';
+      const prevBtn = el('button', '', '← Предыдущий');
+      const nextBtn = el('button', '', 'Следующий →');
+      prevBtn.style.cssText = glassNavBtnStyle + (idx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
+      nextBtn.style.cssText = glassNavBtnStyle + (idx >= tracks.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
+
+      prevBtn.addEventListener('click', () => {
+        if (idx > 0) {
+          stopCardMedia();
+          state.mix.selectedItemId = tracks[idx - 1].id;
+          renderMixView();
+        }
+      });
+      nextBtn.addEventListener('click', () => {
+        if (idx < tracks.length - 1) {
+          stopCardMedia();
+          state.mix.selectedItemId = tracks[idx + 1].id;
+          renderMixView();
+        }
+      });
+
+      navRow.append(prevBtn, nextBtn);
+      stageContent.append(header, playerBox, navRow);
+      return;
+    }
+
+    // ЭКРАН 1: ТОЛЬКО СПИСОК ВСЕХ ВЫПУСКОВ
+    const header = el('div', 'playlist-header');
+    const backBtn = el('button', 'playlist-back-btn', '← Круги');
+    backBtn.addEventListener('click', () => {
+      if (state.mix.slideTimer) {
+        clearInterval(state.mix.slideTimer);
+        state.mix.slideTimer = null;
+      }
+      stopCardMedia();
+      state.mix.sectionKey = null;
+      state.mix.selectedItemId = null;
+      state.currentTheme = 'cosmos';
+      renderMixView();
+    });
+    header.append(backBtn, el('span', 'playlist-breadcrumb', `Микс • ${sec.title}`));
 
     const list = el('div', 'score-list');
     tracks.forEach((t, idx) => {
@@ -2413,14 +2461,15 @@ const isPereskaz = sec.key === 'pereskaz';
       );
       const dur = el('span', 'score-dur', t.duration || '');
       row.append(num, info, dur);
-      row.addEventListener('click', () => loadItemIntoStage(t, true));
+      row.addEventListener('click', () => {
+        state.mix.selectedItemId = t.id;
+        renderMixView();
+      });
       list.appendChild(row);
     });
 
-    stageContent.append(header, playerBox, list);
-    loadItemIntoStage(tracks[0], false);
+    stageContent.append(header, list);
   }
-
 
   /* ========================================================================
      СКРЫТЫЙ АДМИН-РЕЖИМ: ТАСОВКА ФАРО (74 + 74)
