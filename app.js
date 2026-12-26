@@ -1904,15 +1904,16 @@
       return { wrap, audio };
     }
 
-    function createAnimatedArtwork(imgFile, options = {}) {
+        function createAnimatedArtwork(imgFile, options = {}) {
       const wrap = el('div', '');
-      wrap.style.cssText = 'position:relative;width:100%;height:220px;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:rgba(10,12,26,0.65);box-shadow:0 12px 32px rgba(0,0,0,0.55);';
+      wrap.style.cssText = 'position:relative;width:100%;height:250px;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center, rgba(255,255,255,0.06), rgba(6,9,24,0.28));';
 
       const img = document.createElement('img');
       img.src = MEDIA_BASE_URL + imgFile;
       img.alt = '';
-      img.style.cssText = 'width:100%;height:100%;object-fit:cover;transition:transform 0.5s ease;will-change:transform;';
+      img.style.cssText = 'max-width:94%;max-height:94%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 10px 24px rgba(0,0,0,0.65));transition:transform 0.5s ease;will-change:transform;';
       wrap.appendChild(img);
+
 
       // Мягкая современная виньетка снизу и сверху
       const vignette = el('div', '');
