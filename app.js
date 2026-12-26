@@ -1949,7 +1949,8 @@
         const dImg = document.createElement('img');
         dImg.src = MEDIA_BASE_URL + 'donkey.png';
         dImg.alt = 'Осёл';
-        dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;filter:invert(1) brightness(1.15);mix-blend-mode:screen;pointer-events:none;';
+        dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none;';
+
         donkeyBox.appendChild(dImg);
 
         const bubble = el('span', '', '');
