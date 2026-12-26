@@ -136,8 +136,15 @@
       theme: 'books',
       color: 'rgba(212, 163, 89, 0.26)',
       border: 'rgba(245, 176, 65, 0.82)'
+    },
+{
+      key: 'pereskaz',
+      title: 'Пересказ',
+      file: 'mix-pereskaz.json',
+      theme: 'pereskaz',
+      color: 'rgba(155, 89, 182, 0.28)',
+      border: 'rgba(0, 245, 212, 0.78)'
     }
-
   ];
 
  const EXACT_FILE_OVERRIDES = {
@@ -1479,7 +1486,11 @@
         circle.style.cssText = `width:136px;height:136px;border-radius:50%;border:1.5px solid ${sec.border};background:radial-gradient(circle at 30% 30%, ${sec.color}, rgba(7,12,28,0.86));box-shadow:0 10px 28px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;font-size:1.05rem;font-weight:700;letter-spacing:0.03em;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform 0.18s ease, box-shadow 0.18s ease;`;
 
         const titleSpan = el('span', '', sec.title);
-        const subText = sec.key === 'humor' ? 'Видео и шоу' : (sec.key === 'books' ? '6 разборов' : (sec.key === 'stories' ? '5 выпусков' : 'Скоро'));
+                const subText = sec.key === 'humor' ? 'Видео и шоу'
+          : (sec.key === 'books' ? '6 разборов'
+          : (sec.key === 'stories' ? '5 выпусков'
+          : (sec.key === 'pereskaz' ? 'Сказки и рок-опера' : 'Скоро')));
+
 
         const subSpan = el('span', '', subText);
         subSpan.style.cssText = 'font-size:0.72rem;font-weight:400;opacity:0.82;letter-spacing:0.04em;';
@@ -1807,6 +1818,357 @@
       stageContent.append(header, list);
       return;
     }
+    const isPereskaz = sec.key === 'pereskaz';
+
+    function createAnimatedArtwork(imgFile, options = {}) {
+      const wrap = el('div', '');
+      wrap.style.cssText = 'position:relative;width:100%;max-width:290px;height:190px;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center, rgba(45,22,64,0.85), rgba(10,6,20,0.96));border:1.5px solid rgba(255,217,102,0.45);box-shadow:0 10px 28px rgba(0,0,0,0.65);';
+
+      const img = document.createElement('img');
+      img.src = MEDIA_BASE_URL + imgFile;
+      img.alt = '';
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;transition:transform 0.4s ease;will-change:transform;';
+      wrap.appendChild(img);
+
+      Array.from({ length: 12 }, () => {
+        const s = el('span', '', options.sym || '♪');
+        const left = 8 + Math.random() * 84;
+        const delay = (Math.random() * 3).toFixed(2);
+        s.style.cssText = `position:absolute;left:${left}%;bottom:8px;font-size:13px;color:rgba(255,232,133,0.75);pointer-events:none;animation:boraFloatUp 3.2s linear ${delay}s infinite;opacity:0;`;
+        wrap.appendChild(s);
+        return s;
+      });
+
+      let angle = 0;
+      const animTimer = setInterval(() => {
+        if (!document.body.contains(wrap)) {
+          clearInterval(animTimer);
+          return;
+        }
+        angle += 0.08;
+        const scale = 1.03 + Math.sin(angle) * 0.035;
+        const rot = Math.sin(angle * 0.7) * 1.4;
+        img.style.transform = `scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
+      }, 60);
+
+      if (options.withDonkey) {
+        const donkeyBox = el('div', '');
+        donkeyBox.title = 'Нажми на осла!';
+        donkeyBox.style.cssText = 'position:absolute;right:8px;bottom:6px;width:86px;height:86px;background:rgba(255,250,240,0.92);border-radius:50%;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,0.55);border:2px solid #FFD166;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.55s cubic-bezier(.22,1.15,.36,1), opacity 0.35s ease;z-index:5;user-select:none;';
+
+        const dImg = document.createElement('img');
+        dImg.src = MEDIA_BASE_URL + 'donkey.png';
+        dImg.alt = 'Осёл';
+        dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;pointer-events:none;';
+        donkeyBox.appendChild(dImg);
+
+        const bubble = el('span', '', '');
+        bubble.style.cssText = 'position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#FFD166;color:#1A0826;font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity 0.25s ease;pointer-events:none;';
+        donkeyBox.appendChild(bubble);
+
+        let trickIndex = 0;
+        let busy = false;
+        const phrases = ['И-а-а! 😂', 'Где обед?!', 'Ой, падаю!', 'Я поскакал!', 'Сальто! 🔥'];
+
+        donkeyBox.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (busy) return;
+          busy = true;
+          const mode = trickIndex % 5;
+          trickIndex += 1;
+
+          bubble.textContent = phrases[mode];
+          bubble.style.opacity = '1';
+          launchHumorConfetti(wrap);
+
+          if (mode === 0) {
+            donkeyBox.style.transform = 'translateY(-62px) scale(1.15)';
+            setTimeout(() => { donkeyBox.style.transform = 'translateY(0) scale(1)'; }, 320);
+          } else if (mode === 1) {
+            donkeyBox.style.transform = 'translateX(120px) rotate(18deg)';
+            setTimeout(() => { donkeyBox.style.transform = 'translateX(-12px) rotate(-6deg)'; }, 450);
+            setTimeout(() => { donkeyBox.style.transform = 'translateX(0) rotate(0deg)'; }, 750);
+          } else if (mode === 2) {
+            donkeyBox.style.transform = 'translateY(10px) rotate(165deg) scale(0.95)';
+            setTimeout(() => { donkeyBox.style.transform = 'translateY(0) rotate(0deg) scale(1)'; }, 650);
+          } else if (mode === 3) {
+            donkeyBox.style.transform = 'rotate(-22deg) scale(1.1)';
+            setTimeout(() => { donkeyBox.style.transform = 'rotate(22deg) scale(1.1)'; }, 180);
+            setTimeout(() => { donkeyBox.style.transform = 'rotate(-14deg)'; }, 360);
+            setTimeout(() => { donkeyBox.style.transform = 'rotate(0deg) scale(1)'; }, 520);
+          } else {
+            donkeyBox.style.transform = 'translateY(-45px) rotate(-360deg) scale(1.12)';
+            setTimeout(() => { donkeyBox.style.transform = 'translateY(0) rotate(0deg) scale(1)'; }, 550);
+          }
+
+          setTimeout(() => {
+            bubble.style.opacity = '0';
+            busy = false;
+          }, 950);
+        });
+
+        wrap.appendChild(donkeyBox);
+      }
+
+      return wrap;
+    }
+
+    if (!document.getElementById('bora-float-style')) {
+      const st = document.createElement('style');
+      st.id = 'bora-float-style';
+      st.textContent = '@keyframes boraFloatUp { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 20% { opacity: 0.85; } 100% { transform: translateY(-165px) scale(1.15); opacity: 0; } }';
+      document.head.appendChild(st);
+    }
+
+    if (isPereskaz) {
+      const bremTracks = state.mix.cache.brem || [];
+
+      if (state.mix.subFolder === 'brem') {
+        if (state.mix.selectedItemId && bremTracks.length) {
+          const idx = bremTracks.findIndex(t => t.id === state.mix.selectedItemId);
+          const item = idx >= 0 ? bremTracks[idx] : bremTracks[0];
+
+          const header = el('div', 'playlist-header');
+          const backBtn = el('button', 'playlist-back-btn', '← Бременские');
+          backBtn.addEventListener('click', () => {
+            stopCardMedia();
+            state.mix.selectedItemId = null;
+            renderMixView();
+          });
+          const crumb = el('span', 'playlist-breadcrumb', `Акт ${idx + 1} из ${bremTracks.length}`);
+          header.append(backBtn, crumb);
+
+          const card = el('div', 'song-card');
+          card.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(42,18,16,0.86);border:1.5px solid rgba(255,217,61,0.65);border-radius:18px;padding:14px;box-shadow:0 14px 36px rgba(255,140,66,0.32);';
+
+          const title = el('h2', 'song-card-title', item.title);
+          title.style.cssText = 'width:100%;text-align:center;margin:0;font-size:1.0rem;color:#FFF3B0;';
+
+          const meta = el('div', 'staff-node-meta', item.genre || '');
+          meta.style.cssText = 'width:100%;text-align:center;color:#FFBE0B;opacity:0.92;';
+
+          const artStage = createAnimatedArtwork(item.image || `brem${idx + 1}.jpg`, { withDonkey: true, sym: '♫' });
+
+          const rawFile = (item.audioUrl || '').trim();
+          const audioSrc = rawFile.toLowerCase().endsWith('.mp3')
+            ? AUDIO_BASE_URL + rawFile.replace(/^\/+/, '').toLowerCase()
+            : item.fullAudioUrl;
+
+          const audio = document.createElement('audio');
+          audio.id = 'mix-audio-player';
+          audio.src = audioSrc;
+          audio.controls = true;
+          audio.preload = 'metadata';
+          audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
+          audio.addEventListener('play', muteRadioForExternalMedia);
+          audio.addEventListener('ended', () => {
+            if (idx < bremTracks.length - 1) {
+              state.mix.selectedItemId = bremTracks[idx + 1].id;
+              renderMixView();
+            }
+          });
+
+          const hint = el('div', 'staff-node-meta', 'Нажми на осла в углу картинки — он умеет прыгать, падать и убегать');
+          hint.style.cssText = 'font-size:0.74rem;opacity:0.78;text-align:center;';
+
+          const desc = el('div', 'song-card-desc', item.fact || '');
+          desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
+
+          card.append(title, meta, artStage, hint, audio, desc);
+
+          const navRow = el('div', 'card-nav-row');
+          const prevBtn = el('button', 'ghost-btn', '← Предыдущий акт');
+          const nextBtn = el('button', 'ghost-btn', 'Следующий акт →');
+          prevBtn.disabled = idx <= 0;
+          nextBtn.disabled = idx >= bremTracks.length - 1;
+
+          prevBtn.addEventListener('click', () => {
+            if (idx > 0) {
+              stopCardMedia();
+              state.mix.selectedItemId = bremTracks[idx - 1].id;
+              renderMixView();
+            }
+          });
+          nextBtn.addEventListener('click', () => {
+            if (idx < bremTracks.length - 1) {
+              stopCardMedia();
+              state.mix.selectedItemId = bremTracks[idx + 1].id;
+              renderMixView();
+            }
+          });
+
+          navRow.append(prevBtn, nextBtn);
+          stageContent.append(header, card, navRow);
+          audio.play().catch(() => {});
+          return;
+        }
+
+        const header = el('div', 'playlist-header');
+        const backBtn = el('button', 'playlist-back-btn', '← Пересказ');
+        backBtn.addEventListener('click', () => {
+          stopCardMedia();
+          state.mix.subFolder = null;
+          state.mix.selectedItemId = null;
+          state.currentTheme = 'pereskaz';
+          renderMixView();
+        });
+        header.append(backBtn, el('span', 'playlist-breadcrumb', 'Пересказ • Бременские (5 песен)'));
+
+        const list = el('div', 'score-list');
+        bremTracks.forEach((t, idx) => {
+          const row = el('button', 'score-row');
+          const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
+          const info = el('div', 'score-info');
+          info.append(
+            el('div', 'score-title', t.title || `Часть ${idx + 1}`),
+            el('div', 'staff-node-meta', t.genre || '')
+          );
+          const dur = el('span', 'score-dur', t.duration || '');
+          row.append(num, info, dur);
+          row.addEventListener('click', () => {
+            state.mix.selectedItemId = t.id;
+            renderMixView();
+          });
+          list.appendChild(row);
+        });
+
+        stageContent.append(header, list);
+        return;
+      }
+
+      if (state.mix.selectedItemId && tracks.length) {
+        const idx = tracks.findIndex(t => t.id === state.mix.selectedItemId);
+        const item = idx >= 0 ? tracks[idx] : tracks[0];
+
+        const header = el('div', 'playlist-header');
+        const backBtn = el('button', 'playlist-back-btn', '← Пересказ');
+        backBtn.addEventListener('click', () => {
+          stopCardMedia();
+          state.mix.selectedItemId = null;
+          renderMixView();
+        });
+        const crumb = el('span', 'playlist-breadcrumb', `История ${idx + 1} из ${tracks.length}`);
+        header.append(backBtn, crumb);
+
+        const card = el('div', 'song-card');
+        card.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(24,12,42,0.86);border:1.5px solid rgba(0,245,212,0.55);border-radius:18px;padding:14px;box-shadow:0 14px 36px rgba(155,89,182,0.35);';
+
+        const title = el('h2', 'song-card-title', item.title);
+        title.style.cssText = 'width:100%;text-align:center;margin:0;font-size:1.02rem;color:#E0FBF6;';
+
+        const meta = el('div', 'staff-node-meta', item.genre || '');
+        meta.style.cssText = 'width:100%;text-align:center;color:#00F5D4;opacity:0.92;';
+
+        const artStage = createAnimatedArtwork(item.image || 'o_henry.jpg', { withDonkey: false, sym: '✦' });
+
+        const audio = document.createElement('audio');
+        audio.id = 'mix-audio-player';
+        audio.src = item.fullAudioUrl;
+        audio.controls = true;
+        audio.preload = 'metadata';
+        audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
+        audio.addEventListener('play', muteRadioForExternalMedia);
+
+        const desc = el('div', 'song-card-desc', item.fact || '');
+        desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
+
+        card.append(title, meta, artStage, audio, desc);
+
+        const navRow = el('div', 'card-nav-row');
+        const prevBtn = el('button', 'ghost-btn', '← Предыдущая');
+        const nextBtn = el('button', 'ghost-btn', 'Следующая →');
+        prevBtn.disabled = idx <= 0;
+        nextBtn.disabled = idx >= tracks.length - 1;
+
+        prevBtn.addEventListener('click', () => {
+          if (idx > 0) {
+            stopCardMedia();
+            state.mix.selectedItemId = tracks[idx - 1].id;
+            renderMixView();
+          }
+        });
+        nextBtn.addEventListener('click', () => {
+          if (idx < tracks.length - 1) {
+            stopCardMedia();
+            state.mix.selectedItemId = tracks[idx + 1].id;
+            renderMixView();
+          }
+        });
+
+        navRow.append(prevBtn, nextBtn);
+        stageContent.append(header, card, navRow);
+        audio.play().catch(() => {});
+        return;
+      }
+
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', '← Круги');
+      backBtn.addEventListener('click', () => {
+        stopCardMedia();
+        state.mix.sectionKey = null;
+        state.mix.subFolder = null;
+        state.currentTheme = 'cosmos';
+        renderMixView();
+      });
+      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Пересказ'));
+
+      const bremBanner = el('button', 'score-row');
+      bremBanner.style.cssText = 'width:100%;margin-bottom:10px;background:linear-gradient(135deg, rgba(255,140,66,0.28), rgba(255,94,98,0.22));border:1.5px solid rgba(255,217,61,0.75);box-shadow:0 8px 22px rgba(255,140,66,0.25);';
+      const bremIcon = el('span', 'score-num', '🐴');
+      bremIcon.style.fontSize = '1.25rem';
+      const bremInfo = el('div', 'score-info');
+      bremInfo.append(
+        el('div', 'score-title', 'Бременские музыканты (Рок-опера)'),
+        el('div', 'staff-node-meta', '5 частей • Нажми, чтобы открыть цикл')
+      );
+      const bremArrow = el('span', 'score-dur', '5 песен →');
+      bremBanner.append(bremIcon, bremInfo, bremArrow);
+
+      bremBanner.addEventListener('click', async () => {
+        state.mix.subFolder = 'brem';
+        state.mix.selectedItemId = null;
+        state.currentTheme = 'brem';
+        if (!state.mix.cache.brem) {
+          try {
+            const res = await fetch('mix-brem.json', { cache: 'no-cache' });
+            if (res.ok) {
+              const raw = safeParseJsonArray(await res.text());
+              state.mix.cache.brem = raw.map((t, i) => ({
+                ...t,
+                id: t.id || i + 1,
+                fullAudioUrl: resolveAudioUrl(t.audioUrl || t.file || '')
+              }));
+            } else {
+              state.mix.cache.brem = [];
+            }
+          } catch (_) {
+            state.mix.cache.brem = [];
+          }
+        }
+        renderMixView();
+      });
+
+      const list = el('div', 'score-list');
+      tracks.forEach((t, idx) => {
+        const row = el('button', 'score-row');
+        const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
+        const info = el('div', 'score-info');
+        info.append(
+          el('div', 'score-title', t.title || `История ${idx + 1}`),
+          el('div', 'staff-node-meta', t.genre || '')
+        );
+        const dur = el('span', 'score-dur', t.duration || '');
+        row.append(num, info, dur);
+        row.addEventListener('click', () => {
+          state.mix.selectedItemId = t.id;
+          renderMixView();
+        });
+        list.appendChild(row);
+      });
+
+      stageContent.append(header, bremBanner, list);
+      return;
+    }
 
     // ОСТАЛЬНЫЕ КРУГИ («ЮМОР» И ДР.)
     const header = el('div', 'playlist-header');
@@ -2117,7 +2479,34 @@
         rayColor: 'rgba(245, 176, 65, 0.28)',
         ringIn: 'rgba(245, 176, 65, 0.36)',
         ringOut: 'rgba(88, 214, 141, 0.24)'
+      },
+             brem: {
+        skyTop: '#240B1C',
+        skyMid: '#B83B2A',
+        nebulaA: 'rgba(255, 190, 11, 0.30)',
+        nebulaB: 'rgba(255, 94, 98, 0.24)',
+        sunCore: '#FFF3B0',
+        sunGlow: 'rgba(255, 159, 28, 0.72)',
+        groundTop: '#3B1E32',
+        groundBot: '#120714',
+        rayColor: 'rgba(255, 209, 102, 0.36)',
+        ringIn: 'rgba(255, 190, 11, 0.48)',
+        ringOut: 'rgba(255, 94, 98, 0.38)'
+      },
+      pereskaz: {
+        skyTop: '#140826',
+        skyMid: '#4A156B',
+        nebulaA: 'rgba(0, 245, 212, 0.25)',
+        nebulaB: 'rgba(255, 118, 214, 0.22)',
+        sunCore: '#D9FFF8',
+        sunGlow: 'rgba(0, 245, 212, 0.62)',
+        groundTop: '#1D1B4B',
+        groundBot: '#090514',
+        rayColor: 'rgba(0, 245, 212, 0.30)',
+        ringIn: 'rgba(0, 245, 212, 0.42)',
+        ringOut: 'rgba(255, 118, 214, 0.32)'
       }
+
 
 
     };
