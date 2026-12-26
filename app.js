@@ -1317,6 +1317,365 @@
       setTimeout(() => spark.remove(), 1150);
     }
   }
+    function mountStoryScene(canvas, story) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const file = (story.audioUrl || '').toLowerCase();
+
+      const particles = Array.from({ length: 36 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: -(0.3 + Math.random() * 0.7),
+        r: 1.5 + Math.random() * 2.5,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2
+      }));
+
+      const startT = performance.now();
+
+      function draw(now) {
+        if (!document.body.contains(canvas)) return;
+        const t = (now - startT) / 1000;
+        ctx.clearRect(0, 0, w, h);
+
+        if (file.includes('bednyak')) {
+          // 1. Бедняк и скупой: падающие золотые червонцы в свете избушки
+          const glow = ctx.createRadialGradient(cx, 18, 6, cx, cy, 120);
+          glow.addColorStop(0, 'rgba(255, 215, 0, 0.32)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          particles.forEach(p => {
+            p.y += Math.abs(p.vy) * 1.45;
+            p.x += Math.sin(t * 2.5 + p.phase) * 0.4;
+            if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+            const spin = Math.abs(Math.cos(t * 4 + p.phase));
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.fillStyle = '#FFD166';
+            ctx.shadowColor = 'rgba(255, 209, 102, 0.8)';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, Math.max(1.5, 5.5 * spin), 5.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+        } else if (file.includes('biology1')) {
+          // 2. Тело за 1000 лет: изумрудно-золотая спираль ДНК
+          const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, 110);
+          glow.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          for (let i = -9; i <= 9; i++) {
+            const x = cx + i * 12;
+            const ang = t * 2.2 + i * 0.42;
+            const y1 = cy + Math.sin(ang) * 44;
+            const y2 = cy - Math.sin(ang) * 44;
+            ctx.strokeStyle = 'rgba(167, 243, 208, 0.35)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(x, y1);
+            ctx.lineTo(x, y2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#34D399';
+            ctx.beginPath();
+            ctx.arc(x, y1, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.arc(x, y2, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (file.includes('biology2')) {
+          // 3. Биология будущего: ночное небо, луна и волны двухфазного сна
+          const glow = ctx.createRadialGradient(cx, cy - 10, 8, cx, cy, 115);
+          glow.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          particles.forEach(p => {
+            const a = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2 + p.phase));
+            ctx.fillStyle = `rgba(186, 230, 253, ${a.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(125, 211, 252, 0.85)';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = '#E0F2FE';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 14, 24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0D1024';
+          ctx.beginPath();
+          ctx.arc(cx + 10, cy - 18, 21, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          for (let k = 0; k < 2; k++) {
+            ctx.strokeStyle = k === 0 ? 'rgba(56, 189, 248, 0.75)' : 'rgba(168, 85, 247, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let x = 24; x <= w - 24; x += 6) {
+              const y = cy + 38 + Math.sin(x * 0.045 + t * (2.2 + k) + k * 2) * 10;
+              if (x === 24) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        } else if (file.includes('frazi')) {
+          // 4. Крылатые фразы: живой неоновый эквалайзер радио-джинглов
+          const bars = 26;
+          const barW = 6;
+          const gap = 3.5;
+          const startX = cx - (bars * (barW + gap)) * 0.5;
+          for (let i = 0; i < bars; i++) {
+            const amp = 14 + Math.abs(Math.sin(t * 5.2 + i * 0.55) * Math.cos(t * 2.7 - i * 0.3)) * 58;
+            const x = startX + i * (barW + gap);
+            const grad = ctx.createLinearGradient(0, cy - amp, 0, cy + amp);
+            grad.addColorStop(0, '#00F5D4');
+            grad.addColorStop(0.5, '#FFD166');
+            grad.addColorStop(1, '#F72585');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, cy - amp * 0.5, barW, amp);
+          }
+        } else if (file.includes('gemini')) {
+          // 5. Исповедь Gemini: нейронная сеть с бегущими импульсами
+          const nodes = [
+            { x: cx - 78, y: cy - 36 }, { x: cx - 78, y: cy + 36 },
+            { x: cx - 22, y: cy - 52 }, { x: cx - 22, y: cy }, { x: cx - 22, y: cy + 52 },
+            { x: cx + 36, y: cy - 36 }, { x: cx + 36, y: cy + 36 },
+            { x: cx + 88, y: cy }
+          ];
+          const links = [[0,2],[0,3],[1,3],[1,4],[2,5],[3,5],[3,6],[4,6],[5,7],[6,7]];
+          links.forEach(([a, b], idx) => {
+            const p1 = nodes[a], p2 = nodes[b];
+            ctx.strokeStyle = 'rgba(45, 212, 191, 0.32)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+
+            const prog = (t * 0.9 + idx * 0.17) % 1;
+            const px = p1.x + (p2.x - p1.x) * prog;
+            const py = p1.y + (p2.y - p1.y) * prog;
+            ctx.fillStyle = '#5EEAD4';
+            ctx.beginPath();
+            ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          nodes.forEach((n, idx) => {
+            const pulse = 4.5 + Math.sin(t * 3 + idx) * 1.3;
+            ctx.fillStyle = '#00F5D4';
+            ctx.shadowColor = 'rgba(0, 245, 212, 0.9)';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          });
+        } else if (file.includes('gilgamesh')) {
+          // 6. Эпос о Гильгамеше: глиняная табличка Ниневии с клинописью
+          const glow = ctx.createRadialGradient(cx, cy, 10, cx, cy, 115);
+          glow.addColorStop(0, 'rgba(245, 158, 11, 0.35)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(146, 84, 38, 0.45)';
+          ctx.strokeStyle = '#F5B041';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(cx - 56, cy - 64, 112, 128, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255, 224, 153, 0.85)';
+          ctx.lineWidth = 1.6;
+          for (let row = 0; row < 5; row++) {
+            const y = cy - 42 + row * 21;
+            for (let col = 0; col < 5; col++) {
+              const x = cx - 40 + col * 18;
+              const phase = Math.sin(t * 2 + row + col);
+              if (phase > -0.6) {
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + 10, y);
+                ctx.moveTo(x + 4, y - 4);
+                ctx.lineTo(x + 4, y + 6);
+                ctx.stroke();
+              }
+            }
+          }
+          ctx.restore();
+        } else if (file.includes('illusion')) {
+          // 7. Иллюзия и Единство: снежинки, тающие в едином потоке воды
+          particles.forEach((p, idx) => {
+            p.y += 0.55;
+            p.x += Math.sin(t + p.phase) * 0.45;
+            if (p.y > cy + 28) { p.y = 8; p.x = Math.random() * w; }
+            const fade = p.y > cy ? Math.max(0, 1 - (p.y - cy) / 28) : 0.85;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(t * 0.8 + idx);
+            ctx.strokeStyle = `rgba(186, 230, 253, ${fade.toFixed(2)})`;
+            ctx.lineWidth = 1.2;
+            for (let k = 0; k < 3; k++) {
+              ctx.rotate(Math.PI / 3);
+              ctx.beginPath();
+              ctx.moveTo(-5, 0);
+              ctx.lineTo(5, 0);
+              ctx.stroke();
+            }
+            ctx.restore();
+          });
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let x = 16; x <= w - 16; x += 6) {
+            const y = cy + 36 + Math.sin(x * 0.04 + t * 2.4) * 7;
+            if (x === 16) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        } else if (file.includes('problema')) {
+          // 8. Друг познаётся в радости: золотой рассвет и искры победы
+          const sunY = cy + 28 - Math.sin(t * 0.6) * 8;
+          const glow = ctx.createRadialGradient(cx, sunY, 8, cx, sunY, 105);
+          glow.addColorStop(0, 'rgba(255, 230, 128, 0.65)');
+          glow.addColorStop(0.5, 'rgba(245, 158, 11, 0.25)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          particles.forEach(p => {
+            p.y += p.vy * 1.2;
+            if (p.y < -8) { p.y = h + 6; p.x = Math.random() * w; }
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (file.includes('shekspir')) {
+          // 9. Черновик Шекспира: пергамент при свече и каллиграфический росчерк пера
+          ctx.save();
+          ctx.fillStyle = 'rgba(245, 222, 179, 0.14)';
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(cx - 76, cy - 58, 152, 116, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = '#FDE68A';
+          ctx.lineWidth = 1.8;
+          for (let line = 0; line < 4; line++) {
+            const y = cy - 32 + line * 22;
+            const prog = Math.max(0, Math.min(1, ((t * 0.7 - line * 0.35) % 2.4)));
+            ctx.beginPath();
+            for (let x = 0; x <= 116 * prog; x += 4) {
+              const py = y + Math.sin(x * 0.22 + line) * 2.5;
+              if (x === 0) ctx.moveTo(cx - 58 + x, py);
+              else ctx.lineTo(cx - 58 + x, py);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (file.includes('vorobei')) {
+          // 10. Мышь и воробей: золотые колосья и падающие зёрна пшеницы
+          particles.forEach(p => {
+            p.y += Math.abs(p.vy) * 1.1;
+            p.x += Math.sin(t * 2 + p.phase) * 0.5;
+            if (p.y > h + 8) { p.y = -8; p.x = Math.random() * w; }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(0.5);
+            ctx.fillStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 2.5, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+
+          ctx.strokeStyle = '#F59E0B';
+          ctx.lineWidth = 2;
+          [-26, 0, 26].forEach((dx, idx) => {
+            const sway = Math.sin(t * 1.8 + idx) * 6;
+            ctx.beginPath();
+            ctx.moveTo(cx + dx, h - 14);
+            ctx.quadraticCurveTo(cx + dx + sway * 0.5, cy, cx + dx + sway, cy - 42);
+            ctx.stroke();
+          });
+        } else {
+          // 11. Славянские выпуски (slavyni1–5): солнечное колесо-оберег и искры костра
+          const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 85);
+          glow.addColorStop(0, 'rgba(255, 168, 52, 0.35)');
+          glow.addColorStop(0.6, 'rgba(231, 76, 60, 0.12)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          particles.forEach(e => {
+            e.y += e.vy;
+            e.x += Math.sin(t * 2 + e.phase) * 0.35;
+            if (e.y < -6) { e.y = h + 5; e.x = Math.random() * w; }
+            const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3 + e.phase));
+            ctx.fillStyle = `rgba(255, 200, 87, ${a.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(t * 0.25);
+          ctx.shadowColor = 'rgba(245, 176, 65, 0.8)';
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = '#FFD166';
+          ctx.lineWidth = 2;
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 52, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let i = 0; i < 8; i++) {
+            const ang = (i * Math.PI) / 4;
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(0, -52);
+            ctx.lineTo(11, -42);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      requestAnimationFrame(draw);
+    }
 
     function mountBookHourglass(canvas, audioEl) {
     const ctx = canvas.getContext('2d');
@@ -1488,7 +1847,7 @@
         const titleSpan = el('span', '', sec.title);
                 const subText = sec.key === 'humor' ? 'Видео и шоу'
           : (sec.key === 'books' ? '6 разборов'
-          : (sec.key === 'stories' ? '5 выпусков'
+          : (sec.key === 'stories' ? '15 выпусков'
           : (sec.key === 'pereskaz' ? 'Сказки и рок-опера' : 'Скоро')));
 
 
@@ -1633,8 +1992,8 @@
 
       stageContent.append(header, list);
       return;
-    }
-    const isStories = sec.key === 'stories';
+    },
+         const isStories = sec.key === 'stories';
 
     if (isStories) {
       if (!tracks.length) {
@@ -1675,10 +2034,19 @@
         const meta = el('div', 'staff-node-meta', story.genre || '');
         meta.style.cssText = 'text-align:center;color:#F5B041;opacity:0.92;';
 
-        const canvas = document.createElement('canvas');
-        canvas.width = 280;
-        canvas.height = 175;
-        canvas.style.cssText = 'width:100%;max-width:280px;height:175px;border-radius:14px;background:radial-gradient(circle at center, rgba(64,30,14,0.75), rgba(12,8,18,0.92));border:1px solid rgba(245,176,65,0.32);';
+        let visualEl;
+        const customImg = story.image || (Array.isArray(story.images) && story.images[0]);
+        if (customImg) {
+          visualEl = document.createElement('img');
+          visualEl.src = customImg.startsWith('http') ? customImg : MEDIA_BASE_URL + customImg;
+          visualEl.alt = story.title || 'Иллюстрация';
+          visualEl.style.cssText = 'width:100%;max-width:280px;height:175px;border-radius:14px;object-fit:cover;border:1px solid rgba(245,176,65,0.32);box-shadow:0 8px 22px rgba(0,0,0,0.55);';
+        } else {
+          visualEl = document.createElement('canvas');
+          visualEl.width = 280;
+          visualEl.height = 175;
+          visualEl.style.cssText = 'width:100%;max-width:280px;height:175px;border-radius:14px;background:radial-gradient(circle at center, rgba(64,30,14,0.75), rgba(12,8,18,0.92));border:1px solid rgba(245,176,65,0.32);';
+        }
 
         const audio = document.createElement('audio');
         audio.id = 'mix-audio-player';
@@ -1691,7 +2059,7 @@
         const desc = el('div', 'song-card-desc', story.fact || '');
         desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
 
-        card.append(title, meta, canvas, audio, desc);
+        card.append(title, meta, visualEl, audio, desc);
 
         const navRow = el('div', 'card-nav-row');
         const prevBtn = el('button', 'ghost-btn', '← Предыдущий');
@@ -1717,72 +2085,9 @@
         navRow.append(prevBtn, nextBtn);
         stageContent.append(header, card, navRow);
 
-        // Анимация солнечного колеса-оберега и лесных искр костра
-        const ctx = canvas.getContext('2d');
-        const embers = Array.from({ length: 32 }, () => ({
-          x: Math.random() * 280,
-          y: Math.random() * 175,
-          vy: -(0.3 + Math.random() * 0.6),
-          r: 1.2 + Math.random() * 2.2,
-          phase: Math.random() * Math.PI * 2
-        }));
-        const startT = performance.now();
-        function drawSlavicSun(now) {
-          if (!document.body.contains(canvas)) return;
-          const t = (now - startT) / 1000;
-          const cx = 140, cy = 88;
-          ctx.clearRect(0, 0, 280, 175);
-
-          const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 85);
-          glow.addColorStop(0, 'rgba(255, 168, 52, 0.35)');
-          glow.addColorStop(0.6, 'rgba(231, 76, 60, 0.12)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, 280, 175);
-
-          embers.forEach(e => {
-            e.y += e.vy;
-            e.x += Math.sin(t * 2 + e.phase) * 0.35;
-            if (e.y < -6) { e.y = 180; e.x = Math.random() * 280; }
-            const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3 + e.phase));
-            ctx.fillStyle = `rgba(255, 200, 87, ${a.toFixed(2)})`;
-            ctx.beginPath();
-            ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-            ctx.fill();
-          });
-
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.rotate(t * 0.25);
-          ctx.shadowColor = 'rgba(245, 176, 65, 0.8)';
-          ctx.shadowBlur = 12;
-          ctx.strokeStyle = '#FFD166';
-          ctx.lineWidth = 2;
-
-          ctx.beginPath();
-          ctx.arc(0, 0, 52, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(0, 0, 14, 0, Math.PI * 2);
-          ctx.stroke();
-
-          for (let i = 0; i < 8; i++) {
-            const ang = (i * Math.PI) / 4;
-            ctx.save();
-            ctx.rotate(ang);
-            ctx.beginPath();
-            ctx.moveTo(0, -14);
-            ctx.lineTo(0, -52);
-            ctx.lineTo(11, -42);
-            ctx.stroke();
-            ctx.restore();
-          }
-          ctx.restore();
-
-          requestAnimationFrame(drawSlavicSun);
+        if (!customImg) {
+          mountStoryScene(visualEl, story);
         }
-        requestAnimationFrame(drawSlavicSun);
         audio.play().catch(() => {});
         return;
       }
@@ -1795,7 +2100,7 @@
         state.currentTheme = 'cosmos';
         renderMixView();
       });
-      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Истории (Славяне)'));
+      header.append(backBtn, el('span', 'playlist-breadcrumb', `Микс • Истории (${tracks.length})`));
 
       const list = el('div', 'score-list');
       tracks.forEach((t, idx) => {
@@ -1818,6 +2123,7 @@
       stageContent.append(header, list);
       return;
     }
+
   function applyTransparentInvertedBg(imgEl, threshold = 42) {
   if (!imgEl || !imgEl.src || imgEl.dataset.bgCleaned) return;
   const src = imgEl.src;
