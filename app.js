@@ -1676,6 +1676,204 @@
 
       requestAnimationFrame(draw);
     }
+    function mountSadScene(canvas, track) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const file = (track.audioUrl || '').toLowerCase();
+
+      const particles = Array.from({ length: 34 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: -(0.3 + Math.random() * 0.8),
+        r: 1.5 + Math.random() * 2.5,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const startT = performance.now();
+
+      function draw(now) {
+        if (!document.body.contains(canvas)) return;
+        const t = (now - startT) / 1000;
+        ctx.clearRect(0, 0, w, h);
+
+        if (file.includes('evan')) {
+          // 1. Эван: тикающий маятник и страницы дневника в полумраке
+          const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, 110);
+          glow.addColorStop(0, 'rgba(99, 102, 241, 0.28)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          const swing = Math.sin(t * 2.2) * 0.45;
+          ctx.save();
+          ctx.translate(cx, 22);
+          ctx.rotate(swing);
+          ctx.strokeStyle = 'rgba(199, 210, 254, 0.75)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, 96);
+          ctx.stroke();
+
+          ctx.fillStyle = '#A5B4FC';
+          ctx.shadowColor = 'rgba(165, 180, 252, 0.85)';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(0, 96, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.strokeStyle = 'rgba(129, 140, 248, 0.45)';
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < 3; i++) {
+            const y = cy + 36 + i * 14;
+            ctx.beginPath();
+            ctx.moveTo(cx - 58, y);
+            ctx.lineTo(cx + 58, y);
+            ctx.stroke();
+          }
+        } else if (file.includes('kaplya')) {
+          // 2. Капля тепла: окно в ночном саду, лепестки и рассвет
+          const sunGlow = ctx.createRadialGradient(cx, cy + 16, 6, cx, cy + 16, 95);
+          sunGlow.addColorStop(0, 'rgba(251, 191, 36, 0.45)');
+          sunGlow.addColorStop(0.5, 'rgba(244, 63, 94, 0.18)');
+          sunGlow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sunGlow;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.6)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(cx - 42, cy - 52, 84, 104);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 52);
+          ctx.lineTo(cx, cy + 52);
+          ctx.moveTo(cx - 42, cy);
+          ctx.lineTo(cx + 42, cy);
+          ctx.stroke();
+
+          particles.forEach((p, idx) => {
+            p.y += 0.45;
+            p.x += Math.sin(t * 1.6 + p.phase) * 0.6;
+            if (p.y > h + 8) { p.y = -8; p.x = Math.random() * w; }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(t + idx);
+            ctx.fillStyle = 'rgba(251, 113, 133, 0.8)';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 4.5, 2.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+        } else if (file.includes('lesnoy')) {
+          // 3. Лесной царь: холодный туман над водой и призрачная корона
+          for (let band = 0; band < 4; band++) {
+            const y = cy + 18 + band * 14;
+            ctx.strokeStyle = `rgba(148, 163, 184, ${(0.22 - band * 0.03).toFixed(2)})`;
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            for (let x = 10; x <= w - 10; x += 12) {
+              const wy = y + Math.sin(x * 0.03 + t * (1.2 + band * 0.2) + band) * 5;
+              if (x === 10) ctx.moveTo(x, wy);
+              else ctx.lineTo(x, wy);
+            }
+            ctx.stroke();
+          }
+
+          ctx.save();
+          ctx.translate(cx, cy - 22 + Math.sin(t * 1.5) * 4);
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
+          ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
+          ctx.shadowBlur = 12;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-26, 12);
+          ctx.lineTo(-30, -10);
+          ctx.lineTo(-13, 2);
+          ctx.lineTo(0, -16);
+          ctx.lineTo(13, 2);
+          ctx.lineTo(30, -10);
+          ctx.lineTo(26, 12);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        } else if (file.includes('shepot')) {
+          // 4. Шёпот ночного бора: лучи фар сквозь ночные сосны
+          const beam = ctx.createLinearGradient(cx, h, cx, 14);
+          beam.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+          beam.addColorStop(1, 'rgba(56, 189, 248, 0.04)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(cx - 18, h);
+          ctx.lineTo(cx - 95, 16);
+          ctx.lineTo(cx + 95, 16);
+          ctx.lineTo(cx + 18, h);
+          ctx.closePath();
+          ctx.fill();
+
+          [-88, -54, 54, 88].forEach((dx, idx) => {
+            const sway = Math.sin(t * 1.4 + idx) * 3;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(cx + dx, h);
+            ctx.lineTo(cx + dx + sway, 18);
+            ctx.stroke();
+          });
+        } else if (file.includes('true-no')) {
+          // 5. На своих дрожжах: контур экрана и золотые искры свободы
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(cx - 64, cy - 46, 128, 92, 12);
+          ctx.stroke();
+
+          particles.forEach(p => {
+            p.y += p.vy * 1.1;
+            p.x += Math.sin(t * 2 + p.phase) * 0.5;
+            if (p.y < -8) { p.y = h + 8; p.x = Math.random() * w; }
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          // 6. Я бы время отмотал: тёплый дворовый костёр Ленинграда
+          const fireGlow = ctx.createRadialGradient(cx, cy + 28, 6, cx, cy + 16, 95);
+          fireGlow.addColorStop(0, 'rgba(251, 146, 60, 0.65)');
+          fireGlow.addColorStop(0.5, 'rgba(239, 68, 68, 0.22)');
+          fireGlow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = fireGlow;
+          ctx.fillRect(0, 0, w, h);
+
+          for (let f = 0; f < 5; f++) {
+            const fx = cx - 18 + f * 9 + Math.sin(t * 6 + f) * 4;
+            const fh = 34 + Math.sin(t * 8 + f * 1.7) * 12;
+            ctx.fillStyle = f % 2 === 0 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(249, 115, 22, 0.8)';
+            ctx.beginPath();
+            ctx.ellipse(fx, cy + 32 - fh * 0.4, 7, fh * 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          particles.forEach(p => {
+            p.y += p.vy * 1.35;
+            p.x += Math.sin(t * 3 + p.phase) * 0.5;
+            if (p.y < -8) { p.y = cy + 36; p.x = cx + (Math.random() - 0.5) * 44; }
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      requestAnimationFrame(draw);
+    }
 
     function mountBookHourglass(canvas, audioEl) {
     const ctx = canvas.getContext('2d');
