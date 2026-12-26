@@ -1749,8 +1749,10 @@
       list.appendChild(row);
     });
 
+   
     stageContent.append(header, playerBox, list);
     loadItemIntoStage(tracks[0], false);
+  }
 
 
 
