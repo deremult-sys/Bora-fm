@@ -1479,7 +1479,8 @@
         circle.style.cssText = `width:136px;height:136px;border-radius:50%;border:1.5px solid ${sec.border};background:radial-gradient(circle at 30% 30%, ${sec.color}, rgba(7,12,28,0.86));box-shadow:0 10px 28px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;font-size:1.05rem;font-weight:700;letter-spacing:0.03em;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform 0.18s ease, box-shadow 0.18s ease;`;
 
         const titleSpan = el('span', '', sec.title);
-        const subText = sec.key === 'humor' ? 'Видео и шоу' : (sec.key === 'books' ? '6 разборов' : 'Скоро');
+        const subText = sec.key === 'humor' ? 'Видео и шоу' : (sec.key === 'books' ? '6 разборов' : (sec.key === 'stories' ? '5 выпусков' : 'Скоро'));
+
         const subSpan = el('span', '', subText);
         subSpan.style.cssText = 'font-size:0.72rem;font-weight:400;opacity:0.82;letter-spacing:0.04em;';
 
@@ -1608,6 +1609,190 @@
         const info = el('div', 'score-info');
         info.append(
           el('div', 'score-title', t.title || `Книга ${idx + 1}`),
+          el('div', 'staff-node-meta', t.genre || '')
+        );
+        const dur = el('span', 'score-dur', t.duration || '');
+        row.append(num, info, dur);
+        row.addEventListener('click', () => {
+          state.mix.selectedItemId = t.id;
+          renderMixView();
+        });
+        list.appendChild(row);
+      });
+
+      stageContent.append(header, list);
+      return;
+    }
+    const isStories = sec.key === 'stories';
+
+    if (isStories) {
+      if (!tracks.length) {
+        const header = el('div', 'playlist-header');
+        const backBtn = el('button', 'playlist-back-btn', '← Круги');
+        backBtn.addEventListener('click', () => {
+          state.mix.sectionKey = null;
+          state.currentTheme = 'cosmos';
+          renderMixView();
+        });
+        header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Истории'));
+        const stub = el('div', 'stub-box');
+        stub.append(el('h2', '', 'Истории'), el('p', '', 'Загружаем выпуски...'));
+        stageContent.append(header, stub);
+        return;
+      }
+
+      if (state.mix.selectedItemId) {
+        const idx = tracks.findIndex(t => t.id === state.mix.selectedItemId);
+        const story = idx >= 0 ? tracks[idx] : tracks[0];
+
+        const header = el('div', 'playlist-header');
+        const backBtn = el('button', 'playlist-back-btn', '← Истории');
+        backBtn.addEventListener('click', () => {
+          stopCardMedia();
+          state.mix.selectedItemId = null;
+          renderMixView();
+        });
+        const crumb = el('span', 'playlist-breadcrumb', `Выпуск ${idx + 1} из ${tracks.length}`);
+        header.append(backBtn, crumb);
+
+        const card = el('div', 'song-card');
+        card.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(28,16,14,0.84);border:1.5px solid rgba(245,176,65,0.6);border-radius:18px;padding:14px;box-shadow:0 14px 36px rgba(0,0,0,0.65);';
+
+        const title = el('h2', 'song-card-title', story.title);
+        title.style.cssText = 'text-align:center;margin:0;font-size:1.05rem;color:#FFE8B3;';
+
+        const meta = el('div', 'staff-node-meta', story.genre || '');
+        meta.style.cssText = 'text-align:center;color:#F5B041;opacity:0.92;';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 280;
+        canvas.height = 175;
+        canvas.style.cssText = 'width:100%;max-width:280px;height:175px;border-radius:14px;background:radial-gradient(circle at center, rgba(64,30,14,0.75), rgba(12,8,18,0.92));border:1px solid rgba(245,176,65,0.32);';
+
+        const audio = document.createElement('audio');
+        audio.id = 'mix-audio-player';
+        audio.src = story.fullAudioUrl;
+        audio.controls = true;
+        audio.preload = 'metadata';
+        audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
+        audio.addEventListener('play', muteRadioForExternalMedia);
+
+        const desc = el('div', 'song-card-desc', story.fact || '');
+        desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
+
+        card.append(title, meta, canvas, audio, desc);
+
+        const navRow = el('div', 'card-nav-row');
+        const prevBtn = el('button', 'ghost-btn', '← Предыдущий');
+        const nextBtn = el('button', 'ghost-btn', 'Следующий →');
+        prevBtn.disabled = idx <= 0;
+        nextBtn.disabled = idx >= tracks.length - 1;
+
+        prevBtn.addEventListener('click', () => {
+          if (idx > 0) {
+            stopCardMedia();
+            state.mix.selectedItemId = tracks[idx - 1].id;
+            renderMixView();
+          }
+        });
+        nextBtn.addEventListener('click', () => {
+          if (idx < tracks.length - 1) {
+            stopCardMedia();
+            state.mix.selectedItemId = tracks[idx + 1].id;
+            renderMixView();
+          }
+        });
+
+        navRow.append(prevBtn, nextBtn);
+        stageContent.append(header, card, navRow);
+
+        // Анимация солнечного колеса-оберега и лесных искр костра
+        const ctx = canvas.getContext('2d');
+        const embers = Array.from({ length: 32 }, () => ({
+          x: Math.random() * 280,
+          y: Math.random() * 175,
+          vy: -(0.3 + Math.random() * 0.6),
+          r: 1.2 + Math.random() * 2.2,
+          phase: Math.random() * Math.PI * 2
+        }));
+        const startT = performance.now();
+        function drawSlavicSun(now) {
+          if (!document.body.contains(canvas)) return;
+          const t = (now - startT) / 1000;
+          const cx = 140, cy = 88;
+          ctx.clearRect(0, 0, 280, 175);
+
+          const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 85);
+          glow.addColorStop(0, 'rgba(255, 168, 52, 0.35)');
+          glow.addColorStop(0.6, 'rgba(231, 76, 60, 0.12)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, 280, 175);
+
+          embers.forEach(e => {
+            e.y += e.vy;
+            e.x += Math.sin(t * 2 + e.phase) * 0.35;
+            if (e.y < -6) { e.y = 180; e.x = Math.random() * 280; }
+            const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3 + e.phase));
+            ctx.fillStyle = `rgba(255, 200, 87, ${a.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(t * 0.25);
+          ctx.shadowColor = 'rgba(245, 176, 65, 0.8)';
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = '#FFD166';
+          ctx.lineWidth = 2;
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 52, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let i = 0; i < 8; i++) {
+            const ang = (i * Math.PI) / 4;
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(0, -52);
+            ctx.lineTo(11, -42);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+
+          requestAnimationFrame(drawSlavicSun);
+        }
+        requestAnimationFrame(drawSlavicSun);
+        audio.play().catch(() => {});
+        return;
+      }
+
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', '← Круги');
+      backBtn.addEventListener('click', () => {
+        stopCardMedia();
+        state.mix.sectionKey = null;
+        state.currentTheme = 'cosmos';
+        renderMixView();
+      });
+      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Истории (Славяне)'));
+
+      const list = el('div', 'score-list');
+      tracks.forEach((t, idx) => {
+        const row = el('button', 'score-row');
+        const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
+        const info = el('div', 'score-info');
+        info.append(
+          el('div', 'score-title', t.title || `Выпуск ${idx + 1}`),
           el('div', 'staff-node-meta', t.genre || '')
         );
         const dur = el('span', 'score-dur', t.duration || '');
