@@ -653,17 +653,227 @@ html, body {
 }
 
 /* ==========================================================================
-   5. КАРТОЧКА ПЕСНИ (ВИДЕО + ОПИСАНИЕ, БЕЗ ТЕКСТА ПЕСНИ)
+   5. КАРТОЧКА ПЕСНИ В ПЛЕЙЛИСТЕ (СТИХИИ ЭПОХ + ГАЗОРАЗРЯДНЫЕ ЛАМПЫ НИКСИ)
    ========================================================================== */
-.song-card {
-  background: var(--card-glass);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  padding: 14px;
+.track-stage-view {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  justify-content: space-between;
+  min-height: 0;
+  gap: 8px;
+  position: relative;
+}
+
+.track-element-canvas {
+  width: 100%;
+  flex: 1;
+  min-height: 190px;
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+  border-radius: 16px;
+}
+
+.nixie-player-card {
+  width: 100%;
+  background: rgba(7, 11, 25, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 158, 44, 0.32);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(255, 120, 20, 0.08);
+  position: relative;
+  z-index: 5;
+}
+
+/* Колба газоразрядной лампы (Nixie Tube) */
+.nixie-tube {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(38, 18, 6, 0.92) 0%, rgba(16, 8, 4, 0.96) 100%);
+  border: 1px solid rgba(255, 165, 60, 0.48);
+  box-shadow:
+    inset 0 1px 4px rgba(255, 220, 170, 0.25),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.85),
+    0 0 10px rgba(255, 115, 20, 0.32);
+  font-family: "Courier New", Consolas, monospace;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: #FF9E2C;
+  text-shadow:
+    0 0 4px #FFF0D4,
+    0 0 9px #FF7B00,
+    0 0 16px #FF4500;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s ease;
+}
+
+/* Сетка-анод внутри лампы */
+.nixie-tube::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 180, 90, 0.18) 1px, transparent 1px);
+  background-size: 3px 3px;
+  pointer-events: none;
+}
+
+/* Вариант газа: Неон-Фрион (для космоса и воды) */
+.nixie-tube.freon {
+  background: linear-gradient(180deg, rgba(6, 26, 38, 0.92) 0%, rgba(4, 12, 22, 0.96) 100%);
+  border-color: rgba(0, 245, 255, 0.48);
+  box-shadow:
+    inset 0 1px 4px rgba(200, 252, 255, 0.25),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.85),
+    0 0 10px rgba(0, 245, 255, 0.32);
+  color: #5CF6FF;
+  text-shadow:
+    0 0 4px #E6FFFF,
+    0 0 9px #00E5FF,
+    0 0 16px #0080FF;
+}
+
+/* Читаемый газоразрядный текст */
+.nixie-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #FFF4E0;
+  text-shadow: 0 0 10px rgba(255, 158, 44, 0.42);
+}
+
+.nixie-title.freon {
+  color: #E8FCFF;
+  text-shadow: 0 0 10px rgba(0, 245, 255, 0.42);
+}
+
+.nixie-fact {
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: #E8EEF5;
+  text-shadow: 0 0 6px rgba(255, 175, 80, 0.18);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  user-select: text;
+}
+
+.nixie-fact.expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.nixie-more-btn {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #FFAE42;
+  text-shadow: 0 0 8px rgba(255, 140, 20, 0.45);
+  cursor: pointer;
+}
+
+.nixie-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.nixie-play-btn {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 170, 60, 0.65);
+  background: radial-gradient(circle at 35% 35%, rgba(255, 158, 44, 0.35), rgba(20, 10, 4, 0.9));
+  box-shadow: 0 0 14px rgba(255, 130, 20, 0.4);
+  color: #FFE7C2;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.nixie-play-btn:active {
+  transform: scale(0.92);
+}
+
+.nixie-progress-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.nixie-bar-bg {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  position: relative;
+}
+
+.nixie-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FF6B00, #FFB703);
+  box-shadow: 0 0 10px rgba(255, 140, 20, 0.75);
+  transition: width 0.12s linear;
+}
+
+.nixie-bar-fill.freon {
+  background: linear-gradient(90deg, #0080FF, #00F5FF);
+  box-shadow: 0 0 10px rgba(0, 245, 255, 0.75);
+}
+
+.nixie-time-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nixie-bottom-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.nixie-share-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 165, 60, 0.4);
+  background: rgba(255, 140, 20, 0.12);
+  color: #FFE4BD;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
 }
 
 .song-video-box {
@@ -683,28 +893,6 @@ html, body {
   object-fit: cover;
   display: block;
   border: none;
-}
-
-.song-card-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-main);
-  line-height: 1.3;
-}
-
-.song-card-meta {
-  font-size: 11px;
-  color: var(--accent-gold);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.song-card-desc {
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--text-main);
-  user-select: text;
 }
 
 /* ==========================================================================
