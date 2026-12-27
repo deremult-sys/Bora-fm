@@ -451,6 +451,9 @@
     if (window.BoraGameBam && window.BoraGameBam.stop) {
       window.BoraGameBam.stop();
     }
+    if (window.BoraSoundSphere && window.BoraSoundSphere.stop) {
+      window.BoraSoundSphere.stop();
+    }
 
   }
 
@@ -615,8 +618,16 @@
     } else if (viewName === 'shara' || viewName === 'mix') {
       state.mix.sectionKey = null;
       state.currentTheme = 'cosmos';
-      renderMixView();
+           renderMixView();
+    } else if (viewName === 'sound') {
+      muteRadioForExternalMedia();
+      clearStage();
+      state.currentTheme = 'cosmos';
+      if (window.BoraSoundSphere && window.BoraSoundSphere.mount) {
+        window.BoraSoundSphere.mount(stageContent);
+      }
     }
+
   }
   /* ========================================================================
      НЕОН-ФРИОН 3D-СФЕРА ЭПОХ (ШАГ 1: АУДИО И ГЕОМЕТРИЯ)
@@ -5253,7 +5264,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
    /* ========================================================================
      ОБНОВЛЕНИЕ НАВИГАЦИИ: МИНИ-ПЛАНЕТЫ СВЕРХУ, КНОПКА «ЧАТ» И ЛАПЫ СНИЗУ
      ======================================================================== */
-  function upgradeNavIconsAndChat() {
+   function upgradeNavIconsAndChat() {
     if (navRadioBtn) {
       const oldSvg = navRadioBtn.querySelector('svg');
       if (oldSvg) oldSvg.remove();
@@ -5285,38 +5296,85 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       }
     }
 
-    const pawGradients = [
-      ['#00F5FF', '#0066FF'], // Знай (фрион)
-      ['#39FF14', '#0D8A38'], // Игры (лайм)
-      ['#FFF1A8', '#F59E0B'], // Заказ (золото)
-      ['#E066FF', '#8A2BE2'], // Медиа (ультрафиолет)
-      ['#FF66B2', '#FF0055']  // Микс (маджента)
-    ];
+    const bottomDock = document.querySelector('.bottom-dock');
+    if (bottomDock) {
+      bottomDock.textContent = '';
 
-        dockBtns.forEach((btn, idx) => {
-      const oldSvg = btn.querySelector('svg');
-      if (oldSvg) oldSvg.remove();
-      const [c1, c2] = pawGradients[idx % pawGradients.length];
-      const gradId = `paw-grad-${idx}`;
-      const holder = document.createElement('div');
-      holder.innerHTML = `<svg viewBox="0 0 36 36" class="paw-icon">
-        <defs>
-          <radialGradient id="${gradId}" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
-            <stop offset="35%" stop-color="${c1}"/>
-            <stop offset="100%" stop-color="${c2}"/>
-          </radialGradient>
-        </defs>
-        <ellipse cx="18" cy="23.5" rx="7.2" ry="5.6" fill="url(#${gradId})"/>
-        <ellipse cx="8.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(-22 8.5 15.5)" fill="url(#${gradId})"/>
-        <ellipse cx="14.5" cy="11.2" rx="2.8" ry="4" transform="rotate(-8 14.5 11.2)" fill="url(#${gradId})"/>
-        <ellipse cx="21.5" cy="11.2" rx="2.8" ry="4" transform="rotate(8 21.5 11.2)" fill="url(#${gradId})"/>
-        <ellipse cx="27.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(22 27.5 15.5)" fill="url(#${gradId})"/>
-      </svg>`;
-      btn.prepend(holder.firstElementChild);
-    });
+      const tabs = [
+        {
+          tab: 'know',
+          label: 'Знай',
+          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
+            <line x1="18" y1="6" x2="18" y2="30" stroke="#00F5FF" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="11" y1="30" x2="25" y2="30" stroke="#00F5FF" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="7" y1="12" x2="29" y2="12" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
+            <path d="M7 12 L4 20 Q7 23 10 20 Z" fill="rgba(0,245,255,0.28)" stroke="#00F5FF" stroke-width="1.6"/>
+            <path d="M29 12 L26 20 Q29 23 32 20 Z" fill="rgba(0,245,255,0.28)" stroke="#00F5FF" stroke-width="1.6"/>
+          </svg>`
+        },
+        {
+          tab: 'games',
+          label: 'Игры',
+          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
+            <path d="M8 27 L11 14 L18 9 L26 13 L29 25 L22 29 L12 29 Z" fill="rgba(168,185,210,0.28)" stroke="#CBD5E1" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M13 18 L18 14 L23 19" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          tab: 'order',
+          label: 'Заказ',
+          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
+            <path d="M27 14 C25 11 21 11 19 14 L11 10 L14 18 C11 20 9 23 9 26 C15 26 21 24 25 20 L30 18 L27 16 Z" fill="rgba(245,176,65,0.32)" stroke="#FFD166" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="25" cy="14.5" r="1.2" fill="#FFFFFF"/>
+          </svg>`
+        },
+        {
+          tab: 'media',
+          label: 'Медиа',
+          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
+            <ellipse cx="18" cy="23" rx="12" ry="5.5" fill="rgba(56,189,248,0.28)" stroke="#38BDF8" stroke-width="2"/>
+            <ellipse cx="18" cy="23" rx="6.5" ry="2.6" fill="none" stroke="#BAE6FD" stroke-width="1.4"/>
+            <path d="M18 8 C18 8 21 12.5 21 14.5 A3 3 0 1 1 15 14.5 C15 12.5 18 8 18 8 Z" fill="#7DD3FC"/>
+          </svg>`
+        },
+        {
+          tab: 'mix',
+          label: 'Микс',
+          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
+            <path d="M11 29 Q10 18 7 12" fill="none" stroke="#39FF14" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M18 29 Q18 15 19 8" fill="none" stroke="#86EFAC" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M25 29 Q26 19 29 13" fill="none" stroke="#39FF14" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="7" y1="29" x2="29" y2="29" stroke="#39FF14" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          tab: 'sound',
+          label: 'Звук',
+          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
+            <path d="M11 11 H25 V21 A7 7 0 0 1 11 21 Z" fill="rgba(255,0,127,0.32)" stroke="#FF4D8D" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="18" y1="11" x2="18" y2="22" stroke="#FFB3C6" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>`
+        }
+      ];
 
+      dockBtns.length = 0;
+      tabs.forEach(item => {
+        const btn = el('button', 'dock-btn');
+        btn.dataset.tab = item.tab;
+        btn.setAttribute('aria-label', item.label);
+        const holder = document.createElement('div');
+        holder.innerHTML = item.svg;
+        btn.append(holder.firstElementChild, el('span', '', item.label));
+        btn.addEventListener('click', () => {
+          stopCardMedia();
+          switchView(item.tab);
+        });
+        bottomDock.appendChild(btn);
+        dockBtns.push(btn);
+      });
+    }
   }
+
 
     function unlockRadioOnFirstGesture() {
     const tryStart = () => {
