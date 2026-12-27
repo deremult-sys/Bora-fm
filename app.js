@@ -1874,6 +1874,155 @@
 
       requestAnimationFrame(draw);
     }
+    function mountMixKatorgaScene(canvas) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+
+      const dust = Array.from({ length: 28 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vy: -(0.18 + Math.random() * 0.35),
+        r: 1 + Math.random() * 1.8,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const startT = performance.now();
+
+      function draw(now) {
+        if (!document.body.contains(canvas)) return;
+        const t = (now - startT) / 1000;
+        ctx.clearRect(0, 0, w, h);
+
+        // Холодный лунный свет в тёмно-белой гамме
+        const moonGlow = ctx.createRadialGradient(cx - 20, cy - 28, 6, cx, cy, 130);
+        moonGlow.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+        moonGlow.addColorStop(0.55, 'rgba(203, 213, 225, 0.08)');
+        moonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Тонкий лунный серп в левом верхнем углу
+        ctx.save();
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.7)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(46, 36, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0B0D14';
+        ctx.beginPath();
+        ctx.arc(52, 33, 11.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Тёмная линия земли / камня снизу
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(28, h - 28);
+        ctx.quadraticCurveTo(cx, h - 34, w - 28, h - 26);
+        ctx.stroke();
+
+        // 1. КОВАНЫЙ ТОПОР СЛЕВА (рукоять по диагонали + широкое лезвие с серебристым бликом)
+        ctx.save();
+        ctx.translate(cx - 56, cy + 16);
+        ctx.rotate(-0.42);
+
+        // Топорище
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.78)';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -48);
+        ctx.lineTo(0, 44);
+        ctx.stroke();
+
+        // Обух и полотно топора
+        ctx.fillStyle = 'rgba(30, 34, 44, 0.95)';
+        ctx.strokeStyle = '#F8FAFC';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-6, -42);
+        ctx.lineTo(28, -52);
+        ctx.quadraticCurveTo(36, -34, 28, -16);
+        ctx.lineTo(-6, -26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Бегущий лунный блик по лезвию
+        const glint = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1));
+        ctx.strokeStyle = `rgba(255, 255, 255, ${glint.toFixed(2)})`;
+        ctx.shadowColor = '#FFFFFF';
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(28, -50);
+        ctx.quadraticCurveTo(35, -34, 28, -18);
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. РАЗОРВАННЫЕ КАНДАЛЫ СПРАВА (два браслета + звенья цепи + разрыв с искрой воли)
+        const sway = Math.sin(t * 1.6) * 2.5;
+        ctx.save();
+        ctx.translate(cx + 38, cy + 12);
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.88)';
+        ctx.lineWidth = 2.4;
+
+        // Левый браслет кандалов (раскрытый)
+        ctx.beginPath();
+        ctx.arc(-28, 12, 14, 0.35, Math.PI * 1.75);
+        ctx.stroke();
+
+        // Правый браслет кандалов
+        ctx.beginPath();
+        ctx.arc(46, 14, 14, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Звенья цепи слева от разрыва
+        [-11, 0].forEach((lx, idx) => {
+          ctx.beginPath();
+          ctx.ellipse(lx, 12 + idx * 1.5 + sway * 0.4, 7.5, 4.2, -0.15, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Звенья цепи справа от разрыва
+        [20, 31].forEach((rx, idx) => {
+          ctx.beginPath();
+          ctx.ellipse(rx, 13 - idx * 1.2 - sway * 0.4, 7.5, 4.2, 0.18, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Вспышка света в месте разрыва цепи (символ освобождения)
+        const sparkAlpha = 0.4 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.2));
+        ctx.fillStyle = `rgba(255, 255, 255, ${sparkAlpha.toFixed(2)})`;
+        ctx.shadowColor = '#FFFFFF';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(10, 10 + sway * 0.3, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Парящая серебристо-белая пыль в воздухе
+        dust.forEach(p => {
+          p.y += p.vy;
+          p.x += Math.sin(t * 1.5 + p.phase) * 0.3;
+          if (p.y < -6) { p.y = h + 6; p.x = Math.random() * w; }
+          const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.4 + p.phase));
+          ctx.fillStyle = `rgba(248, 250, 252, ${a.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        requestAnimationFrame(draw);
+      }
+
+      requestAnimationFrame(draw);
+    }
 
     function mountBookHourglass(canvas, audioEl) {
     const ctx = canvas.getContext('2d');
