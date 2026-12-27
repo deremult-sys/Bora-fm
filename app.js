@@ -540,17 +540,17 @@
       muteRadioForExternalMedia();
     }
 
-    if (viewName === 'radio') {
+       if (viewName === 'radio') {
       const live = getLiveBroadcastState();
-           } else if (viewName === 'chat') {
-      state.currentTheme = 'cosmos';
-      renderStubView('Космический чат Bora FM', 'Чёрная дыра и 100 созвездий появятся на Этапе 2!');
-
       if (live) state.currentTheme = live.track.theme || 'cosmos';
       renderRadioView();
     } else if (viewName === 'playlist') {
       renderPlaylistView();
+    } else if (viewName === 'chat') {
+      state.currentTheme = 'cosmos';
+      renderStubView('Космический чат Bora FM', 'Чёрная дыра и 100 созвездий появятся на Этапе 2!');
     } else if (viewName === 'know') {
+
       state.currentTheme = 'sky';
       renderKnowView();
     } else if (viewName === 'order') {
