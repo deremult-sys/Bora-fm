@@ -566,6 +566,354 @@
       renderMixView();
     }
   }
+  /* ========================================================================
+     НЕОН-ФРИОН 3D-СФЕРА ЭПОХ (ШАГ 1: АУДИО И ГЕОМЕТРИЯ)
+     ======================================================================== */
+  let neonAudioCtx = null;
+  let neonAnalyser = null;
+  let neonDataArray = null;
+
+  function initNeonAudioAnalyser() {
+    if (neonAnalyser || !radioAudio) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      neonAudioCtx = new AudioCtx();
+      const source = neonAudioCtx.createMediaElementSource(radioAudio);
+      neonAnalyser = neonAudioCtx.createAnalyser();
+      neonAnalyser.fftSize = 128;
+      source.connect(neonAnalyser);
+      neonAnalyser.connect(neonAudioCtx.destination);
+      neonDataArray = new Uint8Array(neonAnalyser.frequencyBinCount);
+    } catch (_) {
+      neonAnalyser = null;
+    }
+  }
+
+  function getNeonShapeCoords(shapeIdx, i, total) {
+    const phi = Math.acos(1 - (2 * (i + 0.5)) / total);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+
+    if (shapeIdx === 0) {
+      return {
+        x: Math.sin(phi) * Math.cos(theta),
+        y: Math.sin(phi) * Math.sin(theta),
+        z: Math.cos(phi)
+      };
+    } else if (shapeIdx === 1) {
+      const strand = i % 2 === 0 ? 1 : -1;
+      const t = (i / total) * Math.PI * 4 - Math.PI * 2;
+      const y = ((i / total) - 0.5) * 2.1;
+      return {
+        x: Math.cos(t) * 0.62 * strand,
+        y,
+        z: Math.sin(t) * 0.62 * strand
+      };
+    } else if (shapeIdx === 2) {
+      const u = (i / total) * Math.PI * 14;
+      const v = (i / total) * Math.PI * 2;
+      const R = 0.78;
+      const r = 0.34;
+      return {
+        x: (R + r * Math.cos(u)) * Math.cos(v),
+        y: r * Math.sin(u) * 1.3,
+        z: (R + r * Math.cos(u)) * Math.sin(v)
+      };
+    } else {
+      const sx = Math.sin(phi) * Math.cos(theta);
+      const sy = Math.sin(phi) * Math.sin(theta);
+      const sz = Math.cos(phi);
+      const norm = Math.abs(sx) + Math.abs(sy) + Math.abs(sz) || 1;
+      return {
+        x: (sx / norm) * 1.28,
+        y: (sy / norm) * 1.28,
+        z: (sz / norm) * 1.28
+      };
+    }
+  }
+  function mountNeonFreonSphere(container) {
+    const canvas = document.createElement('canvas');
+    canvas.id = 'neon-freon-canvas';
+    canvas.style.cssText = 'width:100%;flex:1;min-height:220px;display:block;touch-action:none;cursor:pointer;';
+    container.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    const PARTICLE_COUNT = 135;
+    const FREON_COLORS = [
+      '#00F5FF', // Ледяной фрион
+      '#0080FF', // Электрик-синий
+      '#39FF14', // Кислотный лайм
+      '#FF007F', // Безумная маджента
+      '#BC13FE', // Ультрафиолет
+      '#FF6B00'  // Неоновый оранж
+    ];
+
+    let w = 320;
+    let h = 320;
+    let cx = 160;
+    let cy = 160;
+    let baseRadius = 92;
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = Math.max(240, rect.width || 320);
+      h = Math.max(220, rect.height || 300);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx = w * 0.5;
+      cy = h * 0.5;
+      baseRadius = Math.min(w, h) * 0.31;
+    }
+
+    resize();
+    const ro = new ResizeObserver(() => {
+      if (document.body.contains(canvas)) resize();
+    });
+    ro.observe(canvas);
+
+    const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => {
+      const p0 = getNeonShapeCoords(0, i, PARTICLE_COUNT);
+      return {
+        x: p0.x,
+        y: p0.y,
+        z: p0.z,
+        vx: 0,
+        vy: 0,
+        color: FREON_COLORS[i % FREON_COLORS.length],
+        size: 1.8 + (i % 4) * 0.65,
+        phase: Math.random() * Math.PI * 2
+      };
+    });
+
+    let currentShape = 0;
+    let lastMorphTime = performance.now();
+    let shockwave = 0;
+    let pointer = { x: -9999, y: -9999, active: false };
+    let trail = [];
+
+    function triggerMorphAndShock() {
+      currentShape = (currentShape + 1) % 4;
+      lastMorphTime = performance.now();
+      shockwave = 1.0;
+      particles.forEach(p => {
+        p.vx += (Math.random() - 0.5) * 0.14;
+        p.vy += (Math.random() - 0.5) * 0.14;
+      });
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.active = true;
+      triggerMorphAndShock();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.active = true;
+      trail.push({
+        x: pointer.x,
+        y: pointer.y,
+        life: 1,
+        color: FREON_COLORS[Math.floor(Math.random() * FREON_COLORS.length)]
+      });
+      if (trail.length > 22) trail.shift();
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      pointer.active = false;
+      pointer.x = -9999;
+      pointer.y = -9999;
+    });
+
+    let lastTrackKey = '';
+
+    function render(now) {
+      if (!document.body.contains(canvas)) {
+        ro.disconnect();
+        return;
+      }
+
+      const t = now * 0.001;
+
+      const currTrackKey = state.currentLiveTrack ? `${state.currentLiveTrack.categoryKey}_${state.currentLiveTrack.id}` : '';
+      if (currTrackKey && currTrackKey !== lastTrackKey) {
+        if (lastTrackKey !== '') triggerMorphAndShock();
+        lastTrackKey = currTrackKey;
+      }
+      if (now - lastMorphTime > 14000) {
+        triggerMorphAndShock();
+      }
+
+      let bass = 0;
+      let mid = 0;
+      if (!state.isMuted && neonAnalyser && neonDataArray) {
+        if (neonAudioCtx && neonAudioCtx.state === 'suspended') {
+          neonAudioCtx.resume().catch(() => {});
+        }
+        neonAnalyser.getByteFrequencyData(neonDataArray);
+        let bSum = 0;
+        let mSum = 0;
+        for (let i = 0; i < 8; i++) bSum += neonDataArray[i];
+        for (let i = 8; i < 28; i++) mSum += neonDataArray[i];
+        bass = bSum / (8 * 255);
+        mid = mSum / (20 * 255);
+      } else if (!state.isMuted) {
+        bass = 0.35 + 0.35 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.2), 2);
+        mid = 0.25 + 0.25 * Math.sin(t * 6.5);
+      } else {
+        bass = 0.12 + 0.08 * Math.sin(t * 2.1);
+        mid = 0.1;
+      }
+
+      if (shockwave > 0) shockwave = Math.max(0, shockwave - 0.025);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const coreR = baseRadius * (1.25 + bass * 0.45 + shockwave * 0.4);
+      const coreGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, coreR);
+      coreGlow.addColorStop(0, 'rgba(0, 245, 255, 0.34)');
+      coreGlow.addColorStop(0.45, 'rgba(188, 19, 254, 0.16)');
+      coreGlow.addColorStop(0.75, 'rgba(57, 255, 20, 0.07)');
+      coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = coreGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      if (shockwave > 0.01) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(0, 245, 255, ${(shockwave * 0.75).toFixed(2)})`;
+        ctx.shadowColor = '#00F5FF';
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseRadius * (0.6 + (1 - shockwave) * 1.45), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const rotY = t * (0.55 + mid * 0.5);
+      const rotX = Math.sin(t * 0.38) * 0.42;
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+
+      const projected = [];
+      const dynamicRadius = baseRadius * (1 + bass * 0.32 + shockwave * 0.18);
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const p = particles[i];
+        const target = getNeonShapeCoords(currentShape, i, PARTICLE_COUNT);
+
+        p.x += (target.x - p.x) * 0.055 + p.vx;
+        p.y += (target.y - p.y) * 0.055 + p.vy;
+        p.z += (target.z - p.z) * 0.055;
+        p.vx *= 0.88;
+        p.vy *= 0.88;
+
+        const x1 = p.x * cosY - p.z * sinY;
+        const z1 = p.z * cosY + p.x * sinY;
+        const y2 = p.y * cosX - z1 * sinX;
+        const z2 = z1 * cosX + p.y * sinX;
+
+        const fov = 3.2;
+        const scale = fov / (fov + z2);
+        let sx = cx + x1 * dynamicRadius * scale;
+        let sy = cy + y2 * dynamicRadius * scale;
+
+        if (pointer.active) {
+          const dx = sx - pointer.x;
+          const dy = sy - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 78 && dist > 0.1) {
+            const force = (78 - dist) / 78;
+            sx += (dx / dist) * force * 34;
+            sy += (dy / dist) * force * 34;
+          }
+        }
+
+        projected.push({
+          sx,
+          sy,
+          z: z2,
+          scale,
+          color: p.color,
+          size: p.size * scale * (1 + bass * 0.45),
+          phase: p.phase
+        });
+      }
+
+      projected.sort((a, b) => b.z - a.z);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const maxLinkDist = baseRadius * 0.44;
+      for (let i = 0; i < projected.length; i++) {
+        const a = projected[i];
+        for (let j = i + 1; j < projected.length; j++) {
+          const b = projected[j];
+          const dx = a.sx - b.sx;
+          const dy = a.sy - b.sy;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < maxLinkDist * maxLinkDist) {
+            const alpha = (1 - Math.sqrt(d2) / maxLinkDist) * 0.42;
+            ctx.strokeStyle = a.color;
+            ctx.globalAlpha = alpha;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.stroke();
+          }
+        }
+      }
+
+      for (let i = 0; i < projected.length; i++) {
+        const pt = projected[i];
+        const flicker = 0.75 + 0.25 * Math.sin(t * 5 + pt.phase);
+        ctx.globalAlpha = Math.min(1, (0.45 + pt.scale * 0.55) * flicker);
+        ctx.fillStyle = pt.color;
+        ctx.shadowColor = pt.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(pt.sx, pt.sy, Math.max(1.4, pt.size), 0, Math.PI * 2);
+        ctx.fill();
+
+        if (pt.z < 0) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(pt.sx, pt.sy, Math.max(0.7, pt.size * 0.42), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (let i = trail.length - 1; i >= 0; i--) {
+        const tr = trail[i];
+        tr.life -= 0.05;
+        if (tr.life <= 0) {
+          trail.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = tr.life * 0.8;
+        ctx.fillStyle = tr.color;
+        ctx.shadowColor = tr.color;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 4 * tr.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  }
 
   function renderRadioView() {
     clearStage();
@@ -617,7 +965,10 @@
     timeRow.append(elSpan, totSpan);
 
     card.append(catEl, titleEl, progWrap, timeRow);
-    view.append(badge, card);
+        view.append(badge);
+    mountNeonFreonSphere(view);
+    view.append(card);
+
     stageContent.appendChild(view);
   }
 
