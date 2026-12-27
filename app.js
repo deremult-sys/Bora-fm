@@ -546,9 +546,10 @@
       renderRadioView();
     } else if (viewName === 'playlist') {
       renderPlaylistView();
-    } else if (viewName === 'chat') {
+       } else if (viewName === 'chat') {
       state.currentTheme = 'cosmos';
-      renderStubView('Космический чат Bora FM', 'Чёрная дыра и 100 созвездий появятся на Этапе 2!');
+      renderChatView();
+
     } else if (viewName === 'know') {
 
       state.currentTheme = 'sky';
@@ -1813,6 +1814,365 @@
 
     panel.append(h2, p1, ul, note, tgDirect);
     stageContent.appendChild(panel);
+  }
+  /* ========================================================================
+     КОСМИЧЕСКИЙ ЧАТ: ЧЁРНАЯ ДЫРА + 100 СОЗВЕЗДИЙ + СТАТУС АВТОРА
+     ======================================================================== */
+  const CHAT_STORAGE_KEY = 'bora_chat_messages_v1';
+  const CHAT_PROFILE_KEY = 'bora_chat_profile_v1';
+  let isChatAuthorMode = false;
+
+  function getChatProfile() {
+    try {
+      const raw = localStorage.getItem(CHAT_PROFILE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  }
+
+  function saveChatProfile(nick, starId) {
+    try {
+      localStorage.setItem(CHAT_PROFILE_KEY, JSON.stringify({ nick, starId }));
+    } catch (_) {}
+  }
+
+  function loadChatMessages() {
+    try {
+      const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+      if (raw) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list) && list.length) return list;
+      }
+    } catch (_) {}
+    return [
+      {
+        id: 'welcome-1',
+        nick: 'BORA FM',
+        starId: 0,
+        isAuthor: true,
+        time: 'Эфир',
+        text: 'Добро пожаловать в космический чат Bora FM! Выберите своё созвездие из 100 вариантов, введите любой никнейм и делитесь впечатлениями об открытиях. Онлайн-радио продолжает играть без пауз!'
+      }
+    ];
+  }
+
+  function saveChatMessages(list) {
+    try {
+      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(list.slice(-80)));
+    } catch (_) {}
+  }
+
+  // Генератор уникального созвездия (0..99) на Canvas
+  function createConstellationAvatar(starId, isAuthor = false, size = 28) {
+    const canvas = document.createElement('canvas');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.className = 'constellation-avatar' + (isAuthor ? ' is-author' : '');
+    canvas.style.width = size + 'px';
+    canvas.style.height = size + 'px';
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const seed = (starId + 1) * 9301 + 49297;
+    const rnd = (n) => {
+      const x = Math.sin(seed + n * 127.1) * 43758.5453;
+      return x - Math.floor(x);
+    };
+
+    const starCount = 5 + (starId % 4);
+    const pad = size * 0.22;
+    const span = size - pad * 2;
+    const points = Array.from({ length: starCount }, (_, i) => ({
+      x: pad + rnd(i * 2) * span,
+      y: pad + rnd(i * 2 + 1) * span
+    }));
+
+    const lineColor = isAuthor ? 'rgba(255, 209, 102, 0.78)' : 'rgba(0, 245, 255, 0.68)';
+    const dotColor = isAuthor ? '#FFF3C4' : '#FFFFFF';
+    const glowColor = isAuthor ? '#F5B041' : '#00F5FF';
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    points.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    if (starId % 3 === 0) ctx.closePath();
+    ctx.stroke();
+
+    ctx.fillStyle = dotColor;
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 5;
+    points.forEach((p, idx) => {
+      const r = idx === 0 ? 2.1 : 1.45;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    return canvas;
+  }
+
+  // Анимация живой Чёрной дыры в пространстве
+  function mountBlackHoleBg(canvas) {
+    const ctx = canvas.getContext('2d');
+    let w = 320;
+    let h = 420;
+    let cx = 160;
+    let cy = 210;
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = Math.max(240, rect.width || 320);
+      h = Math.max(300, rect.height || 420);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx = w * 0.5;
+      cy = h * 0.48;
+    }
+    resize();
+    const ro = new ResizeObserver(() => {
+      if (document.body.contains(canvas)) resize();
+    });
+    ro.observe(canvas);
+
+    const matter = Array.from({ length: 110 }, (_, i) => ({
+      angle: Math.random() * Math.PI * 2,
+      radius: 44 + Math.random() * 145,
+      speed: 0.4 + Math.random() * 1.1,
+      size: 1 + Math.random() * 2.2,
+      color: i % 3 === 0 ? '#00F5FF' : (i % 3 === 1 ? '#BC13FE' : '#FF9E2C')
+    }));
+
+    function draw(now) {
+      if (!document.body.contains(canvas)) {
+        ro.disconnect();
+        return;
+      }
+      const t = now * 0.001;
+      ctx.clearRect(0, 0, w, h);
+
+      // Внешнее гравитационное свечение
+      const halo = ctx.createRadialGradient(cx, cy, 24, cx, cy, Math.min(w, h) * 0.55);
+      halo.addColorStop(0, 'rgba(188, 19, 254, 0.36)');
+      halo.addColorStop(0.35, 'rgba(0, 245, 255, 0.16)');
+      halo.addColorStop(0.65, 'rgba(255, 115, 20, 0.10)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
+
+      // Закручивающиеся потоки материи (аккреционный диск)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      matter.forEach(m => {
+        m.angle += m.speed * 0.018;
+        m.radius -= 0.18;
+        if (m.radius < 34) {
+          m.radius = 155 + Math.random() * 35;
+          m.angle = Math.random() * Math.PI * 2;
+        }
+        const sx = cx + Math.cos(m.angle) * m.radius;
+        const sy = cy + Math.sin(m.angle) * m.radius * 0.42;
+        const alpha = Math.min(0.9, (m.radius - 32) / 90);
+        ctx.fillStyle = m.color;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(sx, sy, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Световое кольцо фотонной сферы
+      ctx.strokeStyle = 'rgba(0, 245, 255, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 48 + Math.sin(t * 2) * 2, 22, -0.18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 158, 44, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 38, 38, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Горизонт событий (абсолютно чёрная сфера в центре)
+      ctx.fillStyle = '#020308';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      requestAnimationFrame(draw);
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  function renderChatView(forceSetup = false) {
+    clearStage();
+    const stage = el('div', 'chat-stage');
+    const bhCanvas = document.createElement('canvas');
+    bhCanvas.id = 'blackhole-canvas';
+    const uiLayer = el('div', 'chat-ui-layer');
+    stage.append(bhCanvas, uiLayer);
+    stageContent.appendChild(stage);
+    mountBlackHoleBg(bhCanvas);
+
+    let profile = getChatProfile();
+
+    // Экран выбора ника и одного из 100 созвездий
+    if (!profile || forceSetup) {
+      let chosenStar = profile ? profile.starId : Math.floor(Math.random() * 100);
+      const card = el('div', 'chat-setup-card');
+
+      const title = el('h2', '', 'Вход в космический чат');
+      title.style.cssText = 'font-size:15px;color:#00F5FF;text-align:center;';
+
+      const sub = el('p', '', 'Без регистрации: введите никнейм и выберите своё созвездие из 100:');
+      sub.style.cssText = 'font-size:12px;color:var(--text-muted);text-align:center;';
+
+      const nickInput = document.createElement('input');
+      nickInput.type = 'text';
+      nickInput.maxLength = 24;
+      nickInput.placeholder = 'Ваш никнейм (например, Путешественник)';
+      nickInput.className = 'order-input';
+      if (profile && profile.nick) nickInput.value = profile.nick;
+
+      const grid = el('div', 'constellation-grid');
+      const pickBtns = [];
+      for (let i = 0; i < 100; i++) {
+        const b = el('button', 'constellation-pick-btn' + (i === chosenStar ? ' selected' : ''));
+        b.type = 'button';
+        b.append(createConstellationAvatar(i, false, 30), el('span', '', `#${i + 1}`));
+        b.addEventListener('click', () => {
+          chosenStar = i;
+          pickBtns.forEach((btn, idx) => btn.classList.toggle('selected', idx === i));
+        });
+        pickBtns.push(b);
+        grid.appendChild(b);
+      }
+
+      const enterBtn = el('button', 'action-link-btn', 'Войти в эфирный чат');
+      enterBtn.addEventListener('click', () => {
+        const cleanNick = (nickInput.value || '').trim() || `Звезда #${chosenStar + 1}`;
+        saveChatProfile(cleanNick, chosenStar);
+        renderChatView(false);
+      });
+
+      card.append(title, sub, nickInput, grid, enterBtn);
+      uiLayer.appendChild(card);
+      return;
+    }
+
+    // Верхняя плашка профиля в чате
+    const topStrip = el('div', 'chat-top-strip');
+    const userPill = el('button', 'chat-user-pill');
+    userPill.title = 'Нажмите, чтобы сменить ник или созвездие';
+    const displayNick = isChatAuthorMode ? 'BORA FM (Автор)' : profile.nick;
+    userPill.append(
+      createConstellationAvatar(profile.starId, isChatAuthorMode, 26),
+      el('span', '', displayNick)
+    );
+    userPill.addEventListener('click', () => renderChatView(true));
+
+    const changeHint = el('span', '', isChatAuthorMode ? 'Режим модератора ★' : 'Сменить звезду ✎');
+    changeHint.style.cssText = `font-size:11px;color:${isChatAuthorMode ? '#FFD166' : 'var(--text-muted)'};cursor:pointer;`;
+    changeHint.addEventListener('click', () => renderChatView(true));
+    topStrip.append(userPill, changeHint);
+
+    // Лента сообщений (на экране помещается 5–7 компактных карточек)
+    const feed = el('div', 'chat-feed');
+    let messages = loadChatMessages();
+
+    function paintMessages() {
+      feed.textContent = '';
+      messages.forEach(msg => {
+        const row = el('div', 'chat-msg' + (msg.isAuthor ? ' author-msg' : ''));
+        row.appendChild(createConstellationAvatar(msg.starId || 0, !!msg.isAuthor, 28));
+
+        const body = el('div', 'chat-msg-body');
+        const head = el('div', 'chat-msg-head');
+
+        const nickWrap = el('span', 'chat-msg-nick', msg.nick);
+        if (msg.isAuthor) {
+          nickWrap.appendChild(el('span', 'author-badge', 'Bora FM'));
+        }
+
+        const rightMeta = el('div', '');
+        rightMeta.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
+        rightMeta.appendChild(el('span', 'chat-msg-time', msg.time || ''));
+
+        if (isChatAuthorMode) {
+          const delBtn = el('button', 'chat-del-btn', '✕');
+          delBtn.title = 'Удалить сообщение';
+          delBtn.addEventListener('click', () => {
+            messages = messages.filter(m => m.id !== msg.id);
+            saveChatMessages(messages);
+            paintMessages();
+          });
+          rightMeta.appendChild(delBtn);
+        }
+
+        head.append(nickWrap, rightMeta);
+
+        const textEl = el('div', 'chat-msg-text', msg.text);
+        body.append(head, textEl);
+
+        if ((msg.text || '').length > 78) {
+          const moreBtn = el('button', 'chat-read-more', 'читать далее ▾');
+          moreBtn.addEventListener('click', () => {
+            const isOpen = textEl.classList.toggle('expanded');
+            moreBtn.textContent = isOpen ? 'свернуть ▴' : 'читать далее ▾';
+          });
+          body.appendChild(moreBtn);
+        }
+
+        row.appendChild(body);
+        feed.appendChild(row);
+      });
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    paintMessages();
+
+    // Нижняя строка ввода сообщения
+    const inputBar = el('div', 'chat-input-bar');
+    const msgInput = document.createElement('input');
+    msgInput.type = 'text';
+    msgInput.maxLength = 500;
+    msgInput.placeholder = isChatAuthorMode ? 'Написать новость от Bora FM...' : 'Написать в эфирный чат...';
+    msgInput.className = 'chat-input-field';
+
+    const sendBtn = el('button', 'chat-send-btn', 'Отправить');
+
+    const submitMsg = () => {
+      const txt = (msgInput.value || '').trim();
+      if (!txt) return;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      messages.push({
+        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        nick: isChatAuthorMode ? 'BORA FM' : profile.nick,
+        starId: profile.starId,
+        isAuthor: isChatAuthorMode,
+        time: timeStr,
+        text: txt
+      });
+      saveChatMessages(messages);
+      msgInput.value = '';
+      paintMessages();
+    };
+
+    sendBtn.addEventListener('click', submitMsg);
+    msgInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitMsg();
+    });
+
+    inputBar.append(msgInput, sendBtn);
+    uiLayer.append(topStrip, feed, inputBar);
   }
 
   function renderStubView(title, desc) {
@@ -4297,6 +4657,9 @@ const descBox = el('div', 'song-card-desc', cleanFact);
 
         if (state.adminClicks >= 5) {
           state.adminClicks = 0;
+                     isChatAuthorMode = true;
+          if (state.activeView === 'chat') renderChatView();
+
           openAdminFaroModal();
         }
       });
