@@ -664,7 +664,7 @@
     container.appendChild(canvas);
 
     const ctx = canvas.getContext('2d');
-    const PARTICLE_COUNT = 135;
+    const PARTICLE_COUNT = 85;
     const FREON_COLORS = [
       '#00F5FF', // Ледяной фрион
       '#0080FF', // Электрик-синий
