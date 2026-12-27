@@ -255,7 +255,7 @@
 
     clean = clean.toLowerCase();
     clean = clean.replace(/\.m4a\.m4a$/, '.m4a').replace(/_\.m4a$/, '.m4a').replace(/\.mp3$/, '.m4a');
-
+if (/^miks\d+\.m4a$/.test(clean)) return AUDIO_BASE_URL + 'miks/' + clean;
     const numMatch = clean.match(/^(\d+)-(.+)$/);
     if (numMatch) {
       const trackNum = parseInt(numMatch[1], 10);
