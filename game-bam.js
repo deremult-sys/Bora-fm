@@ -1922,4 +1922,137 @@
         }
 
         ctx.beginPath();
-        ctx.arc(0, 0, n.
+               ctx.arc(0, 0, n.radius, 0, Math.PI);
+        ctx.fillStyle = n.filled ? '#10B981' : '#78350F';
+        ctx.strokeStyle = n.filled ? '#6EE7B7' : '#F59E0B';
+        ctx.lineWidth = 2.4;
+        ctx.fill();
+        ctx.stroke();
+
+        if (n.filled) {
+          ctx.beginPath();
+          ctx.ellipse(0, -6, 7, 9.5, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fill();
+        }
+
+        if (n.iced) {
+          ctx.beginPath();
+          ctx.arc(0, 2, n.radius + 3, Math.PI, 0);
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.42)';
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 2;
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      });
+
+      iceBlocks.forEach(b => {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(b.x - b.w * 0.5, b.y - b.h * 0.5, b.w, b.h, 6);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      if (absurdCreature) {
+        ctx.save();
+        ctx.translate(absurdCreature.x, absurdCreature.y);
+        ctx.rotate(absurdCreature.spin);
+        ctx.scale(absurdCreature.scaleAnim, absurdCreature.scaleAnim);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, absurdCreature.radius + 4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.strokeStyle = lvl.accent;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = '28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(absurdCreature.emoji, 0, 2);
+        ctx.restore();
+      }
+
+      eggs.forEach(egg => {
+        ctx.save();
+        ctx.translate(egg.x, egg.y);
+        ctx.rotate(egg.rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, egg.radius * 0.78, egg.radius * 1.05, 0, 0, Math.PI * 2);
+        ctx.fillStyle = egg.type === 'gold' ? '#FDE68A' : '#BAE6FD';
+        ctx.strokeStyle = egg.type === 'gold' ? '#F59E0B' : '#0284C7';
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      if (lvl.hasFog && calmWindTimer <= 0) {
+        const fogWave = 0.34 + Math.sin(now * 0.0014) * 0.14;
+        const fogGrad = ctx.createLinearGradient(0, ch * 0.56, 0, ch - 28);
+        fogGrad.addColorStop(0, 'rgba(226, 232, 240, 0)');
+        fogGrad.addColorStop(0.5, `rgba(226, 232, 240, ${fogWave.toFixed(2)})`);
+        fogGrad.addColorStop(1, 'rgba(226, 232, 240, 0.08)');
+        ctx.fillStyle = fogGrad;
+        ctx.fillRect(0, ch * 0.56, cw, ch * 0.44 - 28);
+      }
+
+      penguins.forEach(drawPenguin);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      snowflakes.forEach(s => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      particles.forEach(pt => {
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      floatTexts.forEach(ft => {
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+      ctx.globalAlpha = 1;
+
+      if (isPaused && isRunning) {
+        ctx.fillStyle = 'rgba(4, 10, 24, 0.74)';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#FFD166';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ПАУЗА', cw * 0.5, ch * 0.47);
+        ctx.fillStyle = '#E8EEF5';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Коснитесь поля или нажмите ▶', cw * 0.5, ch * 0.53);
+      }
+
+      animId = requestAnimationFrame(drawFrame);
+    }
+
+    animId = requestAnimationFrame(drawFrame);
+  }
+
+  window.BoraGameBam = {
+    mount,
+    stop: stopGame
+  };
+})();
