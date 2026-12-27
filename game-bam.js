@@ -887,9 +887,11 @@
         ctx.fillText('Коснитесь поля или нажмите ▶', cw * 0.5, ch * 0.53);
       }
 
-      animId = requestAnimationFrame(drawFrame);
+           animId = requestAnimationFrame(drawFrame);
     }
 
+    animId = requestAnimationFrame(drawFrame);
+  }
 
   window.BoraGameBam = {
     mount,
