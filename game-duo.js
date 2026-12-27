@@ -1,7 +1,7 @@
 /* ==========================================================================
    BORA FM — Игра «ДУО: 8 эпох истории» (game-duo.js)
    - Крупный летающий голографический образец цели прямо на поле
-   - Тап двумя пальцами по одинаковым знакам (от 10 до 32+ символов)
+   - Тап двумя пальцами по одинаковым знакам (от 12 до 24 символов по нарастающей)
    - 8 кардинально разных уровней + живой второй план «Бумеранг»
    - Уникальные Боссы (Планета, Динозавр, Шеду, Сфинкс, Робот...) держат 2 барабана (2..7 ячеек)
    - Процедурные неоновые звуки поверх фоновой музыки Suno
@@ -54,8 +54,8 @@
       glow: 'rgba(0, 245, 255, 0.45)',
       boomerangType: 'planets',
       symbols: SYMBOLS_COSMOS,
-      pairCount: 4,
-      targetPairs: 2,
+      pairCount: 6,
+      targetPairs: 3,
       bossType: 'planet',
       bossName: 'Кольцевой Гигант',
       reelCells: 2
@@ -69,8 +69,8 @@
       glow: 'rgba(255, 107, 0, 0.45)',
       boomerangType: 'volcano',
       symbols: SYMBOLS_DINO,
-      pairCount: 5,
-      targetPairs: 2,
+      pairCount: 7,
+      targetPairs: 4,
       bossType: 'dino',
       bossName: 'Тираннозавр Рекс',
       reelCells: 3
@@ -84,8 +84,8 @@
       glow: 'rgba(245, 176, 65, 0.45)',
       boomerangType: 'ziggurat',
       symbols: SYMBOLS_CUNEIFORM,
-      pairCount: 6,
-      targetPairs: 3,
+      pairCount: 8,
+      targetPairs: 4,
       bossType: 'shedu',
       bossName: 'Крылатый Шеду',
       reelCells: 4
@@ -99,8 +99,8 @@
       glow: 'rgba(255, 209, 102, 0.45)',
       boomerangType: 'pyramids',
       symbols: SYMBOLS_EGYPT,
-      pairCount: 6,
-      targetPairs: 3,
+      pairCount: 9,
+      targetPairs: 5,
       bossType: 'sphinx',
       bossName: 'Золотой Сфинкс',
       reelCells: 5
@@ -114,8 +114,8 @@
       glow: 'rgba(57, 255, 20, 0.45)',
       boomerangType: 'aurora',
       symbols: SYMBOLS_RUNES,
-      pairCount: 7,
-      targetPairs: 3,
+      pairCount: 10,
+      targetPairs: 6,
       bossType: 'golem',
       bossName: 'Рунный Страж',
       reelCells: 5
@@ -129,8 +129,8 @@
       glow: 'rgba(188, 19, 254, 0.45)',
       boomerangType: 'columns',
       symbols: SYMBOLS_GREEK_ALCHEMY,
-      pairCount: 7,
-      targetPairs: 4,
+      pairCount: 10,
+      targetPairs: 6,
       bossType: 'alchemist',
       bossName: 'Магистр Сфер',
       reelCells: 6
@@ -144,8 +144,8 @@
       glow: 'rgba(255, 0, 127, 0.45)',
       boomerangType: 'gears',
       symbols: SYMBOLS_STEAM,
-      pairCount: 8,
-      targetPairs: 4,
+      pairCount: 11,
+      targetPairs: 7,
       bossType: 'mech',
       bossName: 'Паровой Титан',
       reelCells: 6
@@ -159,8 +159,8 @@
       glow: 'rgba(0, 245, 255, 0.55)',
       boomerangType: 'cyber',
       symbols: SYMBOLS_QUANTUM,
-      pairCount: 8,
-      targetPairs: 4,
+      pairCount: 12,
+      targetPairs: 8,
       bossType: 'quantum',
       bossName: 'Квантовый Разум',
       reelCells: 7
@@ -290,7 +290,7 @@
 
     const timerLamp = document.createElement('span');
     timerLamp.className = 'nixie-tube';
-    timerLamp.textContent = '45с';
+    timerLamp.textContent = '55с';
 
     const scoreEl = document.createElement('span');
     scoreEl.style.cssText = 'font-size:12px;font-weight:800;color:#FFD166;font-variant-numeric:tabular-nums;';
@@ -404,12 +404,12 @@
     let isRunning = false;
     let levelIdx = 0;
     let score = 0;
-    let timeLeft = 45;
+    let timeLeft = 55;
     let lastTick = performance.now();
     let combo = 1;
 
     let targetSymbol = '🪐';
-    let remainingTargetPairs = 2;
+    let remainingTargetPairs = 3;
     let tiles = [];
     let selectedTile = null;
     let lastTapTime = 0;
@@ -456,6 +456,37 @@
         bestEl.textContent = `Лучший счёт ДУО: ${bestScore}`;
       }
     }
+    let isPaused = false;
+    let idleHintTimer = 0;
+
+    const pauseBtn = document.createElement('button');
+    pauseBtn.style.cssText = 'background:rgba(133,193,233,0.16);border:1px solid #85C1E9;color:#85C1E9;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer;';
+    pauseBtn.textContent = '⏸';
+    hud.insertBefore(pauseBtn, soundBtn);
+
+    function togglePause(forceState) {
+      if (!isRunning) return;
+      isPaused = typeof forceState === 'boolean' ? forceState : !isPaused;
+      pauseBtn.textContent = isPaused ? '▶' : '⏸';
+    }
+
+    pauseBtn.addEventListener('click', () => togglePause());
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isRunning && !isPaused) {
+        togglePause(true);
+      }
+    });
+
+    function shuffleRemainingTiles() {
+      const active = tiles.filter(t => !t.matched);
+      if (active.length < 2) return;
+      const coords = active.map(t => ({ x: t.baseX, y: t.baseY })).sort(() => Math.random() - 0.5);
+      active.forEach((t, i) => {
+        t.baseX = coords[i].x;
+        t.baseY = coords[i].y;
+      });
+    }
 
     // Генерация пар на поле (с отступом сверху под крупный летающий образец!)
     function spawnWaveForLevel() {
@@ -463,8 +494,9 @@
       bossState = null;
       selectedTile = null;
       tiles = [];
+      idleHintTimer = 0;
 
-      const pool = [...lvl.symbols].sort(() => Math.random() - 0.5);
+      const pool = [...lvl.symbols].filter(s => s !== '⏳').sort(() => Math.random() - 0.5);
       targetSymbol = pool[0];
       remainingTargetPairs = lvl.targetPairs;
 
@@ -472,6 +504,9 @@
       for (let i = 0; i < lvl.targetPairs; i++) {
         pairSymbols.push(targetSymbol);
       }
+      // Добавляем 1 золотую бонус-пару часов ⏳ для продления времени
+      pairSymbols.push('⏳');
+
       let distractorIdx = 1;
       while (pairSymbols.length < lvl.pairCount) {
         pairSymbols.push(pool[distractorIdx % pool.length]);
@@ -486,15 +521,15 @@
       allItems.sort(() => Math.random() - 0.5);
 
       const topReserve = 96; // Зона полёта большого маяка-образца сверху
-      const cols = allItems.length <= 8 ? 3 : 4;
+      const cols = allItems.length <= 12 ? 3 : 4;
       const rows = Math.ceil(allItems.length / cols);
-      const cellW = (cw - 28) / cols;
-      const cellH = (ch - topReserve - 16) / rows;
+      const cellW = (cw - 24) / cols;
+      const cellH = (ch - topReserve - 14) / rows;
 
       allItems.forEach((item, idx) => {
         const c = idx % cols;
         const r = Math.floor(idx / cols);
-        const cx = 14 + cellW * (c + 0.5);
+        const cx = 12 + cellW * (c + 0.5);
         const cy = topReserve + cellH * (r + 0.5);
         tiles.push({
           id: idx,
@@ -503,7 +538,7 @@
           y: cy,
           baseX: cx,
           baseY: cy,
-          radius: Math.min(cellW, cellH) * 0.35,
+          radius: Math.min(cellW, cellH) * 0.37,
           phase: Math.random() * Math.PI * 2,
           shake: 0,
           matched: false
@@ -517,6 +552,7 @@
       const lvl = getLvl();
       tiles = [];
       selectedTile = null;
+      idleHintTimer = 0;
 
       const pool = [...lvl.symbols].sort(() => Math.random() - 0.5);
       targetSymbol = pool[0];
@@ -553,7 +589,7 @@
 
     function nextLevel() {
       levelIdx += 1;
-      timeLeft = Math.min(60, timeLeft + 12);
+      timeLeft = Math.min(75, timeLeft + 15);
       spawnWaveForLevel();
     }
 
@@ -561,8 +597,10 @@
       resize();
       levelIdx = 0;
       score = 0;
-      timeLeft = 45;
+      timeLeft = 55;
       combo = 1;
+      isPaused = false;
+      pauseBtn.textContent = '⏸';
       effects = [];
       floatTexts = [];
       lastTick = performance.now();
@@ -578,6 +616,11 @@
 
     canvas.addEventListener('pointerdown', (e) => {
       if (!isRunning) return;
+      if (isPaused) {
+        togglePause(false);
+        return;
+      }
+
       const rect = canvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
@@ -642,7 +685,8 @@
 
       if (!hitTile) return;
 
-      if (hitTile.sym !== targetSymbol) {
+      const isBonusClock = hitTile.sym === '⏳';
+      if (hitTile.sym !== targetSymbol && !isBonusClock) {
         hitTile.shake = 1;
         combo = 1;
         playSfx('wrong');
@@ -651,20 +695,41 @@
         return;
       }
 
-      if (!selectedTile || selectedTile.id === hitTile.id) {
+      if (selectedTile && selectedTile.sym !== hitTile.sym) {
         selectedTile = hitTile;
         lastTapTime = now;
         playSfx('tap');
         addBurst(hitTile.x, hitTile.y, lvl.accent, 8);
+        return;
+      }
+
+      if (!selectedTile || selectedTile.id === hitTile.id) {
+        selectedTile = hitTile;
+        lastTapTime = now;
+        playSfx('tap');
+        addBurst(hitTile.x, hitTile.y, isBonusClock ? '#FFD166' : lvl.accent, 8);
       } else {
         const isSimultaneous = (now - lastTapTime) < 320;
         hitTile.matched = true;
         selectedTile.matched = true;
+        idleHintTimer = 0;
+
+        if (isBonusClock) {
+          timeLeft = Math.min(75, timeLeft + 8);
+          score += 80;
+          playSfx('sync');
+          addBurst(selectedTile.x, selectedTile.y, '#FFD166', 16);
+          addBurst(hitTile.x, hitTile.y, '#FFD166', 16);
+          addFloat((selectedTile.x + hitTile.x) * 0.5, (selectedTile.y + hitTile.y) * 0.5, 'БОНУС ВРЕМЕНИ +8с!', '#FFD166');
+          selectedTile = null;
+          updateHud();
+          return;
+        }
 
         const basePts = isSimultaneous ? 100 : 50;
         const gained = Math.round(basePts * combo);
         score += gained;
-        timeLeft = Math.min(60, timeLeft + 3);
+        timeLeft = Math.min(75, timeLeft + 3);
         combo = Math.min(3, combo + 0.5);
         remainingTargetPairs -= 1;
 
@@ -695,6 +760,9 @@
           setTimeout(() => {
             if (isRunning) startBossStage();
           }, 420);
+        } else if ((levelIdx % 8) + 1 >= 5) {
+          // С 5-й эпохи перемешиваем оставшиеся фишки для азарта
+          shuffleRemainingTiles();
         }
       }
     });
@@ -707,7 +775,6 @@
 
       ctx.save();
 
-      // Светящийся шлейф за летающим образцом (в обычном режиме)
       if (!bossState) {
         const trailX = cw * 0.5 + Math.sin((t - 0.18) * 1.6) * (cw * 0.24);
         const trailG = ctx.createLinearGradient(trailX, by, bx, by);
@@ -722,7 +789,6 @@
         ctx.stroke();
       }
 
-      // Вращающееся орбитальное кольцо вокруг образца
       ctx.translate(bx, by);
       ctx.save();
       ctx.rotate(t * 1.8);
@@ -734,7 +800,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // Сфера-маяк
       ctx.fillStyle = 'rgba(5, 10, 26, 0.92)';
       ctx.strokeStyle = '#FFD166';
       ctx.shadowColor = lvl.accent;
@@ -746,14 +811,12 @@
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Крупный целевой символ внутри маяка
       ctx.font = `bold ${bossState ? 30 : 38}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#FFFFFF';
       ctx.fillText(targetSymbol, 0, 1);
 
-      // Бейдж количества пар (×2) сбоку на маяке
       if (!bossState) {
         ctx.fillStyle = '#FFD166';
         ctx.strokeStyle = '#050A18';
@@ -968,8 +1031,9 @@
       const t = now * 0.001;
       const lvl = getLvl();
 
-      if (isRunning) {
+      if (isRunning && !isPaused) {
         timeLeft -= dt;
+        idleHintTimer += dt;
         if (timeLeft <= 0) {
           timeLeft = 0;
           isRunning = false;
@@ -995,22 +1059,39 @@
       if (bossState) {
         drawBossAndReels(t, lvl);
       } else {
+        const hintTile = idleHintTimer >= 5
+          ? tiles.find(tile => !tile.matched && tile.sym === targetSymbol)
+          : null;
+
         tiles.forEach(tile => {
           if (tile.matched) return;
           if (tile.shake > 0) tile.shake = Math.max(0, tile.shake - dt * 4);
 
-          const floatX = tile.baseX + Math.sin(t * 2 + tile.phase) * 4 + (tile.shake > 0 ? Math.sin(t * 45) * 6 : 0);
-          const floatY = tile.baseY + Math.cos(t * 1.8 + tile.phase) * 4;
-          tile.x = floatX;
-          tile.y = floatY;
+          // Плавное скольжение при перемешивании с 5-й эпохи
+          tile.x += (tile.baseX - tile.x) * Math.min(1, dt * 8);
+          tile.y += (tile.baseY - tile.y) * Math.min(1, dt * 8);
+
+          const floatX = tile.x + Math.sin(t * 2 + tile.phase) * 4 + (tile.shake > 0 ? Math.sin(t * 45) * 6 : 0);
+          const floatY = tile.y + Math.cos(t * 1.8 + tile.phase) * 4;
 
           const isSel = selectedTile && selectedTile.id === tile.id;
+          const isClock = tile.sym === '⏳';
+          const isHint = hintTile && hintTile.id === tile.id;
+
           ctx.save();
+          if (isHint) {
+            ctx.beginPath();
+            ctx.arc(floatX, floatY, tile.radius + 5 + Math.sin(t * 8) * 3, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 209, 102, 0.75)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
           ctx.beginPath();
           ctx.arc(floatX, floatY, tile.radius, 0, Math.PI * 2);
-          ctx.fillStyle = isSel ? 'rgba(0, 245, 255, 0.28)' : 'rgba(7, 11, 25, 0.76)';
-          ctx.strokeStyle = isSel ? '#FFD166' : lvl.accent;
-          ctx.shadowColor = isSel ? '#FFD166' : lvl.accent;
+          ctx.fillStyle = isSel ? 'rgba(0, 245, 255, 0.28)' : (isClock ? 'rgba(245, 176, 65, 0.22)' : 'rgba(7, 11, 25, 0.76)');
+          ctx.strokeStyle = isSel ? '#FFD166' : (isClock ? '#F5B041' : lvl.accent);
+          ctx.shadowColor = isSel ? '#FFD166' : (isClock ? '#F5B041' : lvl.accent);
           ctx.shadowBlur = isSel ? 16 : 8;
           ctx.lineWidth = isSel ? 3 : 1.8;
           ctx.fill();
@@ -1026,7 +1107,6 @@
         });
       }
 
-      // Рисуем крупный летающий образец цели поверх поля
       if (isRunning) {
         drawFlyingTargetBeacon(t, lvl);
       }
@@ -1075,6 +1155,18 @@
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
+      }
+
+      if (isPaused && isRunning) {
+        ctx.fillStyle = 'rgba(5, 10, 22, 0.74)';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = '#00F5FF';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ПАУЗА', cw * 0.5, ch * 0.47);
+        ctx.fillStyle = '#E8EEF5';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Коснитесь поля или нажмите ▶', cw * 0.5, ch * 0.53);
       }
 
       animId = requestAnimationFrame(frame);
