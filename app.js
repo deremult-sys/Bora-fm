@@ -3903,7 +3903,7 @@ function mountKotelMixScene(canvas, audioEl) {
           : (sec.key === 'stories' ? '15 выпусков'
           : (sec.key === 'sad' ? '6 треков'
           : (sec.key === 'pereskaz' ? '8 сказов'
-          : (sec.key === 'kotel' ? 'Общий котёл' : '13 песен')))));
+          : (sec.key === 'kotel' ? 'Общий котёл' : '43 песен')))));
 
         const subSpan = el('span', '', subText);
         subSpan.style.cssText = 'font-size:0.7rem;font-weight:500;opacity:0.84;letter-spacing:0.03em;';
