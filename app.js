@@ -516,6 +516,9 @@
   function setActiveNavHighlight() {
     navRadioBtn.classList.toggle('active', state.activeView === 'radio');
     navPlaylistBtn.classList.toggle('active', state.activeView === 'playlist');
+         const navChatBtn = document.getElementById('nav-chat');
+    if (navChatBtn) navChatBtn.classList.toggle('active', state.activeView === 'chat');
+
     dockBtns.forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === state.activeView);
     });
@@ -539,6 +542,10 @@
 
     if (viewName === 'radio') {
       const live = getLiveBroadcastState();
+           } else if (viewName === 'chat') {
+      state.currentTheme = 'cosmos';
+      renderStubView('Космический чат Bora FM', 'Чёрная дыра и 100 созвездий появятся на Этапе 2!');
+
       if (live) state.currentTheme = live.track.theme || 'cosmos';
       renderRadioView();
     } else if (viewName === 'playlist') {
@@ -3756,7 +3763,76 @@ const descBox = el('div', 'song-card-desc', cleanFact);
   /* ========================================================================
      ИНИЦИАЛИЗАЦИЯ
      ======================================================================== */
-  async function init() {
+   /* ========================================================================
+     ОБНОВЛЕНИЕ НАВИГАЦИИ: МИНИ-ПЛАНЕТЫ СВЕРХУ, КНОПКА «ЧАТ» И ЛАПЫ СНИЗУ
+     ======================================================================== */
+  function upgradeNavIconsAndChat() {
+    if (navRadioBtn) {
+      const oldSvg = navRadioBtn.querySelector('svg');
+      if (oldSvg) oldSvg.remove();
+      navRadioBtn.prepend(el('span', 'planet-orb planet-radio'));
+    }
+
+    if (navPlaylistBtn) {
+      const oldSvg = navPlaylistBtn.querySelector('svg');
+      if (oldSvg) oldSvg.remove();
+      navPlaylistBtn.prepend(el('span', 'planet-orb planet-playlist'));
+
+      const topBar = navPlaylistBtn.parentElement;
+      if (topBar && !document.getElementById('nav-chat')) {
+        const rightGroup = el('div', 'top-right-group');
+        topBar.appendChild(rightGroup);
+        rightGroup.appendChild(navPlaylistBtn);
+
+        const chatBtn = el('button', 'logo-btn');
+        chatBtn.id = 'nav-chat';
+        chatBtn.setAttribute('aria-label', 'Чат');
+        chatBtn.append(el('span', 'planet-orb planet-chat'), el('span', '', 'Чат'));
+
+        chatBtn.addEventListener('click', () => {
+          stopCardMedia();
+          switchView('chat');
+        });
+
+        rightGroup.appendChild(chatBtn);
+      }
+    }
+
+    const pawGradients = [
+      ['#00F5FF', '#0066FF'], // Знай (фрион)
+      ['#39FF14', '#0D8A38'], // Игры (лайм)
+      ['#FFF1A8', '#F59E0B'], // Заказ (золото)
+      ['#E066FF', '#8A2BE2'], // Медиа (ультрафиолет)
+      ['#FF66B2', '#FF0055']  // Микс (маджента)
+    ];
+
+    dockBtns.forEach((btn, idx) => {
+      const oldSvg = btn.querySelector('svg');
+      if (oldSvg) oldSvg.remove();
+      const [c1, c2] = pawGradients[idx % pawGradients.length];
+      const gradId = `paw-grad-${idx}`;
+      const svg = document.createElementNS('http://w3.org', 'svg');
+      svg.setAttribute('viewBox', '0 0 36 36');
+      svg.setAttribute('class', 'paw-icon');
+      svg.innerHTML = `
+        <defs>
+          <radialGradient id="${gradId}" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+            <stop offset="35%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="18" cy="23.5" rx="7.2" ry="5.6" fill="url(#${gradId})"/>
+        <ellipse cx="8.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(-22 8.5 15.5)" fill="url(#${gradId})"/>
+        <ellipse cx="14.5" cy="11.2" rx="2.8" ry="4" transform="rotate(-8 14.5 11.2)" fill="url(#${gradId})"/>
+        <ellipse cx="21.5" cy="11.2" rx="2.8" ry="4" transform="rotate(8 21.5 11.2)" fill="url(#${gradId})"/>
+        <ellipse cx="27.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(22 27.5 15.5)" fill="url(#${gradId})"/>
+      `;
+      btn.prepend(svg);
+    });
+  }
+
+   async function init() {
     initInfinityCanvases();
 
     navRadioBtn.addEventListener('click', () => {
@@ -3802,6 +3878,8 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       if (e.key === 'ArrowLeft') stepMedia(-1);
       if (e.key === 'ArrowRight') stepMedia(1);
     });
+          upgradeNavIconsAndChat();
+
     await loadCatalog();
 
     const params = new URLSearchParams(window.location.search);
