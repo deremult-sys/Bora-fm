@@ -4773,7 +4773,24 @@ const descBox = el('div', 'song-card-desc', cleanFact);
 
   }
 
-   async function init() {
+    function unlockRadioOnFirstGesture() {
+    const tryStart = () => {
+      if (!state.isMuted && radioAudio && radioAudio.paused) {
+        const live = getLiveBroadcastState();
+        if (live) playRadioAtCurrentTime(live);
+      }
+      if (!radioAudio.paused) {
+        ['pointerdown', 'touchstart', 'click'].forEach(ev =>
+          document.removeEventListener(ev, tryStart, true)
+        );
+      }
+    };
+    ['pointerdown', 'touchstart', 'click'].forEach(ev =>
+      document.addEventListener(ev, tryStart, true)
+    );
+  }
+
+  async function init() {
     initInfinityCanvases();
 
     navRadioBtn.addEventListener('click', () => {
@@ -4809,9 +4826,8 @@ const descBox = el('div', 'song-card-desc', cleanFact);
 
         if (state.adminClicks >= 5) {
           state.adminClicks = 0;
-                     isChatAuthorMode = true;
+          isChatAuthorMode = true;
           if (state.activeView === 'chat') renderChatView();
-
           openAdminFaroModal();
         }
       });
@@ -4822,39 +4838,61 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       if (e.key === 'ArrowLeft') stepMedia(-1);
       if (e.key === 'ArrowRight') stepMedia(1);
     });
-          upgradeNavIconsAndChat();
 
-    await loadCatalog();
+    upgradeNavIconsAndChat();
 
-    const params = new URLSearchParams(window.location.search);
-    const trackParam = (params.get('track') || '').trim().toLowerCase();
-    if (trackParam) {
-      const allExtra = Object.values(state.extraTracks).flat();
-      const pool = [...state.allTracks, ...allExtra];
-      const found = pool.find(t => {
-        const raw = (t.audioUrl || '').replace(/\.m4a$/i, '').toLowerCase();
-        const prefix = raw.split('-')[0];
-        return raw === trackParam || prefix === trackParam || String(parseInt(prefix, 10)) === trackParam;
-      });
-      if (found) {
-        state.selectedTrack = found;
-        state.selectedExtraKey = found.extraKey || null;
-        state.playlistStep = 'card';
-        switchView('playlist');
-      } else {
-        switchView('radio');
+    // 1. Мгновенно поднимаем кэш, если он есть — сфера и звук стартуют за 0.05 сек!
+    try {
+      const cached = localStorage.getItem(CATALOG_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.categories && parsed.extraTracks) {
+          applyLoadedData(parsed.categories, parsed.extraTracks);
+        }
       }
-    } else {
+    } catch (_) {}
+
+    const openInitialRoute = () => {
+      const params = new URLSearchParams(window.location.search);
+      const trackParam = (params.get('track') || '').trim().toLowerCase();
+      if (trackParam) {
+        const allExtra = Object.values(state.extraTracks).flat();
+        const pool = [...state.allTracks, ...allExtra];
+        const found = pool.find(t => {
+          const raw = (t.audioUrl || '').replace(/\.m4a$/i, '').toLowerCase();
+          const prefix = raw.split('-')[0];
+          return raw === trackParam || prefix === trackParam || String(parseInt(prefix, 10)) === trackParam;
+        });
+        if (found) {
+          state.selectedTrack = found;
+          state.selectedExtraKey = found.extraKey || null;
+          state.playlistStep = 'card';
+          switchView('playlist');
+          return;
+        }
+      }
       switchView('radio');
+      syncRadioStream(true);
+    };
+
+    if (state.allTracks.length) {
+      openInitialRoute();
+      loadCatalog().then(() => updateRadioUI());
+    } else {
+      await loadCatalog();
+      openInitialRoute();
     }
 
-        setInterval(() => {
+    unlockRadioOnFirstGesture();
+
+    setInterval(() => {
       syncRadioStream(false);
       updateRadioUI();
     }, 1000);
 
     initCookieNotice();
   }
+
 
   function initCookieNotice() {
     if (localStorage.getItem('bora_cookie_ok') === '1') return;
