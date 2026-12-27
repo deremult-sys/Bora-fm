@@ -75,7 +75,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(env(safe-area-inset-top, 6px) + 6px) 10px 6px;
+    padding: calc(env(safe-area-inset-top, 8px) + 12px) 10px 6px;
+
   gap: 4px;
   position: relative;
   z-index: 10;
@@ -1077,12 +1078,14 @@ html, body {
 .chat-stage {
   position: relative;
   flex: 1;
+  height: 100%;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
   border-radius: 16px;
 }
+
 
 #blackhole-canvas {
   position: absolute;
