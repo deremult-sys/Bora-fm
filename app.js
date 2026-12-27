@@ -151,14 +151,17 @@
       glow: 'rgba(0, 245, 212, 0.68)'
     },
     {
+      
       key: 'kotel',
       title: 'Микс',
-      file: 'mix-all.json',
-      theme: 'humor',
+      file: 'miks.json',
+      theme: 'kotel',
       color: 'rgba(251, 146, 60, 0.28)',
       border: '#FB923C',
       glow: 'rgba(251, 146, 60, 0.72)'
     }
+
+   
   ];
 
 
@@ -3494,6 +3497,125 @@
 
       requestAnimationFrame(draw);
     }
+function mountKotelMixScene(canvas, audioEl) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const palette = ['#FB923C', '#00F5D4', '#FF4D6D', '#FFD166', '#C084FC', '#38BDF8'];
+
+  const sparks = Array.from({ length: 42 }, (_, i) => ({
+    angle: (i / 42) * Math.PI * 2,
+    radius: 18 + Math.random() * 68,
+    speed: (0.4 + Math.random() * 0.9) * (i % 2 === 0 ? 1 : -1),
+    size: 1.6 + Math.random() * 2.6,
+    color: palette[i % palette.length],
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  let shock = 0;
+  canvas.style.cursor = 'pointer';
+  canvas.addEventListener('pointerdown', () => {
+    shock = 1;
+    sparks.forEach(s => {
+      s.speed = -s.speed * 1.15;
+      if (Math.abs(s.speed) > 2.2) s.speed = Math.sign(s.speed) * 0.9;
+    });
+  });
+
+  const startT = performance.now();
+
+  function draw(now) {
+    if (!document.body.contains(canvas)) return;
+    const t = (now - startT) / 1000;
+    const isPlaying = audioEl && !audioEl.paused;
+    const beat = isPlaying ? (0.5 + 0.5 * Math.sin(t * 6.4)) : 0.18;
+    if (shock > 0) shock = Math.max(0, shock - 0.03);
+    const energy = beat + shock * 0.65;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const bgGlow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 125);
+    bgGlow.addColorStop(0, 'rgba(251, 146, 60, 0.36)');
+    bgGlow.addColorStop(0.45, 'rgba(0, 245, 212, 0.18)');
+    bgGlow.addColorStop(0.78, 'rgba(192, 132, 252, 0.12)');
+    bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = bgGlow;
+    ctx.fillRect(0, 0, w, h);
+
+    if (shock > 0.01) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(0, 245, 212, ${(shock * 0.8).toFixed(2)})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24 + (1 - shock) * 85, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const bars = 32;
+    const baseR = 32 + energy * 8;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < bars; i++) {
+      const ang = (i / bars) * Math.PI * 2 + t * 0.45;
+      const wave = Math.abs(Math.sin(t * 4.8 + i * 0.6) * Math.cos(t * 2.3 - i * 0.35));
+      const len = 8 + wave * (22 + energy * 24);
+      const x1 = cx + Math.cos(ang) * baseR;
+      const y1 = cy + Math.sin(ang) * baseR;
+      const x2 = cx + Math.cos(ang) * (baseR + len);
+      const y2 = cy + Math.sin(ang) * (baseR + len);
+
+      ctx.strokeStyle = palette[i % palette.length];
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    for (let rIdx = 0; rIdx < 3; rIdx++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * (0.55 - rIdx * 0.35) * (rIdx % 2 === 0 ? 1 : -1));
+      ctx.strokeStyle = palette[(rIdx * 2) % palette.length];
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 56 + rIdx * 14, 22 + rIdx * 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    sparks.forEach(s => {
+      s.angle += s.speed * 0.022 * (1 + energy * 0.7);
+      const rad = s.radius + Math.sin(t * 2.5 + s.phase) * 6;
+      const sx = cx + Math.cos(s.angle) * rad;
+      const sy = cy + Math.sin(s.angle) * rad * 0.78;
+      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 4 + s.phase);
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(sx, sy, s.size * (0.9 + energy * 0.35), 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    const coreGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 22 + energy * 6);
+    coreGrad.addColorStop(0, '#FFFFFF');
+    coreGrad.addColorStop(0.45, '#FFD166');
+    coreGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22 + energy * 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+
+  requestAnimationFrame(draw);
+}
 
     function mountBookHourglass(canvas, audioEl) {
     const ctx = canvas.getContext('2d');
@@ -3708,17 +3830,16 @@
         make('path', { d: 'M48 11 L53 16 L56 12 L51 8 Z', fill: border }),
         make('line', { x1: '21', y1: '42', x2: '51', y2: '12', stroke: '#FFFFFF', 'stroke-width': '1', opacity: '0.85' })
       );
-    } else {
-      // Кастрюля с поварёшкой и неоновыми пузырьками для нового раздела «Микс»
+       } else {
+      // Неоновый винил со звуковыми волнами и искрами для раздела «Микс»
       svg.append(
-        make('path', { d: 'M16 28 H48 V45 Q48 51 42 51 H22 Q16 51 16 45 Z', fill: 'rgba(251,146,60,0.26)', stroke: border, 'stroke-width': '2.4', 'stroke-linejoin': 'round' }),
-        make('path', { d: 'M11 32 H16 M48 32 H53', stroke: border, 'stroke-width': '2.8', 'stroke-linecap': 'round' }),
-        make('path', { d: 'M36 28 L47 13 Q50 10 53 13', fill: 'none', stroke: '#FFF3B0', 'stroke-width': '2.8', 'stroke-linecap': 'round' }),
-        make('circle', { cx: '25', cy: '21', r: '2.5', fill: '#00F5D4' }),
-        make('circle', { cx: '32', cy: '16', r: '3.2', fill: '#FFD166' }),
-        make('circle', { cx: '29', cy: '24', r: '1.8', fill: '#FF4D6D' })
+        make('circle', { cx: '32', cy: '32', r: '21', fill: 'rgba(251,146,60,0.18)', stroke: border, 'stroke-width': '2.4' }),
+        make('circle', { cx: '32', cy: '32', r: '14', fill: 'none', stroke: '#00F5D4', 'stroke-width': '1.4', 'stroke-dasharray': '6 4' }),
+        make('circle', { cx: '32', cy: '32', r: '6', fill: '#FFD166', stroke: '#FFFFFF', 'stroke-width': '1.5' }),
+        make('path', { d: 'M12 16 L15 19 M52 16 L49 19 M12 48 L15 45 M52 48 L49 45', stroke: '#FFF3B0', 'stroke-width': '2.2', 'stroke-linecap': 'round' })
       );
     }
+
     return svg;
   }
 
@@ -4684,7 +4805,15 @@ const isPereskaz = sec.key === 'pereskaz';
           mixCanvas.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(255,255,255,0.08), rgba(8,10,16,0.88));border:1px solid rgba(255,255,255,0.28);';
           mediaStage.appendChild(mixCanvas);
           mountMixKatorgaScene(mixCanvas);
+               } else if (sec.key === 'kotel') {
+          const kotelCanvas = document.createElement('canvas');
+          kotelCanvas.width = 300;
+          kotelCanvas.height = 185;
+          kotelCanvas.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(251,146,60,0.16), rgba(8,10,22,0.88));border:1px solid rgba(251,146,60,0.42);';
+          mediaStage.appendChild(kotelCanvas);
+          var pendingKotelCanvas = kotelCanvas;
         } else if (Array.isArray(item.images) && item.images.length) {
+
 
           let imgIdx = 0;
           const slideImg = document.createElement('img');
@@ -4718,6 +4847,10 @@ const isPereskaz = sec.key === 'pereskaz';
         });
 
         mediaStage.appendChild(player.wrap);
+                 if (typeof pendingKotelCanvas !== 'undefined' && pendingKotelCanvas) {
+          mountKotelMixScene(pendingKotelCanvas, player.audio);
+        }
+
       }
 
 
@@ -4946,6 +5079,13 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         orb2: 'rgba(20, 184, 166, 0.40)',
         orb3: 'rgba(236, 72, 153, 0.32)',
         accent: 'rgba(153, 246, 228, 0.65)'
+       },
+      kotel: {
+        base: '#0E0718',
+        orb1: 'rgba(251, 146, 60, 0.46)',
+        orb2: 'rgba(0, 245, 212, 0.34)',
+        orb3: 'rgba(192, 132, 252, 0.36)',
+        accent: 'rgba(255, 209, 102, 0.68)'
       }
     };
 
