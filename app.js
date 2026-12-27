@@ -3722,11 +3722,29 @@
         audio.preload = 'metadata';
         audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
         audio.addEventListener('play', muteRadioForExternalMedia);
+              const bookShareUrl = `${window.location.origin}${window.location.pathname}?mix=books&item=${encodeURIComponent(book.id)}`;
+        try { window.history?.replaceState(null, '', `?mix=books&item=${encodeURIComponent(book.id)}`); } catch (_) {}
+        audio.addEventListener('ended', () => {
+          if (idx < tracks.length - 1) {
+            state.mix.selectedItemId = tracks[idx + 1].id;
+            renderMixView();
+          }
+        });
+
 
         const desc = el('div', 'song-card-desc', book.fact || '');
         desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
 
-        card.append(title, meta, canvas, audio, desc);
+                const bookShareBtn = el('button', 'nixie-share-btn', 'Скопировать ссылку на книгу');
+        bookShareBtn.type = 'button';
+        bookShareBtn.style.cssText = 'width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(245,176,65,0.45);background:rgba(245,176,65,0.12);color:#FFE599;font-size:0.76rem;font-weight:600;cursor:pointer;';
+        bookShareBtn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(bookShareUrl);
+          bookShareBtn.textContent = 'Ссылка скопирована ✓';
+          setTimeout(() => { bookShareBtn.textContent = 'Скопировать ссылку на книгу'; }, 2000);
+        });
+
+        card.append(title, meta, canvas, audio, desc, bookShareBtn);
 
         const navRow = el('div', 'card-nav-row');
         const prevBtn = el('button', 'ghost-btn', '← Предыдущая');
@@ -3844,9 +3862,16 @@
           visualEl.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(255,255,255,0.06), rgba(6,9,24,0.45));border:1px solid rgba(255,255,255,0.14);';
         }
 
-        const player = createModernAudioPlayer(story.fullAudioUrl, {
+                const player = createModernAudioPlayer(story.fullAudioUrl, {
           autoplay: true,
-          fallbackDur: story.duration
+          fallbackDur: story.duration,
+          shareUrl: `${window.location.origin}${window.location.pathname}?mix=stories&item=${encodeURIComponent(story.id)}`,
+          onEnded: () => {
+            if (idx < tracks.length - 1) {
+              state.mix.selectedItemId = tracks[idx + 1].id;
+              renderMixView();
+            }
+          }
         });
 
         const desc = el('div', 'song-card-desc', story.fact || '');
@@ -4059,12 +4084,6 @@
         audio.currentTime = ratio * audio.duration;
       });
 
-      if (options.autoplay) {
-        audio.play().then(syncBtn).catch(syncBtn);
-      }
-
-      return { wrap, audio };
-    }
    
          if (options.autoplay) {
         audio.play().then(syncBtn).catch(syncBtn);
@@ -4221,6 +4240,8 @@ const isPereskaz = sec.key === 'pereskaz';
           const player = createModernAudioPlayer(audioSrc, {
             autoplay: true,
             fallbackDur: item.duration,
+                         shareUrl: `${window.location.origin}${window.location.pathname}?mix=pereskaz&sub=brem&item=${encodeURIComponent(item.id)}`,
+
             onEnded: () => {
               if (idx < bremTracks.length - 1) {
                 state.mix.selectedItemId = bremTracks[idx + 1].id;
@@ -4319,9 +4340,16 @@ const isPereskaz = sec.key === 'pereskaz';
         const meta = el('div', 'staff-node-meta', item.genre || '');
         meta.style.cssText = 'width:100%;text-align:left;color:#00F5D4;font-size:0.78rem;margin-top:-6px;';
 
-        const player = createModernAudioPlayer(item.fullAudioUrl, {
+                const player = createModernAudioPlayer(item.fullAudioUrl, {
           autoplay: true,
-          fallbackDur: item.duration
+          fallbackDur: item.duration,
+          shareUrl: `${window.location.origin}${window.location.pathname}?mix=pereskaz&item=${encodeURIComponent(item.id)}`,
+          onEnded: () => {
+            if (idx < tracks.length - 1) {
+              state.mix.selectedItemId = tracks[idx + 1].id;
+              renderMixView();
+            }
+          }
         });
 
         const desc = el('div', 'song-card-desc', item.fact || '');
@@ -4538,10 +4566,18 @@ const isPereskaz = sec.key === 'pereskaz';
             }, 4000);
           }
         }
-        const player = createModernAudioPlayer(item.fullAudioUrl, {
+               const player = createModernAudioPlayer(item.fullAudioUrl, {
           autoplay: true,
-          fallbackDur: item.duration
+          fallbackDur: item.duration,
+          shareUrl: `${window.location.origin}${window.location.pathname}?mix=${encodeURIComponent(sec.key)}&item=${encodeURIComponent(item.id)}`,
+          onEnded: () => {
+            if (idx < tracks.length - 1) {
+              state.mix.selectedItemId = tracks[idx + 1].id;
+              renderMixView();
+            }
+          }
         });
+
         mediaStage.appendChild(player.wrap);
       }
 
@@ -5028,6 +5064,41 @@ const descBox = el('div', 'song-card-desc', cleanFact);
 
     const openInitialRoute = () => {
       const params = new URLSearchParams(window.location.search);
+             const mixParam = (params.get('mix') || '').trim().toLowerCase();
+      if (mixParam) {
+        const mixSec = MIX_SECTIONS.find(s => s.key === mixParam);
+        if (mixSec) {
+          const subParam = (params.get('sub') || '').trim().toLowerCase();
+          const itemParam = (params.get('item') || '').trim();
+          switchView('mix');
+          openMixSection(mixSec).then(async () => {
+            if (subParam === 'brem') {
+              state.mix.subFolder = 'brem';
+              state.currentTheme = 'brem';
+              if (!state.mix.cache.brem) {
+                try {
+                  const res = await fetch('mix-brem.json', { cache: 'no-cache' });
+                  if (res.ok) {
+                    const raw = safeParseJsonArray(await res.text());
+                    state.mix.cache.brem = raw.map((t, i) => ({
+                      ...t,
+                      id: t.id || i + 1,
+                      fullAudioUrl: resolveAudioUrl(t.audioUrl || t.file || '')
+                    }));
+                  }
+                } catch (_) {}
+              }
+            }
+            if (itemParam) {
+              const numId = Number(itemParam);
+              state.mix.selectedItemId = Number.isNaN(numId) ? itemParam : numId;
+            }
+            renderMixView();
+          });
+          return;
+        }
+      }
+
       const trackParam = (params.get('track') || '').trim().toLowerCase();
       if (trackParam) {
         const allExtra = Object.values(state.extraTracks).flat();
