@@ -41,203 +41,82 @@ html, body {
   pointer-events: none;
 }
 
-/* ==========================================================================
-   2. ЕДИНЫЙ КАРКАС 9:16 (12% / 74% / 14%)
-   ========================================================================== */
-.app-shell {
-  position: relative;
-  z-index: 1;
-  width: 100vw;
-  height: 100dvh;
-  max-width: calc(100dvh * 9 / 16);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  background-color: var(--bg-top);
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.85), 0 0 1px 1px rgba(232, 238, 245, 0.1);
-  overflow: hidden;
-}
+  /* ========================================================================
+     ОБНОВЛЕНИЕ НАВИГАЦИИ: МИНИ-ПЛАНЕТЫ СВЕРХУ, КНОПКА «ЧАТ» И ЛАПЫ СНИЗУ
+     ======================================================================== */
+  function upgradeNavIconsAndChat() {
+    // 1. Заменяем иконки «Эфир» и «Плейлист» на светящиеся мини-планеты
+    if (navRadioBtn) {
+      const oldSvg = navRadioBtn.querySelector('svg');
+      if (oldSvg) oldSvg.remove();
+      const orb = el('span', 'planet-orb planet-radio');
+      navRadioBtn.prepend(orb);
+    }
 
-/* На мобильных экранах (портретных) растягиваем на весь экран без рамок */
-@media (max-aspect-ratio: 9/15) {
-  .app-shell {
-    max-width: 100vw;
-    box-shadow: none;
+    if (navPlaylistBtn) {
+      const oldSvg = navPlaylistBtn.querySelector('svg');
+      if (oldSvg) oldSvg.remove();
+      const orb = el('span', 'planet-orb planet-playlist');
+      navPlaylistBtn.prepend(orb);
+
+      // 2. Оборачиваем «Плейлист» и новую кнопку «Чат» в правый блок
+      const topBar = navPlaylistBtn.parentElement;
+      if (topBar && !document.getElementById('nav-chat')) {
+        const rightGroup = el('div', 'top-right-group');
+        topBar.appendChild(rightGroup);
+        rightGroup.appendChild(navPlaylistBtn);
+
+        const chatBtn = el('button', 'logo-btn');
+        chatBtn.id = 'nav-chat';
+        chatBtn.setAttribute('aria-label', 'Чат');
+        const chatOrb = el('span', 'planet-orb planet-chat');
+        const chatLabel = el('span', '', 'Чат');
+        chatBtn.append(chatOrb, chatLabel);
+
+        chatBtn.addEventListener('click', () => {
+          stopCardMedia();
+          switchView('chat');
+        });
+
+        rightGroup.appendChild(chatBtn);
+      }
+    }
+
+    // 3. Заменяем нижние 5 иконок на объёмные светящиеся отпечатки лап
+    const pawGradients = [
+      ['#00F5FF', '#0066FF'], // Знай (фрион)
+      ['#39FF14', '#0D8A38'], // Игры (лайм)
+      ['#FFF1A8', '#F59E0B'], // Заказ (золото)
+      ['#E066FF', '#8A2BE2'], // Медиа (ультрафиолет)
+      ['#FF66B2', '#FF0055']  // Микс (маджента)
+    ];
+
+    dockBtns.forEach((btn, idx) => {
+      const oldSvg = btn.querySelector('svg');
+      if (oldSvg) oldSvg.remove();
+      const [c1, c2] = pawGradients[idx % pawGradients.length];
+      const gradId = `paw-grad-${idx}`;
+      const svgNS = 'http://w3.org';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 36 36');
+      svg.setAttribute('class', 'paw-icon');
+      svg.innerHTML = `
+        <defs>
+          <radialGradient id="${gradId}" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+            <stop offset="35%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="18" cy="23.5" rx="7.2" ry="5.6" fill="url(#${gradId})"/>
+        <ellipse cx="8.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(-22 8.5 15.5)" fill="url(#${gradId})"/>
+        <ellipse cx="14.5" cy="11.2" rx="2.8" ry="4" transform="rotate(-8 14.5 11.2)" fill="url(#${gradId})"/>
+        <ellipse cx="21.5" cy="11.2" rx="2.8" ry="4" transform="rotate(8 21.5 11.2)" fill="url(#${gradId})"/>
+        <ellipse cx="27.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(22 27.5 15.5)" fill="url(#${gradId})"/>
+      `;
+      btn.prepend(svg);
+    });
   }
-}
-
-/* --- ВЕРХ 12% --- */
-.top-bar {
-  height: 12%;
-  flex-shrink: 0;
-  background-color: var(--bg-top);
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  position: relative;
-  z-index: 10;
-}
-
-.logo-btn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  cursor: pointer;
-  width: 64px;
-  height: 100%;
-  transition: color 0.2s ease, transform 0.15s ease;
-}
-
-.logo-btn svg {
-  width: 34px;
-  height: 34px;
-  transition: filter 0.25s ease, transform 0.25s ease;
-}
-
-.logo-btn span {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.logo-btn.active {
-  color: var(--accent-gold);
-}
-
-.logo-btn.active svg {
-  filter: drop-shadow(0 0 8px var(--accent-gold-glow));
-  transform: scale(1.06);
-}
-
-.logo-btn:active {
-  transform: scale(0.94);
-}
-
-.brand-center {
-  text-align: center;
-  flex: 1;
-  padding: 0 6px;
-}
-
-.brand-center h1 {
-  font-size: clamp(18px, 4.6vw, 22px);
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: var(--text-main);
-  line-height: 1.1;
-  text-shadow: 0 2px 12px rgba(245, 176, 65, 0.25);
-}
-
-.brand-center p {
-  font-size: clamp(10px, 2.6vw, 12px);
-  color: var(--accent-gold);
-  margin-top: 3px;
-  letter-spacing: 0.03em;
-  font-weight: 500;
-}
-
-/* --- ЦЕНТР 74% --- */
-.center-stage {
-  height: 74%;
-  flex-shrink: 0;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-#infinity-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.stage-content {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(245, 176, 65, 0.35) transparent;
-}
-
-.stage-content::-webkit-scrollbar {
-  width: 4px;
-}
-
-.stage-content::-webkit-scrollbar-thumb {
-  background: rgba(245, 176, 65, 0.35);
-  border-radius: 4px;
-}
-
-/* --- НИЗ 14% --- */
-.bottom-dock {
-  height: 14%;
-  flex-shrink: 0;
-  background-color: var(--bg-bottom);
-  border-top: 1px solid var(--border-subtle);
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: center;
-  padding: 4px 6px env(safe-area-inset-bottom, 6px);
-  position: relative;
-  z-index: 10;
-}
-
-.dock-btn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 100%;
-  cursor: pointer;
-  transition: color 0.2s ease, transform 0.15s ease;
-}
-
-.dock-btn svg {
-  width: 24px;
-  height: 24px;
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.dock-btn span {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.dock-btn.active {
-  color: var(--accent-gold);
-}
-
-.dock-btn.active svg {
-  transform: translateY(-2px) scale(1.08);
-  filter: drop-shadow(0 0 6px var(--accent-gold-glow));
-}
-
-.dock-btn:active {
-  transform: scale(0.92);
-}
 
 /* ==========================================================================
    3. ЭКРАН ОНЛАЙН-РАДИО (ЭФИР)
