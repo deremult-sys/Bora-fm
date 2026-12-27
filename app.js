@@ -3806,15 +3806,13 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       ['#FF66B2', '#FF0055']  // Микс (маджента)
     ];
 
-    dockBtns.forEach((btn, idx) => {
+        dockBtns.forEach((btn, idx) => {
       const oldSvg = btn.querySelector('svg');
       if (oldSvg) oldSvg.remove();
       const [c1, c2] = pawGradients[idx % pawGradients.length];
       const gradId = `paw-grad-${idx}`;
-      const svg = document.createElementNS('http://w3.org', 'svg');
-      svg.setAttribute('viewBox', '0 0 36 36');
-      svg.setAttribute('class', 'paw-icon');
-      svg.innerHTML = `
+      const holder = document.createElement('div');
+      holder.innerHTML = `<svg viewBox="0 0 36 36" class="paw-icon">
         <defs>
           <radialGradient id="${gradId}" cx="35%" cy="30%" r="70%">
             <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
@@ -3827,9 +3825,10 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         <ellipse cx="14.5" cy="11.2" rx="2.8" ry="4" transform="rotate(-8 14.5 11.2)" fill="url(#${gradId})"/>
         <ellipse cx="21.5" cy="11.2" rx="2.8" ry="4" transform="rotate(8 21.5 11.2)" fill="url(#${gradId})"/>
         <ellipse cx="27.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(22 27.5 15.5)" fill="url(#${gradId})"/>
-      `;
-      btn.prepend(svg);
+      </svg>`;
+      btn.prepend(holder.firstElementChild);
     });
+
   }
 
    async function init() {
