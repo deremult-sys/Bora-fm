@@ -26,7 +26,6 @@
 
   const ALL_ZONES = [...LEVEL1_ZONES, ...LEVEL2_ZONES];
 
-  let initialized = false;
   let rafId = null;
 
   function getUnlockedLevel() {
@@ -44,27 +43,33 @@
     } catch (_) {}
   }
 
-  function initAudio() {
-    if (initialized) return;
-    initialized = true;
-    ALL_ZONES.forEach(z => {
-      const audio = new Audio();
-      audio.src = AUDIO_BASE + z.file;
-      audio.loop = true;
-      audio.preload = 'auto';
-      audio.volume = 0;
-      z.audio = audio;
-      z.fadeTimer = null;
-    });
+  function ensureZoneAudio(zone) {
+    if (zone.audio) return zone.audio;
+    const audio = new Audio();
+    audio.src = AUDIO_BASE + zone.file;
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.crossOrigin = 'anonymous';
+    audio.volume = 0;
+    zone.audio = audio;
+    zone.fadeTimer = null;
+    return audio;
   }
 
   function fadeZoneAudio(zone, turnOn) {
     clearInterval(zone.fadeTimer);
-    const audio = zone.audio;
-    if (!audio) return;
+    const audio = ensureZoneAudio(zone);
 
     if (turnOn) {
-      if (audio.paused) audio.play().catch(() => {});
+      if (audio.paused) {
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            audio.load();
+            audio.play().catch(() => {});
+          });
+        }
+      }
       zone.fadeTimer = setInterval(() => {
         const next = Math.min(zone.targetVol, audio.volume + 0.06);
         audio.volume = Number(next.toFixed(3));
@@ -86,14 +91,14 @@
   function stopLevelZones(zones, instant = false) {
     zones.forEach(z => {
       z.active = false;
+      clearInterval(z.fadeTimer);
       if (instant) {
         z.energy = 0;
-        clearInterval(z.fadeTimer);
         if (z.audio) {
           z.audio.pause();
           z.audio.volume = 0;
         }
-      } else {
+      } else if (z.audio) {
         fadeZoneAudio(z, false);
       }
     });
@@ -109,7 +114,6 @@
 
   function mount(container) {
     stopAll();
-    initAudio();
 
     const wrap = document.createElement('div');
     wrap.style.cssText = 'position:absolute;inset:0;background:#000000;z-index:5;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;';
@@ -120,7 +124,7 @@
 
     // Нижний переключатель уровней (появляется после открытия Уровня 2)
     const navBar = document.createElement('div');
-    navBar.style.cssText = 'position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:none;gap:14px;z-index:10;padding:6px 14px;border-radius:999px;background:rgba(12,16,24,0.72);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(6px);';
+    navBar.style.cssText = 'position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:none;gap:14px;z-index:10;padding:6px 14px;border-radius:999px;background:rgba(12,16,24,0.78);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(6px);';
     wrap.appendChild(navBar);
 
     container.appendChild(wrap);
@@ -136,12 +140,10 @@
     let unlockedLevel = getUnlockedLevel();
     let cipherProgress = 0;
     let cipherErrorFlash = 0;
-    let cipherSuccessFlash = 0;
 
-    // Состояние анимации перехода (0 — нет, >0 — идёт прилёт Солнца)
-    let transitionProgress = 0;
     let isTransitioning = false;
-    let sunArrival = 0; // 0..1 вылет Солнца из глубины космоса
+    let transitionProgress = 0;
+    let sunArrival = 0;
 
     const waves = [];
     let hoverZone = null;
@@ -161,7 +163,7 @@
         const active = currentLevel === item.lvl;
         btn.type = 'button';
         btn.textContent = item.label;
-        btn.style.cssText = `background:none;border:none;font:600 11px/1 system-ui,sans-serif;letter-spacing:1.2px;padding:4px 8px;border-radius:999px;cursor:pointer;transition:all .25s;color:${active ? item.color : 'rgba(255,255,255,0.45)'};text-shadow:${active ? '0 0 10px ' + item.color : 'none'};background:${active ? 'rgba(255,255,255,0.08)' : 'transparent'};`;
+        btn.style.cssText = `background:${active ? 'rgba(255,255,255,0.1)' : 'transparent'};border:none;font:600 11px/1 system-ui,sans-serif;letter-spacing:1.2px;padding:5px 10px;border-radius:999px;cursor:pointer;transition:all .25s;color:${active ? item.color : 'rgba(255,255,255,0.48)'};text-shadow:${active ? '0 0 10px ' + item.color : 'none'};`;
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (currentLevel === item.lvl || isTransitioning) return;
@@ -179,6 +181,8 @@
           transitionProgress = 0;
           sunArrival = 0;
         } else {
+          isTransitioning = false;
+          transitionProgress = 0;
           currentLevel = 2;
           sunArrival = 1;
         }
@@ -203,7 +207,7 @@
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cx = w * 0.5;
-      cy = h * 0.52;
+      cy = h * 0.50;
       sphereR = Math.min(w, h) * 0.35;
     }
 
@@ -253,10 +257,8 @@
       };
     });
 
-    // Координаты Солнца и зарождающейся Земли на Уровне 2
     function getLevel2Layout() {
       const ease = 1 - Math.pow(1 - Math.min(1, sunArrival), 3);
-      // Солнце прилетает из правого верхнего угла космоса в левую верхнюю орбиту
       const targetSunX = cx - sphereR * 0.62;
       const targetSunY = cy - sphereR * 0.52;
       const startSunX = w + 120;
@@ -266,7 +268,6 @@
       const sunY = startSunY + (targetSunY - startSunY) * ease;
       const sunR = sphereR * (0.25 + 0.33 * ease);
 
-      // В центре — остывающий прото-шар будущей Земли
       const earthX = cx + sphereR * 0.22;
       const earthY = cy + sphereR * 0.25;
       const earthR = sphereR * 0.68;
@@ -295,7 +296,7 @@
       if (currentLevel === 2) {
         const { sunX, sunY, sunR } = getLevel2Layout();
         let found = null;
-        let minD = sunR * 0.68;
+        let minD = sunR * 0.72;
         LEVEL2_ZONES.forEach(z => {
           const zx = sunX + z.ox * sunR;
           const zy = sunY + z.oy * sunR;
@@ -316,23 +317,18 @@
       const expectedId = CIPHER_SEQ[cipherProgress];
       if (zoneId === expectedId) {
         cipherProgress += 1;
-        cipherSuccessFlash = 1;
         if (cipherProgress >= CIPHER_SEQ.length) {
           unlockedLevel = 2;
           setUnlockedLevel(2);
           setTimeout(() => {
             switchLevel(2, true);
-          }, 320);
+          }, 280);
         }
+      } else if (zoneId === CIPHER_SEQ[0]) {
+        cipherProgress = 1;
       } else {
-        // Если нажали первый символ шифра заново — начинаем с 1, иначе сброс
-        if (zoneId === CIPHER_SEQ[0]) {
-          cipherProgress = 1;
-          cipherSuccessFlash = 0.7;
-        } else {
-          if (cipherProgress > 0) cipherErrorFlash = 1;
-          cipherProgress = 0;
-        }
+        if (cipherProgress > 0) cipherErrorFlash = 1;
+        cipherProgress = 0;
       }
     }
 
@@ -372,16 +368,13 @@
       hoverZone = getZoneAt(e.clientX - rect.left, e.clientY - rect.top);
     });
 
-    // Отрисовка шифра в верхней части экрана на Уровне 1
     function drawCipherLock(t) {
-      const topY = Math.max(28, cy - sphereR - 36);
+      const topY = Math.max(24, cy - sphereR - 30);
       const gap = 26;
       const startX = cx - ((CIPHER_SEQ.length - 1) * gap) / 2;
 
       if (cipherErrorFlash > 0) cipherErrorFlash = Math.max(0, cipherErrorFlash - 0.04);
-      if (cipherSuccessFlash > 0) cipherSuccessFlash = Math.max(0, cipherSuccessFlash - 0.05);
 
-      // Тонкая связующая линия замка
       ctx.save();
       ctx.strokeStyle = cipherErrorFlash > 0
         ? `rgba(255, 60, 80, ${(0.25 + cipherErrorFlash * 0.5).toFixed(2)})`
@@ -401,7 +394,6 @@
 
         const r = solved ? 6.5 : (isNext ? 5 + pulse * 1.2 : 4.2);
 
-        // Внешнее свечение кристалла
         const glow = ctx.createRadialGradient(x, topY, 1, x, topY, r * 3.2);
         glow.addColorStop(0, `rgba(${z.rgb}, ${solved ? 0.65 : (isNext ? 0.32 : 0.14)})`);
         glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -410,7 +402,6 @@
         ctx.arc(x, topY, r * 3.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Ромб-импульс
         ctx.save();
         ctx.translate(x, topY);
         ctx.rotate(Math.PI / 4);
@@ -430,7 +421,6 @@
       ctx.restore();
     }
 
-    // Отрисовка Уровня 1 (Сингулярность / Прото-сфера)
     function drawLevel1(t, compressFactor) {
       let activeCount = 0;
       LEVEL1_ZONES.forEach(z => {
@@ -451,42 +441,41 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      if (compressFactor > 0.35) {
-        LEVEL1_ZONES.forEach(z => {
-          const zx = cx + z.nx * effR;
-          const zy = cy + z.ny * effR;
-          const isHover = hoverZone === z;
-          const pulse = 0.5 + 0.5 * Math.sin(t * (z.active ? 5.5 : 2.2) + z.id);
+      // Кольца-тумблеры всегда рисуются по полному sphereR на Уровне 1
+      LEVEL1_ZONES.forEach(z => {
+        const zx = cx + z.nx * sphereR;
+        const zy = cy + z.ny * sphereR;
+        const isHover = hoverZone === z;
+        const pulse = 0.5 + 0.5 * Math.sin(t * (z.active ? 5.5 : 2.2) + z.id);
 
-          const glowR = effR * (0.34 + z.energy * 0.22 + pulse * 0.04);
-          const alpha = (z.active
-            ? (0.32 + pulse * 0.16)
-            : (isHover ? 0.16 : 0.07 + pulse * 0.03)) * compressFactor;
+        const glowR = sphereR * (0.34 + z.energy * 0.22 + pulse * 0.04);
+        const alpha = (z.active
+          ? (0.32 + pulse * 0.16)
+          : (isHover ? 0.16 : 0.07 + pulse * 0.03)) * compressFactor;
 
-          const g = ctx.createRadialGradient(zx, zy, 2, zx, zy, glowR);
-          g.addColorStop(0, `rgba(${z.rgb}, ${alpha.toFixed(3)})`);
-          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, w, h);
+        const g = ctx.createRadialGradient(zx, zy, 2, zx, zy, glowR);
+        g.addColorStop(0, `rgba(${z.rgb}, ${alpha.toFixed(3)})`);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
 
-          ctx.save();
-          ctx.strokeStyle = `rgba(${z.rgb}, ${((z.active ? 0.85 : (isHover ? 0.45 : 0.22)) * compressFactor).toFixed(2)})`;
-          ctx.lineWidth = z.active ? 2 : 1.1;
-          if (z.active) {
-            ctx.shadowColor = z.color;
-            ctx.shadowBlur = 14;
-          }
-          ctx.beginPath();
-          ctx.arc(zx, zy, effR * (0.14 + z.energy * 0.04 + pulse * 0.01), 0, Math.PI * 2);
-          ctx.stroke();
+        ctx.save();
+        ctx.strokeStyle = `rgba(${z.rgb}, ${((z.active ? 0.85 : (isHover ? 0.45 : 0.25)) * compressFactor).toFixed(2)})`;
+        ctx.lineWidth = z.active ? 2.2 : 1.2;
+        if (z.active) {
+          ctx.shadowColor = z.color;
+          ctx.shadowBlur = 14;
+        }
+        ctx.beginPath();
+        ctx.arc(zx, zy, sphereR * (0.32 + z.energy * 0.03), 0, Math.PI * 2);
+        ctx.stroke();
 
-          ctx.fillStyle = z.active ? '#FFFFFF' : `rgba(${z.rgb}, ${(0.45 * compressFactor).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(zx, zy, z.active ? 3.5 + pulse * 1.5 : 2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        });
-      }
+        ctx.fillStyle = z.active ? '#FFFFFF' : `rgba(${z.rgb}, ${(0.5 * compressFactor).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(zx, zy, z.active ? 3.5 + pulse * 1.5 : 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
 
       const rotY = Math.sin(t * 0.35) * 0.45 + t * (0.18 + (1 - compressFactor) * 2.5);
       const rotX = Math.cos(t * 0.28) * 0.28;
@@ -538,12 +527,12 @@
           if (d2 < maxDist * maxDist) {
             const distRatio = 1 - Math.sqrt(d2) / maxDist;
             const energyBoost = Math.max(a.zone.energy, b.zone.energy);
-            const lineAlpha = distRatio * (0.16 + energyBoost * 0.52);
+            const lineAlpha = distRatio * (0.18 + energyBoost * 0.52);
 
             ctx.strokeStyle = energyBoost > 0.15
               ? `rgba(${a.zone.energy >= b.zone.energy ? a.zone.rgb : b.zone.rgb}, ${lineAlpha.toFixed(3)})`
               : `rgba(140, 180, 220, ${lineAlpha.toFixed(3)})`;
-            ctx.lineWidth = 0.8 + energyBoost * 0.9;
+            ctx.lineWidth = 0.85 + energyBoost * 0.9;
             ctx.beginPath();
             ctx.moveTo(a.sx, a.sy);
             ctx.lineTo(b.sx, b.sy);
@@ -557,13 +546,13 @@
         const p = projected[i];
         const e = p.zone.energy;
         const flicker = 0.78 + 0.22 * Math.sin(t * 4.5 + p.phase);
-        const nodeAlpha = Math.min(1, (0.32 + e * 0.68) * flicker);
+        const nodeAlpha = Math.min(1, (0.35 + e * 0.65) * flicker);
 
         ctx.fillStyle = `rgba(${p.zone.rgb}, ${nodeAlpha.toFixed(3)})`;
         ctx.shadowColor = p.zone.color;
         ctx.shadowBlur = e > 0.1 ? 14 : 5;
         ctx.beginPath();
-        ctx.arc(p.sx, p.sy, Math.max(1.4, p.size), 0, Math.PI * 2);
+        ctx.arc(p.sx, p.sy, Math.max(1.5, p.size), 0, Math.PI * 2);
         ctx.fill();
 
         if ((e > 0.4 || compressFactor < 0.6) && p.z < 0.2) {
@@ -576,7 +565,6 @@
       ctx.restore();
     }
 
-    // Отрисовка Уровня 2: Прилетевшее Солнце (2 звука) + формирующаяся прото-Земля
     function drawLevel2(t) {
       if (sunArrival < 1) {
         sunArrival = Math.min(1, sunArrival + 0.016);
@@ -590,7 +578,6 @@
       const sunEnergy = Math.max(LEVEL2_ZONES[0].energy, LEVEL2_ZONES[1].energy);
       const { sunX, sunY, sunR, earthX, earthY, earthR, ease } = getLevel2Layout();
 
-      // 1. Хвост-шлейф прилёта Солнца (во время движения)
       if (ease < 0.99) {
         const tailGrad = ctx.createLinearGradient(sunX, sunY, w + 140, -140);
         tailGrad.addColorStop(0, `rgba(255, 190, 40, ${(0.55 * (1 - ease)).toFixed(2)})`);
@@ -604,21 +591,20 @@
         ctx.stroke();
       }
 
-      // 2. Формирующаяся прото-Земля в центре (остывающая полигональная сфера)
+      // Прото-Земля в центре
       ctx.save();
       const earthGlow = ctx.createRadialGradient(
         earthX - earthR * 0.35, earthY - earthR * 0.35, earthR * 0.05,
         earthX, earthY, earthR * 1.15
       );
-      earthGlow.addColorStop(0, `rgba(60, 175, 255, ${(0.16 + sunEnergy * 0.14).toFixed(3)})`);
-      earthGlow.addColorStop(0.55, 'rgba(18, 55, 95, 0.12)');
+      earthGlow.addColorStop(0, `rgba(60, 175, 255, ${(0.18 + sunEnergy * 0.14).toFixed(3)})`);
+      earthGlow.addColorStop(0.55, 'rgba(18, 55, 95, 0.14)');
       earthGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = earthGlow;
       ctx.beginPath();
       ctx.arc(earthX, earthY, earthR * 1.15, 0, Math.PI * 2);
       ctx.fill();
 
-      // Полигональная сетка зарождающейся Земли
       const eRot = t * 0.12;
       const eNodes = nodes.slice(0, 46).map(n => {
         const x1 = n.bx * Math.cos(eRot) - n.bz * Math.sin(eRot);
@@ -631,8 +617,8 @@
         };
       });
 
-      ctx.strokeStyle = `rgba(56, 168, 255, ${(0.14 + sunEnergy * 0.10).toFixed(2)})`;
-      ctx.lineWidth = 0.75;
+      ctx.strokeStyle = `rgba(56, 168, 255, ${(0.16 + sunEnergy * 0.10).toFixed(2)})`;
+      ctx.lineWidth = 0.8;
       const eMaxD = earthR * 0.58;
       for (let i = 0; i < eNodes.length; i++) {
         for (let j = i + 1; j < eNodes.length; j++) {
@@ -646,14 +632,14 @@
         }
       }
       eNodes.forEach(p => {
-        ctx.fillStyle = p.z < 0 ? 'rgba(95, 210, 255, 0.35)' : 'rgba(40, 110, 170, 0.16)';
+        ctx.fillStyle = p.z < 0 ? 'rgba(95, 210, 255, 0.38)' : 'rgba(40, 110, 170, 0.18)';
         ctx.beginPath();
         ctx.arc(p.sx, p.sy, 1.5, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.restore();
 
-      // 3. Огненное 3D-Солнце с протуберанцами
+      // Огненное 3D-Солнце с протуберанцами
       ctx.save();
       const coronaR = sunR * (1.85 + sunEnergy * 0.45 + 0.06 * Math.sin(t * 3));
       const coronaGrad = ctx.createRadialGradient(sunX, sunY, sunR * 0.15, sunX, sunY, coronaR);
@@ -666,7 +652,6 @@
       ctx.arc(sunX, sunY, coronaR, 0, Math.PI * 2);
       ctx.fill();
 
-      // Полигональные протуберанцы и каркас Солнца
       ctx.globalCompositeOperation = 'lighter';
       const sRotY = t * 0.32;
       const sRotX = Math.sin(t * 0.25) * 0.3;
@@ -721,7 +706,7 @@
       });
       ctx.restore();
 
-      // 4. Две интерактивные звуковые зоны внутри Солнца
+      // Две интерактивные зоны внутри Солнца
       if (ease > 0.85) {
         LEVEL2_ZONES.forEach((z, idx) => {
           const zx = sunX + z.ox * sunR;
@@ -730,17 +715,17 @@
           const pulse = 0.5 + 0.5 * Math.sin(t * (z.active ? 6 : 2.5) + idx);
 
           ctx.save();
-          ctx.strokeStyle = `rgba(${z.rgb}, ${(z.active ? 0.95 : (isHover ? 0.65 : 0.38)).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(${z.rgb}, ${(z.active ? 0.95 : (isHover ? 0.65 : 0.42)).toFixed(2)})`;
           ctx.lineWidth = z.active ? 2.2 : 1.3;
           if (z.active) {
             ctx.shadowColor = z.color;
             ctx.shadowBlur = 16;
           }
           ctx.beginPath();
-          ctx.arc(zx, zy, sunR * (0.24 + z.energy * 0.07 + pulse * 0.02), 0, Math.PI * 2);
+          ctx.arc(zx, zy, sunR * (0.26 + z.energy * 0.07 + pulse * 0.02), 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.fillStyle = z.active ? '#FFFFFF' : `rgba(${z.rgb}, 0.75)`;
+          ctx.fillStyle = z.active ? '#FFFFFF' : `rgba(${z.rgb}, 0.8)`;
           ctx.beginPath();
           ctx.arc(zx, zy, z.active ? 4 + pulse * 1.5 : 2.5, 0, Math.PI * 2);
           ctx.fill();
@@ -760,11 +745,10 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, w, h);
 
-      // Анимация сжатия Уровня 1 и вспышки перехода
       if (isTransitioning) {
-        transitionProgress += 0.022;
+        transitionProgress += 0.024;
         if (transitionProgress < 0.55) {
-          const comp = Math.max(0.04, 1 - (transitionProgress / 0.55) * 0.96);
+          const comp = Math.max(0.05, 1 - (transitionProgress / 0.55) * 0.95);
           drawLevel1(t, comp);
         } else {
           if (currentLevel !== 2) {
@@ -772,7 +756,6 @@
             sunArrival = 0;
           }
           drawLevel2(t);
-          // Вспышка сверхновой в момент сжатия
           const flashLife = Math.max(0, 1 - (transitionProgress - 0.55) / 0.45);
           if (flashLife > 0) {
             const flashGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, sphereR * 2.2 * (1.2 - flashLife * 0.5));
@@ -794,7 +777,6 @@
         drawLevel2(t);
       }
 
-      // Кольцевые волны при нажатии на зоны
       for (let i = waves.length - 1; i >= 0; i--) {
         const wv = waves[i];
         wv.life -= 0.03;
