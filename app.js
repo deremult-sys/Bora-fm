@@ -3487,10 +3487,11 @@
   }
 
   function createMixArtifactIcon(key, border, glow) {
-    const svgNS = 'http://w3.org';
+        const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 64 64');
-    svg.style.cssText = `width:52px;height:52px;overflow:visible;filter:drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 2px #FFFFFF);`;
+    svg.setAttribute('style', `width:52px;height:52px;overflow:visible;filter:drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
 
     const make = (tag, attrs) => {
       const node = document.createElementNS(svgNS, tag);
