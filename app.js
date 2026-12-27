@@ -95,57 +95,72 @@
     }
   ];
 
-  const MIX_SECTIONS = [
-      {
+    const MIX_SECTIONS = [
+    {
       key: 'stories',
       title: 'Истории',
       file: 'mix-stories.json',
       theme: 'horizon',
-      color: 'rgba(245, 176, 65, 0.22)',
-      border: 'rgba(245, 176, 65, 0.65)'
+      color: 'rgba(245, 176, 65, 0.26)',
+      border: '#FFD166',
+      glow: 'rgba(255, 209, 102, 0.65)'
     },
     {
       key: 'humor',
       title: 'Юмор',
       file: 'mix-humor.json',
       theme: 'humor',
-      color: 'rgba(255, 107, 107, 0.28)',
-      border: 'rgba(255, 217, 61, 0.85)'
+      color: 'rgba(255, 77, 109, 0.28)',
+      border: '#FF4D6D',
+      glow: 'rgba(255, 77, 109, 0.68)'
     },
-
     {
       key: 'sad',
       title: 'Грусть',
       file: 'mix-sad.json',
       theme: 'sky',
-      color: 'rgba(133, 193, 233, 0.20)',
-      border: 'rgba(133, 193, 233, 0.62)'
+      color: 'rgba(56, 189, 248, 0.25)',
+      border: '#38BDF8',
+      glow: 'rgba(56, 189, 248, 0.65)'
     },
     {
       key: 'mix',
       title: 'Воля',
       file: 'mix-mix.json',
       theme: 'cosmos',
-      color: 'rgba(162, 155, 254, 0.22)',
-      border: 'rgba(162, 155, 254, 0.65)'
+      color: 'rgba(168, 85, 247, 0.28)',
+      border: '#C084FC',
+      glow: 'rgba(192, 132, 252, 0.68)'
     },
-         {
+    {
       key: 'books',
       title: 'Книги',
       file: 'mix-books.json',
       theme: 'books',
-      color: 'rgba(212, 163, 89, 0.26)',
-      border: 'rgba(245, 176, 65, 0.82)'
+      color: 'rgba(52, 211, 153, 0.24)',
+      border: '#34D399',
+      glow: 'rgba(52, 211, 153, 0.65)'
     },
-{
+    {
       key: 'pereskaz',
-      title: 'Пересказ',
+      title: 'Сказ',
       file: 'mix-pereskaz.json',
       theme: 'pereskaz',
-      color: 'rgba(155, 89, 182, 0.28)',
-      border: 'rgba(0, 245, 212, 0.78)'
+      color: 'rgba(0, 245, 212, 0.26)',
+      border: '#00F5D4',
+      glow: 'rgba(0, 245, 212, 0.68)'
+    },
+    {
+      key: 'kotel',
+      title: 'Микс',
+      file: 'mix-all.json',
+      theme: 'humor',
+      color: 'rgba(251, 146, 60, 0.28)',
+      border: '#FB923C',
+      glow: 'rgba(251, 146, 60, 0.72)'
     }
   ];
+
 
  const EXACT_FILE_OVERRIDES = {
     45: '45-religion.m4a',
@@ -3471,6 +3486,85 @@
     };
   }
 
+  function createMixArtifactIcon(key, border, glow) {
+    const svgNS = 'http://w3.org';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 64 64');
+    svg.style.cssText = `width:52px;height:52px;overflow:visible;filter:drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 2px #FFFFFF);`;
+
+    const make = (tag, attrs) => {
+      const node = document.createElementNS(svgNS, tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      return node;
+    };
+
+    if (key === 'stories') {
+      // Старинная светящаяся карта со складками и крестиком маршрута
+      svg.append(
+        make('path', { d: 'M10 16 L24 12 L40 17 L54 13 L54 48 L40 52 L24 47 L10 51 Z', fill: 'rgba(255,209,102,0.16)', stroke: border, 'stroke-width': '2.4', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M24 12 L24 47 M40 17 L40 52', stroke: border, 'stroke-width': '1.4', 'stroke-dasharray': '3 3', opacity: '0.75' }),
+        make('path', { d: 'M17 38 Q26 24 34 32 T46 24', fill: 'none', stroke: '#FFF3B0', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-dasharray': '3 3' }),
+        make('path', { d: 'M44 21 L49 26 M49 21 L44 26', stroke: '#FF6B6B', 'stroke-width': '2.4', 'stroke-linecap': 'round' })
+      );
+    } else if (key === 'humor') {
+      // Смеющийся открытый рот с неоновыми губами и улыбкой
+      svg.append(
+        make('path', { d: 'M12 28 Q22 20 32 25 Q42 20 52 28 Q46 49 32 49 Q18 49 12 28 Z', fill: 'rgba(255,77,109,0.24)', stroke: border, 'stroke-width': '2.5', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M16 30 Q32 34 48 30', fill: 'none', stroke: '#FFFFFF', 'stroke-width': '2.4', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M23 43 Q32 38 41 43', fill: 'none', stroke: '#FFB3C1', 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
+        make('circle', { cx: '14', cy: '18', r: '2', fill: '#FFE599' }),
+        make('circle', { cx: '51', cy: '17', r: '1.8', fill: '#FFE599' })
+      );
+    } else if (key === 'sad') {
+      // Выразительные грустные глаза со светящейся слезинкой
+      svg.append(
+        make('path', { d: 'M8 29 Q18 21 28 29 Q18 36 8 29 Z', fill: 'rgba(56,189,248,0.18)', stroke: border, 'stroke-width': '2.2' }),
+        make('path', { d: 'M36 29 Q46 21 56 29 Q46 36 36 29 Z', fill: 'rgba(56,189,248,0.18)', stroke: border, 'stroke-width': '2.2' }),
+        make('circle', { cx: '18', cy: '29', r: '3.2', fill: '#E0F2FE' }),
+        make('circle', { cx: '46', cy: '29', r: '3.2', fill: '#E0F2FE' }),
+        make('path', { d: 'M11 21 Q18 18 25 22 M39 22 Q46 18 53 21', fill: 'none', stroke: border, 'stroke-width': '1.8', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M49 36 C49 36 53 42 53 45 A4 4 0 1 1 45 45 C45 42 49 36 49 36 Z', fill: '#7DD3FC', stroke: '#FFFFFF', 'stroke-width': '1.2' })
+      );
+    } else if (key === 'mix') {
+      // Мощный сжатый кулак воли с энергетическими волнами
+      svg.append(
+        make('rect', { x: '18', y: '18', width: '28', height: '24', rx: '8', fill: 'rgba(192,132,252,0.24)', stroke: border, 'stroke-width': '2.4' }),
+        make('path', { d: 'M25 18 V29 M32 18 V29 M39 18 V29', stroke: border, 'stroke-width': '2', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M18 30 H34 Q38 30 38 34 Q38 37 33 37 H22', fill: 'none', stroke: '#F3E8FF', 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M22 42 L20 52 H44 L42 42', fill: 'rgba(192,132,252,0.16)', stroke: border, 'stroke-width': '2.2', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M12 16 L15 19 M52 16 L49 19 M32 9 V13', stroke: '#FFFFFF', 'stroke-width': '2', 'stroke-linecap': 'round' })
+      );
+    } else if (key === 'books') {
+      // Раскрытая светящаяся книга с парящими искрами знаний
+      svg.append(
+        make('path', { d: 'M10 19 Q21 16 32 22 Q43 16 54 19 V47 Q43 44 32 50 Q21 44 10 47 Z', fill: 'rgba(52,211,153,0.2)', stroke: border, 'stroke-width': '2.3', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M32 22 V50', stroke: '#FFFFFF', 'stroke-width': '2' }),
+        make('path', { d: 'M15 27 Q23 25 28 28 M15 34 Q23 32 28 35 M36 28 Q41 25 49 27 M36 35 Q41 32 49 34', fill: 'none', stroke: '#A7F3D0', 'stroke-width': '1.6', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M32 10 L33.5 13.5 L37 15 L33.5 16.5 L32 20 L30.5 16.5 L27 15 L30.5 13.5 Z', fill: '#FFE599' })
+      );
+    } else if (key === 'pereskaz') {
+      // Резная треугольная балалайка для раздела «Сказ»
+      svg.append(
+        make('path', { d: 'M14 48 L27 24 L40 37 Z', fill: 'rgba(0,245,212,0.24)', stroke: border, 'stroke-width': '2.4', 'stroke-linejoin': 'round' }),
+        make('circle', { cx: '27', cy: '36', r: '3.2', fill: '#060918', stroke: '#FFFFFF', 'stroke-width': '1.5' }),
+        make('line', { x1: '33', y1: '30', x2: '50', y2: '13', stroke: border, 'stroke-width': '3.2', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M48 11 L53 16 L56 12 L51 8 Z', fill: border }),
+        make('line', { x1: '21', y1: '42', x2: '51', y2: '12', stroke: '#FFFFFF', 'stroke-width': '1', opacity: '0.85' })
+      );
+    } else {
+      // Кастрюля с поварёшкой и неоновыми пузырьками для нового раздела «Микс»
+      svg.append(
+        make('path', { d: 'M16 28 H48 V45 Q48 51 42 51 H22 Q16 51 16 45 Z', fill: 'rgba(251,146,60,0.26)', stroke: border, 'stroke-width': '2.4', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M11 32 H16 M48 32 H53', stroke: border, 'stroke-width': '2.8', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M36 28 L47 13 Q50 10 53 13', fill: 'none', stroke: '#FFF3B0', 'stroke-width': '2.8', 'stroke-linecap': 'round' }),
+        make('circle', { cx: '25', cy: '21', r: '2.5', fill: '#00F5D4' }),
+        make('circle', { cx: '32', cy: '16', r: '3.2', fill: '#FFD166' }),
+        make('circle', { cx: '29', cy: '24', r: '1.8', fill: '#FF4D6D' })
+      );
+    }
+    return svg;
+  }
+
   function renderMixView() {
     clearStage();
     if (state.mix.slideTimer) {
@@ -3478,37 +3572,70 @@
       state.mix.slideTimer = null;
     }
 
+    if (!document.getElementById('bora-mix-levitate-style')) {
+      const st = document.createElement('style');
+      st.id = 'bora-mix-levitate-style';
+      st.textContent = `
+        @keyframes boraArtifactFloat {
+          0%, 100% { transform: translateY(0px) scale(1); }
+          50% { transform: translateY(-7px) scale(1.03); }
+        }
+        .mix-artifact-btn:active { transform: scale(0.93) !important; }
+      `;
+      document.head.appendChild(st);
+    }
+
     if (!state.mix.sectionKey) {
       state.mix.selectedItemId = null;
       const wrap = el('div', 'mix-hub');
-      wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:18px;';
+      wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;padding:4px 0;';
 
-      const label = el('div', 'playlist-breadcrumb', 'Микс • Выберите настроение');
+      const label = el('div', 'playlist-breadcrumb', 'Микс • Выберите стихию');
       const grid = el('div', 'mix-circles-grid');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(126px, 148px));gap:18px;justify-content:center;align-items:center;';
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(132px, 154px));gap:10px 14px;justify-content:center;align-items:center;';
 
-      MIX_SECTIONS.forEach(sec => {
-        const circle = el('button', 'mix-circle-btn');
-        circle.style.cssText = `width:136px;height:136px;border-radius:50%;border:1.5px solid ${sec.border};background:radial-gradient(circle at 30% 30%, ${sec.color}, rgba(7,12,28,0.86));box-shadow:0 10px 28px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;font-size:1.05rem;font-weight:700;letter-spacing:0.03em;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform 0.18s ease, box-shadow 0.18s ease;`;
+      MIX_SECTIONS.forEach((sec, idx) => {
+        const cardBtn = el('button', 'mix-artifact-btn');
+        const delay = (idx * 0.35).toFixed(2);
+        const isLast = idx === MIX_SECTIONS.length - 1;
+        cardBtn.style.cssText = [
+          isLast ? 'grid-column: 1 / -1; justify-self: center; width: 164px;' : 'width: 100%;',
+          'padding: 10px 8px',
+          'border-radius: 20px',
+          `border: 1.5px solid ${sec.border}`,
+          `background: radial-gradient(circle at 50% 25%, ${sec.color}, rgba(7,12,28,0.82))`,
+          `box-shadow: 0 10px 26px rgba(0,0,0,0.55), inset 0 0 16px ${sec.color}`,
+          'color: #F4F7FB',
+          'font-family: inherit',
+          'cursor: pointer',
+          'display: flex',
+          'flex-direction: column',
+          'align-items: center',
+          'justify-content: center',
+          'gap: 4px',
+          `animation: boraArtifactFloat 3.4s ease-in-out ${delay}s infinite`
+        ].join(';');
 
+        const iconSvg = createMixArtifactIcon(sec.key, sec.border, sec.glow || sec.border);
         const titleSpan = el('span', '', sec.title);
-                        const subText = sec.key === 'humor' ? 'Видео 2, аудио 15'
+        titleSpan.style.cssText = 'font-size:0.98rem;font-weight:800;letter-spacing:0.03em;text-shadow:0 2px 8px rgba(0,0,0,0.8);';
+
+        const subText = sec.key === 'humor' ? 'Видео 2, аудио 15'
           : (sec.key === 'books' ? '6 разборов'
           : (sec.key === 'stories' ? '15 выпусков'
           : (sec.key === 'sad' ? '6 треков'
-          : (sec.key === 'pereskaz' ? '8 треков' : '13 песен'))));
-
-
+          : (sec.key === 'pereskaz' ? '8 сказов'
+          : (sec.key === 'kotel' ? 'Общий котёл' : '13 песен')))));
 
         const subSpan = el('span', '', subText);
-        subSpan.style.cssText = 'font-size:0.72rem;font-weight:400;opacity:0.82;letter-spacing:0.04em;';
+        subSpan.style.cssText = 'font-size:0.7rem;font-weight:500;opacity:0.84;letter-spacing:0.03em;';
 
-        circle.append(titleSpan, subSpan);
-        circle.addEventListener('click', () => {
+        cardBtn.append(iconSvg, titleSpan, subSpan);
+        cardBtn.addEventListener('click', () => {
           state.mix.selectedItemId = null;
           openMixSection(sec);
         });
-        grid.appendChild(circle);
+        grid.appendChild(cardBtn);
       });
 
       wrap.append(label, grid);
@@ -3519,7 +3646,7 @@
     const sec = MIX_SECTIONS.find(s => s.key === state.mix.sectionKey) || MIX_SECTIONS[0];
     const tracks = state.mix.cache[sec.key] || [];
     const isHumor = sec.key === 'humor';
-       const glassCardStyle = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;background:rgba(15,20,40,0.52);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.14);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.55);';
+    const glassCardStyle = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;background:rgba(15,20,40,0.52);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.14);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.55);';
     const glassNavBtnStyle = 'flex:1;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);color:#F4F7FB;font-size:0.84rem;font-weight:500;cursor:pointer;transition:background 0.2s ease;';
     const isBooks = sec.key === 'books';
 
