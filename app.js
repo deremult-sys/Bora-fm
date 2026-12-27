@@ -445,6 +445,9 @@
          if (window.BoraGameDuo && window.BoraGameDuo.stop) {
       window.BoraGameDuo.stop();
     }
+    if (window.BoraGameBam && window.BoraGameBam.stop) {
+      window.BoraGameBam.stop();
+    }
 
   }
 
@@ -564,6 +567,11 @@
     if (viewName !== 'games' && window.BoraGameLuca) {
       window.BoraGameLuca.stop();
     }
+         if (viewName !== 'games') {
+      if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
+      if (window.BoraGameBam && window.BoraGameBam.stop) window.BoraGameBam.stop();
+    }
+
     if (viewName !== 'media' && state.media.slideshowTimer) {
       clearInterval(state.media.slideshowTimer);
       state.media.slideshowTimer = null;
@@ -2287,77 +2295,208 @@
   /* ========================================================================
      СТАРТОВЫЙ ЭКРАН РАЗДЕЛА «ИГРЫ»: ВЫБОР МЕЖДУ «ЭВО» И «ДУО»
      ======================================================================== */
+ 
   function renderGamesHub() {
     clearStage();
     if (window.BoraGameLuca && window.BoraGameLuca.stop) window.BoraGameLuca.stop();
     if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
+    if (window.BoraGameBam && window.BoraGameBam.stop) window.BoraGameBam.stop();
 
     const hub = el('div', '');
-    hub.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:6px 2px;';
+    hub.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:6px 4px;';
 
     const topTitle = el('h2', '', 'Игры Bora FM');
-    topTitle.style.cssText = 'text-align:center;font-size:17px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#F5B041;margin-bottom:2px;';
+    topTitle.style.cssText = 'text-align:center;font-size:16px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#F5B041;margin:0;';
+
+    const grid = el('div', '');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, 1fr);gap:12px;width:100%;';
 
     const evoBest = Number(localStorage.getItem('bora_luca_best') || 0);
     const duoBest = Number(localStorage.getItem('bora_duo_best') || 0);
+    const bamBest = Number(localStorage.getItem('bora_bam_best') || 0);
 
-    function makeGameCard(title, badge, desc, bestVal, accentColor, onLaunch) {
-      const card = el('div', 'info-panel');
-      card.style.cssText = `border:1.5px solid ${accentColor};box-shadow:0 0 22px rgba(0,0,0,0.65), inset 0 0 18px rgba(255,255,255,0.04);gap:8px;padding:16px;`;
+    function mountTileLiveArt(canvas, mode, accent) {
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = 150;
+      const h = 112;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const rowTop = el('div', '');
-      rowTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+      function draw(now) {
+        if (!document.body.contains(canvas)) return;
+        const t = now * 0.001;
+        ctx.clearRect(0, 0, w, h);
 
-      const nameEl = el('div', '', title);
-      nameEl.style.cssText = `font-size:26px;font-weight:900;letter-spacing:0.12em;color:${accentColor};text-shadow:0 0 14px ${accentColor};line-height:1;`;
+        const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, 68);
+        g.addColorStop(0, accent + '44');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
 
-      const bestLamp = el('span', 'nixie-tube' + (accentColor === '#00F5FF' ? ' freon' : ''), `РЕКОРД: ${bestVal}`);
-      rowTop.append(nameEl, bestLamp);
+        if (mode === 'evo') {
+          for (let i = -5; i <= 5; i++) {
+            const x = w * 0.5 + i * 11;
+            const a = t * 2.6 + i * 0.5;
+            const y1 = h * 0.5 + Math.sin(a) * 24;
+            const y2 = h * 0.5 - Math.sin(a) * 24;
+            ctx.strokeStyle = 'rgba(232,238,245,0.28)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x, y1);
+            ctx.lineTo(x, y2);
+            ctx.stroke();
 
-      const subEl = el('div', '', badge);
-      subEl.style.cssText = 'font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#E8EEF5;';
+            ctx.fillStyle = '#39FF14';
+            ctx.beginPath();
+            ctx.arc(x, y1, 3.2, 0, Math.PI * 2);
+            ctx.fill();
 
-      const descEl = el('p', '', desc);
-      descEl.style.cssText = 'font-size:12.5px;color:var(--text-muted);line-height:1.4;';
+            ctx.fillStyle = '#5DADE2';
+            ctx.beginPath();
+            ctx.arc(x, y2, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (mode === 'duo') {
+          const syms = ['🪐', '𓂀', '🦖', '⚛️'];
+          for (let k = 0; k < 2; k++) {
+            const cx = w * (k === 0 ? 0.34 : 0.66);
+            const cy = h * 0.5 + Math.sin(t * 2.4 + k * Math.PI) * 5;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(t * (k === 0 ? 1.4 : -1.4));
+            ctx.strokeStyle = k === 0 ? '#00F5FF' : '#BC13FE';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
 
-      const playBtn = el('button', 'action-link-btn', `Играть в ${title}`);
-      playBtn.style.cssText = `background:${accentColor};color:#050A18;font-weight:800;margin-top:2px;`;
-      playBtn.addEventListener('click', () => {
-        muteRadioForExternalMedia();
-        onLaunch();
-      });
+            ctx.font = '20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(syms[(Math.floor(t * 0.8) + k) % syms.length], cx, cy + 1);
+          }
+        } else if (mode === 'bam') {
+          const p1x = w * 0.32 + Math.sin(t * 1.8) * 10;
+          const p2x = w * 0.68 + Math.cos(t * 1.5) * 10;
+          const eggY = 34 + ((t * 48) % 58);
 
-      card.append(rowTop, subEl, descEl, playBtn);
-      return card;
+          ctx.font = '22px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🐧', p1x, 26 + Math.sin(t * 3) * 2);
+          ctx.fillText('🐧', p2x, 30 + Math.cos(t * 3) * 2);
+          ctx.fillText('🐸', w * 0.5 + Math.sin(t * 2.2) * 22, 66);
+
+          ctx.fillStyle = '#FFD166';
+          ctx.beginPath();
+          ctx.ellipse(p1x, eggY, 4.5, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          for (let s = 0; s < 10; s++) {
+            const sx = ((s * 29 + t * 18) % w);
+            const sy = ((s * 19 + t * 28) % h);
+            ctx.beginPath();
+            ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          const r = 22 + Math.sin(t * 2.5) * 4;
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.5, r, t, t + Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#E8EEF5';
+          ctx.font = 'bold 22px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('?', w * 0.5, h * 0.5 + 1);
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      requestAnimationFrame(draw);
     }
 
-    const cardEvo = makeGameCard(
-      'ЭВО',
-      '8 эпох Земли • Цепь ДНК',
-      'Управляйте клетками LUCA двумя пальцами, удлиняйте спираль ДНК, наполняйте песочные часы и побеждайте Боссов.',
-      evoBest,
-      '#39FF14',
-      () => {
-        clearStage();
-        if (window.BoraGameLuca) window.BoraGameLuca.mount(stageContent);
-      }
-    );
+    function makeGameTile(title, mode, bestVal, accentColor, onLaunch) {
+      const tile = el('button', '');
+      tile.type = 'button';
+      tile.style.cssText = [
+        'position: relative',
+        'display: flex',
+        'flex-direction: column',
+        'align-items: center',
+        'justify-content: space-between',
+        'padding: 10px 8px 11px',
+        'border-radius: 20px',
+        `border: 1.5px solid ${accentColor}`,
+        `background: radial-gradient(circle at 50% 25%, ${accentColor}22, rgba(7,12,28,0.88))`,
+        `box-shadow: 0 10px 24px rgba(0,0,0,0.58), inset 0 0 14px ${accentColor}22`,
+        'cursor: pointer',
+        'font-family: inherit',
+        'transition: transform 0.16s ease'
+      ].join(';');
 
-    const cardDuo = makeGameCard(
-      'ДУО',
-      'Двойной тап • Клинопись и Барабаны Боссов',
-      'Ищите пары символов эпох двумя пальцами, следите за табло «Найди» и останавливайте двойные барабаны в лапах Боссов!',
-      duoBest,
-      '#00F5FF',
-      () => {
-        clearStage();
-        if (window.BoraGameDuo) window.BoraGameDuo.mount(stageContent, renderGamesHub);
-      }
-    );
+      tile.addEventListener('pointerdown', () => { tile.style.transform = 'scale(0.95)'; });
+      tile.addEventListener('pointerup', () => { tile.style.transform = 'scale(1)'; });
+      tile.addEventListener('pointerleave', () => { tile.style.transform = 'scale(1)'; });
 
-    hub.append(topTitle, cardEvo, cardDuo);
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'width:100%;height:96px;display:block;border-radius:12px;';
+
+      const nameEl = el('div', '', title);
+      nameEl.style.cssText = `font-size:20px;font-weight:900;letter-spacing:0.12em;color:${accentColor};text-shadow:0 0 12px ${accentColor};margin-top:4px;`;
+
+      const subEl = el('div', '', mode === 'soon' ? 'Скоро • 4-я игра' : `Рекорд: ${bestVal}`);
+      subEl.style.cssText = 'font-size:10.5px;font-weight:700;color:rgba(232,238,245,0.8);margin-top:2px;';
+
+      tile.append(canvas, nameEl, subEl);
+      mountTileLiveArt(canvas, mode, accentColor);
+
+      if (onLaunch) {
+        tile.addEventListener('click', () => {
+          muteRadioForExternalMedia();
+          onLaunch();
+        });
+      } else {
+        tile.style.opacity = '0.72';
+        tile.style.cursor = 'default';
+      }
+
+      return tile;
+    }
+
+    const tileEvo = makeGameTile('ЭВО', 'evo', evoBest, '#39FF14', () => {
+      clearStage();
+      if (window.BoraGameLuca) window.BoraGameLuca.mount(stageContent);
+    });
+
+    const tileDuo = makeGameTile('ДУО', 'duo', duoBest, '#00F5FF', () => {
+      clearStage();
+      if (window.BoraGameDuo) window.BoraGameDuo.mount(stageContent, renderGamesHub);
+    });
+
+    const tileBam = makeGameTile('БАМ', 'bam', bamBest, '#FFD166', () => {
+      clearStage();
+      if (window.BoraGameBam) window.BoraGameBam.mount(stageContent, renderGamesHub);
+    });
+
+    const tileSoon = makeGameTile('НОВАЯ', 'soon', 0, '#C084FC', null);
+
+    grid.append(tileEvo, tileDuo, tileBam, tileSoon);
+    hub.append(topTitle, grid);
     stageContent.appendChild(hub);
   }
+   
 
   function renderStubView(title, desc) {
     clearStage();
