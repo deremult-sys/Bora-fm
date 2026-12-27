@@ -1818,6 +1818,7 @@
   /* ========================================================================
      КОСМИЧЕСКИЙ ЧАТ: ЧЁРНАЯ ДЫРА + 100 СОЗВЕЗДИЙ + СТАТУС АВТОРА
      ======================================================================== */
+  const FIREBASE_CHAT_URL = 'https:' + SLASH + SLASH + 'firebaseio.com';
   const CHAT_STORAGE_KEY = 'bora_chat_messages_v1';
   const CHAT_PROFILE_KEY = 'bora_chat_profile_v1';
   let isChatAuthorMode = false;
@@ -1836,7 +1837,18 @@
     } catch (_) {}
   }
 
-  function loadChatMessages() {
+  function getDefaultWelcomeMessage() {
+    return [{
+      id: 'welcome-1',
+      nick: 'BORA FM',
+      starId: 0,
+      isAuthor: true,
+      time: 'Эфир',
+      text: 'Добро пожаловать в космический чат Bora FM! Выберите своё созвездие из 100 вариантов, введите любой никнейм и делитесь впечатлениями об открытиях.'
+    }];
+  }
+
+  function loadLocalChatMessages() {
     try {
       const raw = localStorage.getItem(CHAT_STORAGE_KEY);
       if (raw) {
@@ -1844,25 +1856,53 @@
         if (Array.isArray(list) && list.length) return list;
       }
     } catch (_) {}
-    return [
-      {
-        id: 'welcome-1',
-        nick: 'BORA FM',
-        starId: 0,
-        isAuthor: true,
-        time: 'Эфир',
-        text: 'Добро пожаловать в космический чат Bora FM! Выберите своё созвездие из 100 вариантов, введите любой никнейм и делитесь впечатлениями об открытиях. Онлайн-радио продолжает играть без пауз!'
-      }
-    ];
+    return getDefaultWelcomeMessage();
   }
 
-  function saveChatMessages(list) {
+  function saveLocalChatMessages(list) {
     try {
       localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(list.slice(-80)));
     } catch (_) {}
   }
 
-  // Генератор уникального созвездия (0..99) на Canvas
+  function isFirebaseConfigured() {
+    return FIREBASE_CHAT_URL && FIREBASE_CHAT_URL.indexOf('firebaseio.com') !== -1;
+  }
+
+  async function fetchCloudMessages() {
+    if (!isFirebaseConfigured()) return loadLocalChatMessages();
+    const res = await fetch(FIREBASE_CHAT_URL + SLASH + 'messages.json?orderBy="$key"&limitToLast=70');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data) return getDefaultWelcomeMessage();
+    return Object.entries(data).map(([fbKey, val]) => ({ ...val, fbKey }));
+  }
+
+  async function postCloudMessage(msgObj) {
+    if (!isFirebaseConfigured()) {
+      const list = loadLocalChatMessages();
+      list.push(msgObj);
+      saveLocalChatMessages(list);
+      return;
+    }
+    await fetch(FIREBASE_CHAT_URL + SLASH + 'messages.json', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(msgObj)
+    });
+  }
+
+  async function deleteCloudMessage(msg) {
+    if (!isFirebaseConfigured() || !msg.fbKey) {
+      const list = loadLocalChatMessages().filter(m => m.id !== msg.id);
+      saveLocalChatMessages(list);
+      return;
+    }
+    await fetch(FIREBASE_CHAT_URL + SLASH + 'messages' + SLASH + encodeURIComponent(msg.fbKey) + '.json', {
+      method: 'DELETE'
+    });
+  }
+
   function createConstellationAvatar(starId, isAuthor = false, size = 28) {
     const canvas = document.createElement('canvas');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1889,11 +1929,7 @@
       y: pad + rnd(i * 2 + 1) * span
     }));
 
-    const lineColor = isAuthor ? 'rgba(255, 209, 102, 0.78)' : 'rgba(0, 245, 255, 0.68)';
-    const dotColor = isAuthor ? '#FFF3C4' : '#FFFFFF';
-    const glowColor = isAuthor ? '#F5B041' : '#00F5FF';
-
-    ctx.strokeStyle = lineColor;
+    ctx.strokeStyle = isAuthor ? 'rgba(255, 209, 102, 0.78)' : 'rgba(0, 245, 255, 0.68)';
     ctx.lineWidth = 1.15;
     ctx.beginPath();
     points.forEach((p, idx) => {
@@ -1903,8 +1939,8 @@
     if (starId % 3 === 0) ctx.closePath();
     ctx.stroke();
 
-    ctx.fillStyle = dotColor;
-    ctx.shadowColor = glowColor;
+    ctx.fillStyle = isAuthor ? '#FFF3C4' : '#FFFFFF';
+    ctx.shadowColor = isAuthor ? '#F5B041' : '#00F5FF';
     ctx.shadowBlur = 5;
     points.forEach((p, idx) => {
       const r = idx === 0 ? 2.1 : 1.45;
@@ -1916,7 +1952,6 @@
     return canvas;
   }
 
-  // Анимация живой Чёрной дыры в пространстве
   function mountBlackHoleBg(canvas) {
     const ctx = canvas.getContext('2d');
     let w = 320;
@@ -1957,7 +1992,6 @@
       const t = now * 0.001;
       ctx.clearRect(0, 0, w, h);
 
-      // Внешнее гравитационное свечение
       const halo = ctx.createRadialGradient(cx, cy, 24, cx, cy, Math.min(w, h) * 0.55);
       halo.addColorStop(0, 'rgba(188, 19, 254, 0.36)');
       halo.addColorStop(0.35, 'rgba(0, 245, 255, 0.16)');
@@ -1966,7 +2000,6 @@
       ctx.fillStyle = halo;
       ctx.fillRect(0, 0, w, h);
 
-      // Закручивающиеся потоки материи (аккреционный диск)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       matter.forEach(m => {
@@ -1986,7 +2019,6 @@
         ctx.fill();
       });
 
-      // Световое кольцо фотонной сферы
       ctx.strokeStyle = 'rgba(0, 245, 255, 0.55)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1999,7 +2031,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // Горизонт событий (абсолютно чёрная сфера в центре)
       ctx.fillStyle = '#020308';
       ctx.beginPath();
       ctx.arc(cx, cy, 34, 0, Math.PI * 2);
@@ -2023,7 +2054,6 @@
 
     let profile = getChatProfile();
 
-    // Экран выбора ника и одного из 100 созвездий
     if (!profile || forceSetup) {
       let chosenStar = profile ? profile.starId : Math.floor(Math.random() * 100);
       const card = el('div', 'chat-setup-card');
@@ -2067,10 +2097,8 @@
       return;
     }
 
-    // Верхняя плашка профиля в чате
     const topStrip = el('div', 'chat-top-strip');
     const userPill = el('button', 'chat-user-pill');
-    userPill.title = 'Нажмите, чтобы сменить ник или созвездие';
     const displayNick = isChatAuthorMode ? 'BORA FM (Автор)' : profile.nick;
     userPill.append(
       createConstellationAvatar(profile.starId, isChatAuthorMode, 26),
@@ -2078,17 +2106,22 @@
     );
     userPill.addEventListener('click', () => renderChatView(true));
 
-    const changeHint = el('span', '', isChatAuthorMode ? 'Режим модератора ★' : 'Сменить звезду ✎');
-    changeHint.style.cssText = `font-size:11px;color:${isChatAuthorMode ? '#FFD166' : 'var(--text-muted)'};cursor:pointer;`;
-    changeHint.addEventListener('click', () => renderChatView(true));
-    topStrip.append(userPill, changeHint);
+    const statusSpan = el('span', '', isChatAuthorMode ? 'Модератор ★' : (isFirebaseConfigured() ? 'Онлайн ●' : 'Локально'));
+    statusSpan.style.cssText = `font-size:11px;color:${isChatAuthorMode ? '#FFD166' : '#39FF14'};cursor:pointer;`;
+    statusSpan.addEventListener('click', () => renderChatView(true));
+    topStrip.append(userPill, statusSpan);
 
-    // Лента сообщений (на экране помещается 5–7 компактных карточек)
     const feed = el('div', 'chat-feed');
-    let messages = loadChatMessages();
+    let lastHash = '';
 
-    function paintMessages() {
+    function paintMessages(messages, forceScroll = false) {
+      const hash = JSON.stringify(messages.map(m => (m.fbKey || m.id) + '_' + m.text)) + '_' + isChatAuthorMode;
+      if (!forceScroll && hash === lastHash) return;
+      lastHash = hash;
+
+      const nearBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 60;
       feed.textContent = '';
+
       messages.forEach(msg => {
         const row = el('div', 'chat-msg' + (msg.isAuthor ? ' author-msg' : ''));
         row.appendChild(createConstellationAvatar(msg.starId || 0, !!msg.isAuthor, 28));
@@ -2096,7 +2129,7 @@
         const body = el('div', 'chat-msg-body');
         const head = el('div', 'chat-msg-head');
 
-        const nickWrap = el('span', 'chat-msg-nick', msg.nick);
+        const nickWrap = el('span', 'chat-msg-nick', msg.nick || 'Слушатель');
         if (msg.isAuthor) {
           nickWrap.appendChild(el('span', 'author-badge', 'Bora FM'));
         }
@@ -2105,20 +2138,19 @@
         rightMeta.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
         rightMeta.appendChild(el('span', 'chat-msg-time', msg.time || ''));
 
-        if (isChatAuthorMode) {
+        if (isChatAuthorMode && msg.id !== 'welcome-1') {
           const delBtn = el('button', 'chat-del-btn', '✕');
           delBtn.title = 'Удалить сообщение';
-          delBtn.addEventListener('click', () => {
-            messages = messages.filter(m => m.id !== msg.id);
-            saveChatMessages(messages);
-            paintMessages();
+          delBtn.addEventListener('click', async () => {
+            await deleteCloudMessage(msg);
+            syncMessages(false);
           });
           rightMeta.appendChild(delBtn);
         }
 
         head.append(nickWrap, rightMeta);
 
-        const textEl = el('div', 'chat-msg-text', msg.text);
+        const textEl = el('div', 'chat-msg-text', msg.text || '');
         body.append(head, textEl);
 
         if ((msg.text || '').length > 78) {
@@ -2133,12 +2165,32 @@
         row.appendChild(body);
         feed.appendChild(row);
       });
-      feed.scrollTop = feed.scrollHeight;
+
+      if (forceScroll || nearBottom) {
+        feed.scrollTop = feed.scrollHeight;
+      }
     }
 
-    paintMessages();
+    async function syncMessages(forceScroll = false) {
+      if (!document.body.contains(feed)) return;
+      try {
+        const list = await fetchCloudMessages();
+        paintMessages(list, forceScroll);
+      } catch (_) {
+        paintMessages(loadLocalChatMessages(), forceScroll);
+      }
+    }
 
-    // Нижняя строка ввода сообщения
+    syncMessages(true);
+
+    const pollTimer = setInterval(() => {
+      if (!document.body.contains(feed)) {
+        clearInterval(pollTimer);
+        return;
+      }
+      syncMessages(false);
+    }, 3500);
+
     const inputBar = el('div', 'chat-input-bar');
     const msgInput = document.createElement('input');
     msgInput.type = 'text';
@@ -2148,22 +2200,29 @@
 
     const sendBtn = el('button', 'chat-send-btn', 'Отправить');
 
-    const submitMsg = () => {
+    const submitMsg = async () => {
       const txt = (msgInput.value || '').trim();
       if (!txt) return;
+      msgInput.value = '';
+      sendBtn.disabled = true;
+
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      messages.push({
+      const msgObj = {
         id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         nick: isChatAuthorMode ? 'BORA FM' : profile.nick,
         starId: profile.starId,
         isAuthor: isChatAuthorMode,
         time: timeStr,
         text: txt
-      });
-      saveChatMessages(messages);
-      msgInput.value = '';
-      paintMessages();
+      };
+
+      try {
+        await postCloudMessage(msgObj);
+        await syncMessages(true);
+      } finally {
+        sendBtn.disabled = false;
+      }
     };
 
     sendBtn.addEventListener('click', submitMsg);
@@ -2174,6 +2233,7 @@
     inputBar.append(msgInput, sendBtn);
     uiLayer.append(topStrip, feed, inputBar);
   }
+
 
   function renderStubView(title, desc) {
     clearStage();
