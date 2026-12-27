@@ -890,8 +890,6 @@
       animId = requestAnimationFrame(drawFrame);
     }
 
-    animId = requestAnimationFrame(drawFrame);
-  }
 
   window.BoraGameBam = {
     mount,
