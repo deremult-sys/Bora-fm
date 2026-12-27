@@ -1,6 +1,7 @@
 /* ==========================================================================
    BORA FM — Игра «ДУО: 8 эпох истории» (game-duo.js)
-   - Тап двумя пальцами по одинаковым знакам (от 10 до 30+ символов)
+   - Крупный летающий голографический образец цели прямо на поле
+   - Тап двумя пальцами по одинаковым знакам (от 10 до 32+ символов)
    - 8 кардинально разных уровней + живой второй план «Бумеранг»
    - Уникальные Боссы (Планета, Динозавр, Шеду, Сфинкс, Робот...) держат 2 барабана (2..7 ячеек)
    - Процедурные неоновые звуки поверх фоновой музыки Suno
@@ -13,7 +14,6 @@
   const AUDIO_USER = 'deremult-sys';
   const GAME_MUSIC_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'game-luca.m4a';
 
-  // Словари символов от 10 до 32+ знаков на каждый уровень
   const SYMBOLS_COSMOS = ['🪐', '🌍', '🌕', '☄️', '🌟', '☀️', '🌌', '🛰️', '🛸', '🔭', '✨', '💫'];
   const SYMBOLS_DINO = ['🦖', '🦕', '🌋', '🥚', '🦴', '🌿', '🦎', '🐊', '🪨', '🔥', '☄️', '🌴', '🐾', '🐚'];
   const SYMBOLS_CUNEIFORM = [
@@ -22,8 +22,8 @@
   ];
   const SYMBOLS_EGYPT = [
     '𓂀', '𓆣', '𓋹', '𓇳', '𓆸', '𓅃', '𓆙', '𓈖', '𓉐', '𓊹',
-    '𓌀', '𓍿', '𓎛', '𓏏', '𓐍', '𓁹', '𓃭', '𓄿', '𓅓', '𓆑', ' orchid', '𓈗', '𓉔', '𓊽'
-  ].map(s => s.length > 2 ? '𓆼' : s);
+    '𓌀', '𓍿', '𓎛', '𓏏', '𓐍', '𓁹', '𓃭', '𓄿', '𓅓', '𓆑', '𓆼', '𓈗', '𓉔', '𓊽'
+  ];
   const SYMBOLS_RUNES = [
     'ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᚹ', 'ᚺ', 'ᚾ', 'ᛁ', 'ᛃ',
     'ᛇ', 'ᛈ', 'ᛉ', 'ᛊ', 'ᛏ', 'ᛒ', 'ᛖ', 'ᛗ', 'ᛚ', 'ᛜ', 'ᛞ', 'ᛟ', 'ᚣ', 'ᛠ'
@@ -182,7 +182,6 @@
     }
   }
 
-  // Процедурные яркие звуки поверх фоновой музыки (Web Audio API)
   function playSfx(type) {
     if (!isSoundOn) return;
     try {
@@ -214,7 +213,6 @@
         osc.start(now);
         osc.stop(now + 0.24);
       } else if (type === 'sync') {
-        // Двойной аккорд за одновременный тап двумя пальцами
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(523.25, now);
         osc.frequency.setValueAtTime(659.25, now + 0.05);
@@ -270,13 +268,12 @@
       'background: #04091A'
     ].join(';');
 
-    // Верхняя панель: Назад, Задание «Найди (×2)», Таймер (Никси), Очки, Звук
     const hud = document.createElement('div');
     hud.style.cssText = [
       'display: flex',
       'align-items: center',
       'justify-content: space-between',
-      'gap: 5px',
+      'gap: 6px',
       'padding: 6px 8px',
       'background: rgba(7, 11, 25, 0.92)',
       'border-bottom: 1px solid rgba(232, 238, 245, 0.12)',
@@ -291,47 +288,20 @@
       if (typeof onBackToMenu === 'function') onBackToMenu();
     });
 
-    // Светящееся табло «Найди: [знак] (×2)»
-    const targetBox = document.createElement('div');
-    targetBox.style.cssText = [
-      'display: inline-flex',
-      'align-items: center',
-      'gap: 5px',
-      'padding: 3px 9px',
-      'border-radius: 999px',
-      'background: rgba(0, 245, 255, 0.14)',
-      'border: 1px solid #00F5FF',
-      'box-shadow: 0 0 12px rgba(0, 245, 255, 0.35)',
-      'font-size: 12px',
-      'font-weight: 800',
-      'color: #FFFFFF'
-    ].join(';');
-    const targetLabel = document.createElement('span');
-    targetLabel.textContent = 'Найди:';
-    const targetSymEl = document.createElement('span');
-    targetSymEl.style.cssText = 'font-size: 16px; line-height: 1;';
-    targetSymEl.textContent = '🪐';
-    const targetCountEl = document.createElement('span');
-    targetCountEl.style.color = '#00F5FF';
-    targetCountEl.textContent = '(×2)';
-    targetBox.append(targetLabel, targetSymEl, targetCountEl);
-
-    // Газоразрядный таймер
     const timerLamp = document.createElement('span');
     timerLamp.className = 'nixie-tube';
     timerLamp.textContent = '45с';
 
     const scoreEl = document.createElement('span');
-    scoreEl.style.cssText = 'font-size:11.5px;font-weight:800;color:#FFD166;font-variant-numeric:tabular-nums;';
-    scoreEl.textContent = '0';
+    scoreEl.style.cssText = 'font-size:12px;font-weight:800;color:#FFD166;font-variant-numeric:tabular-nums;';
+    scoreEl.textContent = 'Очки: 0';
 
     const soundBtn = document.createElement('button');
-    soundBtn.style.cssText = 'background:rgba(245,176,65,0.16);border:1px solid #F5B041;color:#F5B041;border-radius:7px;padding:3px 6px;font-size:10px;font-weight:700;cursor:pointer;';
+    soundBtn.style.cssText = 'background:rgba(245,176,65,0.16);border:1px solid #F5B041;color:#F5B041;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer;';
     soundBtn.textContent = isSoundOn ? '🔊' : '🔇';
 
-    hud.append(backBtn, targetBox, timerLamp, scoreEl, soundBtn);
+    hud.append(backBtn, timerLamp, scoreEl, soundBtn);
 
-    // Полоска текущей эпохи и комбо
     const subBar = document.createElement('div');
     subBar.style.cssText = [
       'display: flex',
@@ -356,7 +326,6 @@
     canvas.style.cssText = 'flex: 1; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;';
     wrap.append(hud, subBar, canvas);
 
-    // Начальный / финальный экран с крупным названием «ДУО»
     const overlay = document.createElement('div');
     overlay.style.cssText = [
       'position: absolute',
@@ -383,7 +352,7 @@
 
     const ovDesc = document.createElement('p');
     ovDesc.style.cssText = 'font-size: 13px; color: #E8EEF5; line-height: 1.5; max-width: 290px;';
-    ovDesc.textContent = 'Смотрите на знак «Найди» наверху и тапайте двумя пальцами по одинаковым символам! В конце каждой эпохи Босс вынесет два вращающихся барабана — остановите их на загаданном знаке.';
+    ovDesc.textContent = 'Смотрите на большой летающий образец сверху и тапайте двумя пальцами по таким же символам! В конце эпохи остановите оба барабана Босса на этом знаке.';
 
     let bestScore = Number(localStorage.getItem('bora_duo_best') || 0);
     const bestEl = document.createElement('div');
@@ -475,12 +444,8 @@
 
     function updateHud() {
       const lvl = getLvl();
-      scoreEl.textContent = String(score);
+      scoreEl.textContent = `Очки: ${score}`;
       timerLamp.textContent = `${Math.max(0, Math.ceil(timeLeft))}с`;
-      targetSymEl.textContent = targetSymbol;
-      targetCountEl.textContent = bossState ? '(БОСС!)' : `(×${remainingTargetPairs})`;
-      targetBox.style.borderColor = lvl.accent;
-      targetBox.style.boxShadow = `0 0 12px ${lvl.glow}`;
       eraText.style.color = lvl.accent;
       eraText.textContent = `Ур. ${(levelIdx % 8) + 1}/8 • ${lvl.name}`;
       comboText.textContent = `Серия ×${combo.toFixed(1).replace('.0', '')}`;
@@ -492,7 +457,7 @@
       }
     }
 
-    // Генерация пар на поле (с похожими знаками-обманками)
+    // Генерация пар на поле (с отступом сверху под крупный летающий образец!)
     function spawnWaveForLevel() {
       const lvl = getLvl();
       bossState = null;
@@ -520,16 +485,17 @@
       });
       allItems.sort(() => Math.random() - 0.5);
 
+      const topReserve = 96; // Зона полёта большого маяка-образца сверху
       const cols = allItems.length <= 8 ? 3 : 4;
       const rows = Math.ceil(allItems.length / cols);
-      const cellW = (cw - 32) / cols;
-      const cellH = (ch - 44) / rows;
+      const cellW = (cw - 28) / cols;
+      const cellH = (ch - topReserve - 16) / rows;
 
       allItems.forEach((item, idx) => {
         const c = idx % cols;
         const r = Math.floor(idx / cols);
-        const cx = 16 + cellW * (c + 0.5);
-        const cy = 22 + cellH * (r + 0.5);
+        const cx = 14 + cellW * (c + 0.5);
+        const cy = topReserve + cellH * (r + 0.5);
         tiles.push({
           id: idx,
           sym: item.sym,
@@ -537,7 +503,7 @@
           y: cy,
           baseX: cx,
           baseY: cy,
-          radius: Math.min(cellW, cellH) * 0.34,
+          radius: Math.min(cellW, cellH) * 0.35,
           phase: Math.random() * Math.PI * 2,
           shake: 0,
           matched: false
@@ -547,7 +513,6 @@
       updateHud();
     }
 
-    // Запуск Босса эпохи с 2 вращающимися барабанами (2..7 ячеек)
     function startBossStage() {
       const lvl = getLvl();
       tiles = [];
@@ -582,7 +547,7 @@
       };
 
       playSfx('match');
-      addFloat(cw * 0.5, ch * 0.22, `БОСС: ${lvl.bossName}!`, lvl.accent);
+      addFloat(cw * 0.5, ch * 0.14, `БОСС: ${lvl.bossName}!`, lvl.accent);
       updateHud();
     }
 
@@ -611,7 +576,6 @@
       syncAudio();
     });
 
-    // Обработка тапов (включая одновременный тап двумя пальцами!)
     canvas.addEventListener('pointerdown', (e) => {
       if (!isRunning) return;
       const rect = canvas.getBoundingClientRect();
@@ -620,11 +584,10 @@
       const now = performance.now();
       const lvl = getLvl();
 
-      // 1. Режим Босса: остановка левого или правого барабана
       if (bossState) {
         const reelW = Math.min(96, cw * 0.28);
-        const reelH = Math.min(185, ch * 0.42);
-        const reelY = ch * 0.44;
+        const reelH = Math.min(180, ch * 0.40);
+        const reelY = ch * 0.47;
         const centers = [cw * 0.31, cw * 0.69];
 
         centers.forEach((rx, idx) => {
@@ -641,7 +604,6 @@
           }
         });
 
-        // Проверяем, остановлены ли оба барабана
         if (bossState.reels[0].stopped && bossState.reels[1].stopped) {
           const s0 = bossState.reels[0].currentSym;
           const s1 = bossState.reels[1].currentSym;
@@ -657,9 +619,8 @@
               if (isRunning) nextLevel();
             }, 950);
           } else {
-            // В лёгком режиме барабаны просто снова раскручиваются для новой попытки
             playSfx('wrong');
-            addFloat(cw * 0.5, ch * 0.36, `Нужен знак ${targetSymbol}! Ещё раз!`, '#FF6B6B');
+            addFloat(cw * 0.5, ch * 0.38, `Нужен знак ${targetSymbol}! Ещё раз!`, '#FF6B6B');
             setTimeout(() => {
               if (bossState) {
                 bossState.reels.forEach(r => { r.stopped = false; });
@@ -670,7 +631,6 @@
         return;
       }
 
-      // 2. Обычная волна: поиск тапнутого символа
       let hitTile = null;
       for (const t of tiles) {
         if (t.matched) continue;
@@ -682,7 +642,6 @@
 
       if (!hitTile) return;
 
-      // Проверяем, подходит ли знак под задание «Найди»
       if (hitTile.sym !== targetSymbol) {
         hitTile.shake = 1;
         combo = 1;
@@ -698,7 +657,6 @@
         playSfx('tap');
         addBurst(hitTile.x, hitTile.y, lvl.accent, 8);
       } else {
-        // Найдена пара загаданного знака!
         const isSimultaneous = (now - lastTapTime) < 320;
         hitTile.matched = true;
         selectedTile.matched = true;
@@ -710,7 +668,6 @@
         combo = Math.min(3, combo + 0.5);
         remainingTargetPairs -= 1;
 
-        // Неоновая дуга между двумя пальцами
         effects.push({
           type: 'arc',
           x1: selectedTile.x,
@@ -742,7 +699,78 @@
       }
     });
 
-    // Второй план «Бумеранг» (плавное движение туда-сюда для каждой эпохи)
+    // Крупный летающий голографический образец цели
+    function drawFlyingTargetBeacon(t, lvl) {
+      const bx = bossState ? cw * 0.5 : (cw * 0.5 + Math.sin(t * 1.6) * (cw * 0.24));
+      const by = bossState ? ch * 0.36 : (48 + Math.cos(t * 2.4) * 6);
+      const r = bossState ? 28 : 34;
+
+      ctx.save();
+
+      // Светящийся шлейф за летающим образцом (в обычном режиме)
+      if (!bossState) {
+        const trailX = cw * 0.5 + Math.sin((t - 0.18) * 1.6) * (cw * 0.24);
+        const trailG = ctx.createLinearGradient(trailX, by, bx, by);
+        trailG.addColorStop(0, 'rgba(0,0,0,0)');
+        trailG.addColorStop(1, lvl.glow);
+        ctx.strokeStyle = trailG;
+        ctx.lineWidth = r * 1.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(trailX, by);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+      }
+
+      // Вращающееся орбитальное кольцо вокруг образца
+      ctx.translate(bx, by);
+      ctx.save();
+      ctx.rotate(t * 1.8);
+      ctx.strokeStyle = lvl.accent;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Сфера-маяк
+      ctx.fillStyle = 'rgba(5, 10, 26, 0.92)';
+      ctx.strokeStyle = '#FFD166';
+      ctx.shadowColor = lvl.accent;
+      ctx.shadowBlur = 22;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Крупный целевой символ внутри маяка
+      ctx.font = `bold ${bossState ? 30 : 38}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(targetSymbol, 0, 1);
+
+      // Бейдж количества пар (×2) сбоку на маяке
+      if (!bossState) {
+        ctx.fillStyle = '#FFD166';
+        ctx.strokeStyle = '#050A18';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(r * 0.52, -r * 0.92, 34, 20, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#050A18';
+        ctx.font = '900 12px sans-serif';
+        ctx.fillText(`×${remainingTargetPairs}`, r * 0.52 + 17, -r * 0.92 + 10);
+      }
+
+      ctx.restore();
+    }
+
     function drawBoomerangBackground(t, lvl) {
       const grad = ctx.createLinearGradient(0, 0, 0, ch);
       grad.addColorStop(0, lvl.bgTop);
@@ -750,7 +778,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, cw, ch);
 
-      // Маятник бумеранга (-1 .. +1)
       const swing = Math.sin(t * 1.15);
       const zoom = 1 + Math.sin(t * 0.85) * 0.06;
 
@@ -763,7 +790,6 @@
       ctx.fillStyle = lvl.accent;
 
       if (lvl.boomerangType === 'planets') {
-        // Кольца и орбиты планет на заднем плане
         ctx.globalAlpha = 0.16;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -777,7 +803,6 @@
         ctx.arc(cw * 0.78, ch * 0.72, 62, 0, Math.PI * 2);
         ctx.stroke();
       } else if (lvl.boomerangType === 'volcano') {
-        // Силуэты вулканов и парящих птеродактилей
         ctx.globalAlpha = 0.22;
         ctx.beginPath();
         ctx.moveTo(0, ch);
@@ -788,7 +813,6 @@
         ctx.lineTo(cw, ch);
         ctx.fill();
       } else if (lvl.boomerangType === 'ziggurat' || lvl.boomerangType === 'pyramids') {
-        // Зиккурат / Пирамиды
         ctx.globalAlpha = 0.18;
         ctx.beginPath();
         ctx.moveTo(cw * 0.1, ch * 0.85);
@@ -797,7 +821,6 @@
         ctx.closePath();
         ctx.stroke();
       } else if (lvl.boomerangType === 'aurora') {
-        // Волны северного сияния
         ctx.globalAlpha = 0.2;
         ctx.lineWidth = 14;
         ctx.beginPath();
@@ -805,7 +828,6 @@
         ctx.bezierCurveTo(cw * 0.3, ch * (0.2 + swing * 0.1), cw * 0.7, ch * (0.4 - swing * 0.1), cw, ch * 0.25);
         ctx.stroke();
       } else if (lvl.boomerangType === 'gears') {
-        // Огромные фоновые шестерни туда-сюда
         ctx.globalAlpha = 0.14;
         ctx.lineWidth = 3;
         ctx.save();
@@ -816,7 +838,6 @@
         ctx.stroke();
         ctx.restore();
       } else {
-        // Квантовая сетка горизонта
         ctx.globalAlpha = 0.15;
         ctx.lineWidth = 1.2;
         for (let i = -3; i <= 3; i++) {
@@ -830,79 +851,69 @@
       ctx.restore();
     }
 
-    // Отрисовка персонажа-Босса, который держит 2 барабана на лапах/руках
     function drawBossAndReels(t, lvl) {
       const bx = cw * 0.5;
-      const by = ch * 0.23;
+      const by = ch * 0.19;
 
       ctx.save();
       ctx.translate(bx, by);
 
-      // Силуэт Босса эпохи
       ctx.strokeStyle = lvl.accent;
       ctx.fillStyle = 'rgba(7, 11, 25, 0.82)';
       ctx.shadowColor = lvl.accent;
       ctx.shadowBlur = 16;
       ctx.lineWidth = 2.5;
 
-      // Голова / корпус Босса
       ctx.beginPath();
-      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.arc(0, 0, 30, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Детали конкретного Босса (рога динозавра, кольца планеты, уши сфинкса, антенны робота)
       if (bossState.type === 'planet') {
         ctx.beginPath();
-        ctx.ellipse(0, 0, 56, 14, -0.2, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 52, 13, -0.2, 0, Math.PI * 2);
         ctx.stroke();
       } else if (bossState.type === 'dino' || bossState.type === 'shedu') {
-        // Гребень / рога
         ctx.beginPath();
-        ctx.moveTo(-18, -28); ctx.lineTo(-26, -46); ctx.lineTo(-8, -32);
-        ctx.moveTo(18, -28); ctx.lineTo(26, -46); ctx.lineTo(8, -32);
+        ctx.moveTo(-16, -24); ctx.lineTo(-24, -42); ctx.lineTo(-7, -28);
+        ctx.moveTo(16, -24); ctx.lineTo(24, -42); ctx.lineTo(7, -28);
         ctx.stroke();
       } else if (bossState.type === 'sphinx') {
-        // Немес фараона
         ctx.beginPath();
-        ctx.moveTo(-36, -10); ctx.lineTo(-44, 28); ctx.lineTo(-24, 28);
-        ctx.moveTo(36, -10); ctx.lineTo(44, 28); ctx.lineTo(24, 28);
+        ctx.moveTo(-32, -8); ctx.lineTo(-40, 24); ctx.lineTo(-22, 24);
+        ctx.moveTo(32, -8); ctx.lineTo(40, 24); ctx.lineTo(22, 24);
         ctx.stroke();
       } else {
-        // Антенны / корона энергии
         ctx.beginPath();
-        ctx.moveTo(0, -34); ctx.lineTo(0, -52);
-        ctx.arc(0, -55, 4, 0, Math.PI * 2);
+        ctx.moveTo(0, -30); ctx.lineTo(0, -46);
+        ctx.arc(0, -49, 4, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Светящиеся глаза Босса
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.arc(-11, -5, 4, 0, Math.PI * 2);
-      ctx.arc(11, -5, 4, 0, Math.PI * 2);
+      ctx.arc(-10, -4, 3.8, 0, Math.PI * 2);
+      ctx.arc(10, -4, 3.8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Вытянутые лапы / манипуляторы, держащие левый и правый барабаны
-      const reelY = ch * 0.44 - by;
+      const reelY = ch * 0.47 - by;
       const leftX = cw * 0.31 - bx;
       const rightX = cw * 0.69 - bx;
 
       ctx.strokeStyle = lvl.accent;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(-28, 16);
-      ctx.quadraticCurveTo(leftX * 0.8, 34, leftX, reelY);
-      ctx.moveTo(28, 16);
-      ctx.quadraticCurveTo(rightX * 0.8, 34, rightX, reelY);
+      ctx.moveTo(-24, 14);
+      ctx.quadraticCurveTo(leftX * 0.8, 30, leftX, reelY);
+      ctx.moveTo(24, 14);
+      ctx.quadraticCurveTo(rightX * 0.8, 30, rightX, reelY);
       ctx.stroke();
 
       ctx.restore();
 
-      // Отрисовка двух вращающихся барабанов (2..7 ячеек)
       const reelW = Math.min(96, cw * 0.28);
-      const reelH = Math.min(185, ch * 0.42);
-      const rTop = ch * 0.44;
+      const reelH = Math.min(180, ch * 0.40);
+      const rTop = ch * 0.47;
       const centers = [cw * 0.31, cw * 0.69];
 
       centers.forEach((rx, idx) => {
@@ -920,12 +931,10 @@
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Линия прицела по центру барабана
         const midY = rTop + reelH * 0.5;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
         ctx.fillRect(rx - reelW * 0.46, midY - 22, reelW * 0.92, 44);
 
-        // Отрисовка ячеек барабана
         ctx.beginPath();
         ctx.roundRect(rx - reelW * 0.5, rTop, reelW, reelH, 14);
         ctx.clip();
@@ -946,7 +955,6 @@
         }
         ctx.restore();
 
-        // Подпись кнопки под барабаном
         ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = reel.stopped ? '#39FF14' : '#E8EEF5';
@@ -987,7 +995,6 @@
       if (bossState) {
         drawBossAndReels(t, lvl);
       } else {
-        // Отрисовка парящих знаков-пар
         tiles.forEach(tile => {
           if (tile.matched) return;
           if (tile.shake > 0) tile.shake = Math.max(0, tile.shake - dt * 4);
@@ -1019,7 +1026,11 @@
         });
       }
 
-      // Неоновые дуги и искры
+      // Рисуем крупный летающий образец цели поверх поля
+      if (isRunning) {
+        drawFlyingTargetBeacon(t, lvl);
+      }
+
       for (let i = effects.length - 1; i >= 0; i--) {
         const ef = effects[i];
         ef.life -= dt * 2.4;
@@ -1049,7 +1060,6 @@
         ctx.restore();
       }
 
-      // Всплывающие очки
       for (let i = floatTexts.length - 1; i >= 0; i--) {
         const ft = floatTexts[i];
         ft.y -= 28 * dt;
