@@ -41,82 +41,298 @@ html, body {
   pointer-events: none;
 }
 
-  /* ========================================================================
-     ОБНОВЛЕНИЕ НАВИГАЦИИ: МИНИ-ПЛАНЕТЫ СВЕРХУ, КНОПКА «ЧАТ» И ЛАПЫ СНИЗУ
-     ======================================================================== */
-  function upgradeNavIconsAndChat() {
-    // 1. Заменяем иконки «Эфир» и «Плейлист» на светящиеся мини-планеты
-    if (navRadioBtn) {
-      const oldSvg = navRadioBtn.querySelector('svg');
-      if (oldSvg) oldSvg.remove();
-      const orb = el('span', 'planet-orb planet-radio');
-      navRadioBtn.prepend(orb);
-    }
+/* ==========================================================================
+   2. ЕДИНЫЙ КАРКАС 9:16 (12% / 74% / 14%)
+   ========================================================================== */
+.app-shell {
+  position: relative;
+  z-index: 1;
+  width: 100vw;
+  height: 100dvh;
+  max-width: calc(100dvh * 9 / 16);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-top);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.85), 0 0 1px 1px rgba(232, 238, 245, 0.1);
+  overflow: hidden;
+}
 
-    if (navPlaylistBtn) {
-      const oldSvg = navPlaylistBtn.querySelector('svg');
-      if (oldSvg) oldSvg.remove();
-      const orb = el('span', 'planet-orb planet-playlist');
-      navPlaylistBtn.prepend(orb);
-
-      // 2. Оборачиваем «Плейлист» и новую кнопку «Чат» в правый блок
-      const topBar = navPlaylistBtn.parentElement;
-      if (topBar && !document.getElementById('nav-chat')) {
-        const rightGroup = el('div', 'top-right-group');
-        topBar.appendChild(rightGroup);
-        rightGroup.appendChild(navPlaylistBtn);
-
-        const chatBtn = el('button', 'logo-btn');
-        chatBtn.id = 'nav-chat';
-        chatBtn.setAttribute('aria-label', 'Чат');
-        const chatOrb = el('span', 'planet-orb planet-chat');
-        const chatLabel = el('span', '', 'Чат');
-        chatBtn.append(chatOrb, chatLabel);
-
-        chatBtn.addEventListener('click', () => {
-          stopCardMedia();
-          switchView('chat');
-        });
-
-        rightGroup.appendChild(chatBtn);
-      }
-    }
-
-    // 3. Заменяем нижние 5 иконок на объёмные светящиеся отпечатки лап
-    const pawGradients = [
-      ['#00F5FF', '#0066FF'], // Знай (фрион)
-      ['#39FF14', '#0D8A38'], // Игры (лайм)
-      ['#FFF1A8', '#F59E0B'], // Заказ (золото)
-      ['#E066FF', '#8A2BE2'], // Медиа (ультрафиолет)
-      ['#FF66B2', '#FF0055']  // Микс (маджента)
-    ];
-
-    dockBtns.forEach((btn, idx) => {
-      const oldSvg = btn.querySelector('svg');
-      if (oldSvg) oldSvg.remove();
-      const [c1, c2] = pawGradients[idx % pawGradients.length];
-      const gradId = `paw-grad-${idx}`;
-      const svgNS = 'http://w3.org';
-      const svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('viewBox', '0 0 36 36');
-      svg.setAttribute('class', 'paw-icon');
-      svg.innerHTML = `
-        <defs>
-          <radialGradient id="${gradId}" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
-            <stop offset="35%" stop-color="${c1}"/>
-            <stop offset="100%" stop-color="${c2}"/>
-          </radialGradient>
-        </defs>
-        <ellipse cx="18" cy="23.5" rx="7.2" ry="5.6" fill="url(#${gradId})"/>
-        <ellipse cx="8.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(-22 8.5 15.5)" fill="url(#${gradId})"/>
-        <ellipse cx="14.5" cy="11.2" rx="2.8" ry="4" transform="rotate(-8 14.5 11.2)" fill="url(#${gradId})"/>
-        <ellipse cx="21.5" cy="11.2" rx="2.8" ry="4" transform="rotate(8 21.5 11.2)" fill="url(#${gradId})"/>
-        <ellipse cx="27.5" cy="15.5" rx="2.7" ry="3.7" transform="rotate(22 27.5 15.5)" fill="url(#${gradId})"/>
-      `;
-      btn.prepend(svg);
-    });
+@media (max-aspect-ratio: 9/15) {
+  .app-shell {
+    max-width: 100vw;
+    box-shadow: none;
   }
+}
+
+/* --- ВЕРХ 12% (с поддержкой выреза iPhone) --- */
+.top-bar {
+  min-height: 12%;
+  height: auto;
+  flex-shrink: 0;
+  background-color: var(--bg-top);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 6px) + 6px) 10px 6px;
+  gap: 4px;
+  position: relative;
+  z-index: 10;
+}
+
+.top-right-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.logo-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  width: 56px;
+  padding: 2px 0;
+  transition: color 0.25s ease, transform 0.15s ease;
+}
+
+.logo-btn span {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.logo-btn.active {
+  color: var(--accent-gold);
+}
+
+.logo-btn:active {
+  transform: scale(0.92);
+}
+
+/* --- ОБЪЁМНЫЕ СВЕТЯЩИЕСЯ МИНИ-ПЛАНЕТЫ (ВЕРХ) --- */
+.planet-orb {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-block;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  animation: planet-float 4.2s ease-in-out infinite;
+}
+
+.planet-orb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.12) 28%, rgba(0, 0, 0, 0.55) 85%);
+  pointer-events: none;
+}
+
+.planet-orb::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  top: 50%;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  transform: rotate(-22deg);
+  animation: ring-spin 7s linear infinite;
+  pointer-events: none;
+}
+
+.planet-radio {
+  background: radial-gradient(circle at 35% 35%, #00F5FF, #0066FF 65%, #061338);
+  box-shadow: 0 0 12px rgba(0, 245, 255, 0.65), inset -4px -4px 8px rgba(0, 10, 40, 0.8);
+}
+.planet-radio::after {
+  border-color: rgba(0, 245, 255, 0.85);
+  box-shadow: 0 0 6px rgba(0, 245, 255, 0.6);
+}
+
+.planet-playlist {
+  background: radial-gradient(circle at 35% 35%, #FFF1A8, #F5B041 62%, #6E3508);
+  box-shadow: 0 0 12px rgba(245, 176, 65, 0.65), inset -4px -4px 8px rgba(45, 18, 2, 0.8);
+  animation-delay: -1.4s;
+}
+.planet-playlist::after {
+  border-color: rgba(255, 224, 130, 0.85);
+  box-shadow: 0 0 6px rgba(245, 176, 65, 0.6);
+}
+
+.planet-chat {
+  background: radial-gradient(circle at 35% 35%, #FF7CE5, #BC13FE 60%, #2A054D);
+  box-shadow: 0 0 13px rgba(188, 19, 254, 0.75), inset -4px -4px 8px rgba(20, 2, 42, 0.85);
+  animation-delay: -2.6s;
+}
+.planet-chat::after {
+  border-color: rgba(255, 0, 127, 0.9);
+  box-shadow: 0 0 6px rgba(255, 0, 127, 0.65);
+}
+
+.logo-btn.active .planet-orb {
+  transform: scale(1.14);
+}
+
+@keyframes planet-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes ring-spin {
+  0% { transform: rotate(-22deg) scaleX(1); }
+  50% { transform: rotate(-16deg) scaleX(1.06); }
+  100% { transform: rotate(-22deg) scaleX(1); }
+}
+
+.brand-center {
+  text-align: center;
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.brand-center h1 {
+  font-size: clamp(16px, 4.3vw, 21px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--text-main);
+  line-height: 1.1;
+  text-shadow: 0 2px 12px rgba(245, 176, 65, 0.25);
+  white-space: nowrap;
+}
+
+.brand-center p {
+  font-size: clamp(9.5px, 2.5vw, 11.5px);
+  color: var(--accent-gold);
+  margin-top: 3px;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- ЦЕНТР 74% --- */
+.center-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#infinity-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.stage-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 176, 65, 0.35) transparent;
+}
+
+.stage-content::-webkit-scrollbar {
+  width: 4px;
+}
+
+.stage-content::-webkit-scrollbar-thumb {
+  background: rgba(245, 176, 65, 0.35);
+  border-radius: 4px;
+}
+
+/* --- НИЗ 14% (ОБЪЁМНЫЕ СВЕТЯЩИЕСЯ ОТПЕЧАТКИ ЛАП) --- */
+.bottom-dock {
+  height: 14%;
+  min-height: 68px;
+  flex-shrink: 0;
+  background-color: var(--bg-bottom);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  padding: 4px 6px env(safe-area-inset-bottom, 6px);
+  position: relative;
+  z-index: 10;
+}
+
+.dock-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  cursor: pointer;
+  transition: color 0.25s ease, transform 0.15s ease;
+}
+
+.paw-icon {
+  width: 28px;
+  height: 28px;
+  display: block;
+  transition: transform 0.25s ease, filter 0.25s ease;
+  filter: drop-shadow(0 0 6px rgba(0, 245, 255, 0.45));
+  animation: paw-pulse 3.6s ease-in-out infinite;
+}
+
+.dock-btn:nth-child(2) .paw-icon { animation-delay: -0.7s; filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.45)); }
+.dock-btn:nth-child(3) .paw-icon { animation-delay: -1.4s; filter: drop-shadow(0 0 6px rgba(245, 176, 65, 0.45)); }
+.dock-btn:nth-child(4) .paw-icon { animation-delay: -2.1s; filter: drop-shadow(0 0 6px rgba(188, 19, 254, 0.45)); }
+.dock-btn:nth-child(5) .paw-icon { animation-delay: -2.8s; filter: drop-shadow(0 0 6px rgba(255, 0, 127, 0.45)); }
+
+.dock-btn span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.dock-btn.active {
+  color: var(--accent-gold);
+}
+
+.dock-btn.active .paw-icon {
+  transform: translateY(-3px) scale(1.15);
+  filter: drop-shadow(0 0 11px rgba(245, 176, 65, 0.9));
+}
+
+.dock-btn:active {
+  transform: scale(0.92);
+}
+
+@keyframes paw-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
 
 /* ==========================================================================
    3. ЭКРАН ОНЛАЙН-РАДИО (ЭФИР)
