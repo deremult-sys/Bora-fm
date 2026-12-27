@@ -29,16 +29,16 @@
     { id: 202, key: 'moon2', file: 'moon2.m4a', color: '#8FB8DE', rgb: '143, 184, 222', ox: 0.28,  oy: 0.20,  active: false, energy: 0, targetVol: 0.85 }
   ];
 
-  // 8 пятен на спутниковой Земле: 2 воды, 1 суша, 4 леса (животные), 1 город
+    // 8 пятен на спутниковой Земле: 2 воды, 1 суша, 4 леса (животные), 1 город
   const EARTH_ZONES = [
-    { id: 301, biome: 'water',  file: 'water1.m4a',  color: '#00E5FF', rgb: '0, 229, 255',   ox: -0.52, oy: -0.22, active: false, energy: 0, targetVol: 0.86 }, // Водопад
+    { id: 301, biome: 'water',  file: 'water.m4a',   color: '#00E5FF', rgb: '0, 229, 255',   ox: -0.52, oy: -0.22, active: false, energy: 0, targetVol: 0.86 }, // Водопад
     { id: 302, biome: 'water',  file: 'water2.m4a',  color: '#0095FF', rgb: '0, 149, 255',   ox: -0.35, oy: 0.45,  active: false, energy: 0, targetVol: 0.86 }, // Океан
-    { id: 303, biome: 'land',   file: 'land1.m4a',   color: '#E6B85C', rgb: '230, 184, 92',  ox: 0.05,  oy: -0.48, active: false, energy: 0, targetVol: 0.86 }, // Суша / каньон
-    { id: 304, biome: 'forest', file: 'forest1.m4a', color: '#2EE66B', rgb: '46, 230, 107',  ox: -0.15, oy: -0.15, active: false, energy: 0, targetVol: 0.86 }, // Волки / совы
-    { id: 305, biome: 'forest', file: 'forest2.m4a', color: '#58FF47', rgb: '88, 255, 71',   ox: 0.36,  oy: -0.28, active: false, energy: 0, targetVol: 0.86 }, // Лесные птицы
-    { id: 306, biome: 'forest', file: 'forest3.m4a', color: '#00C978', rgb: '0, 201, 120',   ox: -0.02, oy: 0.22,  active: false, energy: 0, targetVol: 0.86 }, // Джунгли / обезьяны
-    { id: 307, biome: 'forest', file: 'forest4.m4a', color: '#9BFF38', rgb: '155, 255, 56',  ox: 0.46,  oy: 0.12,  active: false, energy: 0, targetVol: 0.86 }, // Лягушки / сверчки
-    { id: 308, biome: 'city',   file: 'city1.m4a',   color: '#FFAA2B', rgb: '255, 170, 43',  ox: 0.26,  oy: 0.48,  active: false, energy: 0, targetVol: 0.88 }  // Город / голоса и машины
+    { id: 303, biome: 'land',   file: 'desert.m4a',  color: '#E6B85C', rgb: '230, 184, 92',  ox: 0.05,  oy: -0.48, active: false, energy: 0, targetVol: 0.86 }, // Суша / каньон
+    { id: 304, biome: 'forest', file: 'forest .m4a', color: '#2EE66B', rgb: '46, 230, 107',  ox: -0.15, oy: -0.15, active: false, energy: 0, targetVol: 0.86 }, // Животные 1
+    { id: 305, biome: 'forest', file: 'forest2.m4a', color: '#58FF47', rgb: '88, 255, 71',   ox: 0.36,  oy: -0.28, active: false, energy: 0, targetVol: 0.86 }, // Животные 2
+    { id: 306, biome: 'forest', file: 'forest3.m4a', color: '#00C978', rgb: '0, 201, 120',   ox: -0.02, oy: 0.22,  active: false, energy: 0, targetVol: 0.86 }, // Животные 3
+    { id: 307, biome: 'forest', file: 'forest4.m4a', color: '#9BFF38', rgb: '155, 255, 56',  ox: 0.46,  oy: 0.12,  active: false, energy: 0, targetVol: 0.86 }, // Животные 4
+    { id: 308, biome: 'city',   file: 'city .m4a',   color: '#FFAA2B', rgb: '255, 170, 43',  ox: 0.26,  oy: 0.48,  active: false, energy: 0, targetVol: 0.88 }  // Город
   ];
 
   const ALL_ZONES = [...LEVEL1_ZONES, ...SUN_ZONES, ...MOON_ZONES, ...EARTH_ZONES];
