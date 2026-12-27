@@ -410,6 +410,10 @@
     if (window.BoraGameLuca) {
       window.BoraGameLuca.stop();
     }
+         if (window.BoraGameDuo && window.BoraGameDuo.stop) {
+      window.BoraGameDuo.stop();
+    }
+
   }
 
   function playRadioAtCurrentTime(live) {
@@ -557,13 +561,10 @@
     } else if (viewName === 'order') {
       state.currentTheme = 'horizon';
       renderOrderView();
-    } else if (viewName === 'games') {
-      state.currentTheme = 'earth';
-      if (window.BoraGameLuca) {
-        window.BoraGameLuca.mount(stageContent);
-      } else {
-        renderStubView('Игры Bora FM', 'Подключите файл game-luca.js для запуска игры.');
-      }
+       } else if (viewName === 'games') {
+      state.currentTheme = 'cosmos';
+      renderGamesHub();
+
     } else if (viewName === 'media') {
       const sec = getActiveMediaSection();
       state.currentTheme = sec?.theme || 'horizon';
@@ -2234,6 +2235,80 @@
     uiLayer.append(topStrip, feed, inputBar);
   }
 
+  /* ========================================================================
+     СТАРТОВЫЙ ЭКРАН РАЗДЕЛА «ИГРЫ»: ВЫБОР МЕЖДУ «ЭВО» И «ДУО»
+     ======================================================================== */
+  function renderGamesHub() {
+    clearStage();
+    if (window.BoraGameLuca && window.BoraGameLuca.stop) window.BoraGameLuca.stop();
+    if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
+
+    const hub = el('div', '');
+    hub.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:6px 2px;';
+
+    const topTitle = el('h2', '', 'Игры Bora FM');
+    topTitle.style.cssText = 'text-align:center;font-size:17px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#F5B041;margin-bottom:2px;';
+
+    const evoBest = Number(localStorage.getItem('bora_luca_best') || 0);
+    const duoBest = Number(localStorage.getItem('bora_duo_best') || 0);
+
+    function makeGameCard(title, badge, desc, bestVal, accentColor, onLaunch) {
+      const card = el('div', 'info-panel');
+      card.style.cssText = `border:1.5px solid ${accentColor};box-shadow:0 0 22px rgba(0,0,0,0.65), inset 0 0 18px rgba(255,255,255,0.04);gap:8px;padding:16px;`;
+
+      const rowTop = el('div', '');
+      rowTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+
+      const nameEl = el('div', '', title);
+      nameEl.style.cssText = `font-size:26px;font-weight:900;letter-spacing:0.12em;color:${accentColor};text-shadow:0 0 14px ${accentColor};line-height:1;`;
+
+      const bestLamp = el('span', 'nixie-tube' + (accentColor === '#00F5FF' ? ' freon' : ''), `РЕКОРД: ${bestVal}`);
+      rowTop.append(nameEl, bestLamp);
+
+      const subEl = el('div', '', badge);
+      subEl.style.cssText = 'font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#E8EEF5;';
+
+      const descEl = el('p', '', desc);
+      descEl.style.cssText = 'font-size:12.5px;color:var(--text-muted);line-height:1.4;';
+
+      const playBtn = el('button', 'action-link-btn', `Играть в ${title}`);
+      playBtn.style.cssText = `background:${accentColor};color:#050A18;font-weight:800;margin-top:2px;`;
+      playBtn.addEventListener('click', () => {
+        muteRadioForExternalMedia();
+        onLaunch();
+      });
+
+      card.append(rowTop, subEl, descEl, playBtn);
+      return card;
+    }
+
+    const cardEvo = makeGameCard(
+      'ЭВО',
+      '8 эпох Земли • Цепь ДНК',
+      'Управляйте клетками LUCA двумя пальцами, удлиняйте спираль ДНК, наполняйте песочные часы и побеждайте Боссов.',
+      evoBest,
+      '#39FF14',
+      () => {
+        clearStage();
+        if (window.BoraGameLuca) window.BoraGameLuca.mount(stageContent);
+      }
+    );
+
+    const cardDuo = makeGameCard(
+      'ДУО',
+      'Двойной тап • Клинопись и Барабаны Боссов',
+      'Ищите пары символов эпох двумя пальцами, следите за табло «Найди» и останавливайте двойные барабаны в лапах Боссов!',
+      duoBest,
+      '#00F5FF',
+      () => {
+        clearStage();
+        if (window.BoraGameDuo) window.BoraGameDuo.mount(stageContent, renderGamesHub);
+      }
+    );
+
+    hub.append(topTitle, cardEvo, cardDuo);
+    stageContent.appendChild(hub);
+  }
 
   function renderStubView(title, desc) {
     clearStage();
