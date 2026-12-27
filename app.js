@@ -1726,6 +1726,23 @@
         const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
         audioEl.currentTime = ratio * audioEl.duration;
       });
+             audioEl.addEventListener('ended', () => {
+        const era = ERAS_CONFIG.find(e => e.key === state.selectedEraKey);
+        const list = track.extraKey
+          ? (state.extraTracks[track.extraKey] || [])
+          : (era
+              ? state.allTracks.filter(era.filter).filter(t => t.categoryKey === track.categoryKey)
+              : state.allTracks.filter(t => t.categoryKey === track.categoryKey));
+
+        const curIdx = list.findIndex(t => t.id === track.id && t.audioUrl === track.audioUrl);
+        if (curIdx >= 0 && curIdx < list.length - 1) {
+          state.selectedTrack = list[curIdx + 1];
+          renderPlaylistView();
+          const nextAudio = document.getElementById('card-audio-player');
+          if (nextAudio) nextAudio.play().catch(() => {});
+        }
+      });
+
     } else {
       card.append(topMeta, title);
     }
@@ -3939,9 +3956,7 @@
   };
   loader.src = src;
 }
-
-
-      function createModernAudioPlayer(src, options = {}) {
+    function createModernAudioPlayer(src, options = {}) {
       const wrap = el('div', '');
       wrap.style.cssText = 'width:100%;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,0.06);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.12);box-sizing:border-box;';
 
@@ -3985,6 +4000,30 @@
       controlsRow.append(playBtn, trackCol);
       wrap.append(audio, controlsRow);
 
+      if (options.shareUrl) {
+        try {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', options.shareUrl.replace(window.location.origin + window.location.pathname, ''));
+          }
+        } catch (_) {}
+
+        const shareBtn = el('button', 'nixie-share-btn', 'Скопировать ссылку на запись');
+        shareBtn.type = 'button';
+        shareBtn.style.cssText = 'width:100%;margin-top:2px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,209,102,0.35);background:rgba(255,209,102,0.08);color:#FFE8A3;font-size:0.76rem;font-weight:600;cursor:pointer;';
+        shareBtn.addEventListener('click', () => {
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(options.shareUrl);
+            }
+          } catch (_) {}
+          shareBtn.textContent = 'Ссылка скопирована ✓';
+          setTimeout(() => {
+            shareBtn.textContent = 'Скопировать ссылку на запись';
+          }, 2000);
+        });
+        wrap.appendChild(shareBtn);
+      }
+
       const syncBtn = () => {
         playBtn.textContent = audio.paused ? '▶' : '❚❚';
       };
@@ -4021,6 +4060,13 @@
       });
 
       if (options.autoplay) {
+        audio.play().then(syncBtn).catch(syncBtn);
+      }
+
+      return { wrap, audio };
+    }
+   
+         if (options.autoplay) {
         audio.play().then(syncBtn).catch(syncBtn);
       }
 
