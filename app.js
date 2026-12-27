@@ -165,7 +165,7 @@
     extraTracks: {},
     allTracks: [],
     broadcastOrder: [],
-    isMuted: true,
+    isMuted: false,
     activeView: 'radio',
     playlistStep: 'eras',
     selectedEraKey: null,
@@ -270,64 +270,12 @@
     }
   }
 
-  async function loadCatalog() {
-    const loadedCategories = [];
+   const CATALOG_CACHE_KEY = 'bora_catalog_cache_v1';
 
-    for (const cat of CATEGORY_FILES) {
-      let tracks = [];
-      try {
-        const res = await fetch(cat.file, { cache: 'no-cache' });
-        if (res.ok) {
-          const text = await res.text();
-          tracks = safeParseJsonArray(text);
-        }
-      } catch (_) {
-        tracks = [];
-      }
-
-      const normalized = tracks.map((t, idx) => ({
-        ...t,
-        id: t.id || idx + 1,
-        category: t.category || cat.title,
-        categoryKey: cat.key,
-        theme: cat.theme,
-        durationSec: parseDurationSec(t.duration),
-        fullAudioUrl: resolveAudioUrl(t.audioUrl)
-      }));
-
-      loadedCategories.push({
-        ...cat,
-        tracks: normalized
-      });
-    }
-
+  function applyLoadedData(loadedCategories, extraMap) {
     state.categories = loadedCategories;
     state.allTracks = loadedCategories.flatMap(c => c.tracks);
-
-    for (const extra of EXTRA_PLAYLIST_SECTIONS) {
-      if (!extra.file) {
-        state.extraTracks[extra.key] = [];
-        continue;
-      }
-      let tracks = [];
-      try {
-        const res = await fetch(extra.file, { cache: 'no-cache' });
-        if (res.ok) {
-          tracks = safeParseJsonArray(await res.text());
-        }
-      } catch (_) {
-        tracks = [];
-      }
-      state.extraTracks[extra.key] = tracks.map((t, idx) => ({
-        ...t,
-        id: t.id || idx + 1,
-        category: t.category || extra.title,
-        extraKey: extra.key,
-        theme: extra.theme,
-        durationSec: parseDurationSec(t.duration),
-        fullAudioUrl: resolveAudioUrl(t.audioUrl)
-      }));
-    }
+    state.extraTracks = extraMap;
 
     const savedOrder = localStorage.getItem('bora_broadcast_order');
     if (savedOrder) {
@@ -345,6 +293,75 @@
       state.broadcastOrder = [...state.allTracks];
     }
   }
+
+  async function loadCatalog() {
+    // 1. Мгновенно поднимаем из кэша, если пользователь уже заходил
+    try {
+      const cached = localStorage.getItem(CATALOG_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.categories && parsed.extraTracks) {
+          applyLoadedData(parsed.categories, parsed.extraTracks);
+        }
+      }
+    } catch (_) {}
+
+    // 2. Все JSON качаем параллельно (в 6 раз быстрее)
+    const catPromises = CATEGORY_FILES.map(async (cat) => {
+      let tracks = [];
+      try {
+        const res = await fetch(cat.file);
+        if (res.ok) tracks = safeParseJsonArray(await res.text());
+      } catch (_) {}
+
+      const normalized = tracks.map((t, idx) => ({
+        ...t,
+        id: t.id || idx + 1,
+        category: t.category || cat.title,
+        categoryKey: cat.key,
+        theme: cat.theme,
+        durationSec: parseDurationSec(t.duration),
+        fullAudioUrl: resolveAudioUrl(t.audioUrl)
+      }));
+      return { ...cat, tracks: normalized };
+    });
+
+    const extraPromises = EXTRA_PLAYLIST_SECTIONS.map(async (extra) => {
+      if (!extra.file) return [extra.key, []];
+      let tracks = [];
+      try {
+        const res = await fetch(extra.file);
+        if (res.ok) tracks = safeParseJsonArray(await res.text());
+      } catch (_) {}
+
+      const normalized = tracks.map((t, idx) => ({
+        ...t,
+        id: t.id || idx + 1,
+        category: t.category || extra.title,
+        extraKey: extra.key,
+        theme: extra.theme,
+        durationSec: parseDurationSec(t.duration),
+        fullAudioUrl: resolveAudioUrl(t.audioUrl)
+      }));
+      return [extra.key, normalized];
+    });
+
+    const [loadedCategories, extraEntries] = await Promise.all([
+      Promise.all(catPromises),
+      Promise.all(extraPromises)
+    ]);
+
+    const extraMap = Object.fromEntries(extraEntries);
+    applyLoadedData(loadedCategories, extraMap);
+
+    try {
+      localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+        categories: loadedCategories,
+        extraTracks: extraMap
+      }));
+    } catch (_) {}
+  }
+
 
   function getLiveBroadcastState() {
     const list = state.broadcastOrder;
