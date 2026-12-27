@@ -1615,7 +1615,7 @@
     requestAnimationFrame(draw);
   }
 
-  function renderTrackCard() {
+    function renderTrackCard() {
     clearStage();
     const track = state.selectedTrack;
     if (!track) {
@@ -1623,6 +1623,25 @@
       renderPlaylistView();
       return;
     }
+
+    let list = [];
+    if (track.extraKey) {
+      list = state.extraTracks[track.extraKey] || [];
+    } else {
+      let era = ERAS_CONFIG.find(e => e.key === state.selectedEraKey);
+      if (!era) {
+        era = ERAS_CONFIG.find(e => e.filter(track));
+        if (era) state.selectedEraKey = era.key;
+      }
+      if (!state.selectedCategoryKey && track.categoryKey) {
+        state.selectedCategoryKey = track.categoryKey;
+      }
+      list = era
+        ? state.allTracks.filter(era.filter).filter(t => t.categoryKey === track.categoryKey)
+        : state.allTracks.filter(t => t.categoryKey === track.categoryKey);
+    }
+    const curIdx = list.findIndex(t => t.id === track.id && t.audioUrl === track.audioUrl);
+
 
     state.currentTheme = track.theme || 'cosmos';
     const elemType = getTrackElementType(track);
@@ -1799,7 +1818,44 @@
     bottomActions.appendChild(shareBtn);
     card.appendChild(bottomActions);
 
+    if (list.length > 1 && curIdx >= 0) {
+      const navRow = el('div', 'card-nav-row');
+      navRow.style.cssText = 'display:flex;gap:8px;width:100%;margin-top:2px;';
+
+      const glassNavBtnStyle = 'flex:1;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);color:#F4F7FB;font-size:0.82rem;font-weight:600;cursor:pointer;transition:background 0.2s ease;';
+
+      const prevBtn = el('button', '', '← Предыдущий');
+      const nextBtn = el('button', '', 'Следующий →');
+      prevBtn.type = 'button';
+      nextBtn.type = 'button';
+
+      prevBtn.style.cssText = glassNavBtnStyle + (curIdx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
+      nextBtn.style.cssText = glassNavBtnStyle + (curIdx >= list.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
+
+      const switchTrack = (nextIndex) => {
+        const wasPlaying = audioEl && !audioEl.paused;
+        stopCardMedia();
+        state.selectedTrack = list[nextIndex];
+        renderPlaylistView();
+        if (wasPlaying) {
+          const nextAudio = document.getElementById('card-audio-player');
+          if (nextAudio) nextAudio.play().catch(() => {});
+        }
+      };
+
+      prevBtn.addEventListener('click', () => {
+        if (curIdx > 0) switchTrack(curIdx - 1);
+      });
+      nextBtn.addEventListener('click', () => {
+        if (curIdx < list.length - 1) switchTrack(curIdx + 1);
+      });
+
+      navRow.append(prevBtn, nextBtn);
+      card.appendChild(navRow);
+    }
+
     view.appendChild(card);
+
     stageContent.append(header, view);
 
     if (elementCanvas) {
