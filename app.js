@@ -3036,7 +3036,15 @@ const isPereskaz = sec.key === 'pereskaz';
           sadCanvas.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(133,193,233,0.12), rgba(6,9,24,0.55));border:1px solid rgba(133,193,233,0.28);';
           mediaStage.appendChild(sadCanvas);
           mountSadScene(sadCanvas, item);
+               } else if (sec.key === 'mix') {
+          const mixCanvas = document.createElement('canvas');
+          mixCanvas.width = 300;
+          mixCanvas.height = 185;
+          mixCanvas.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(255,255,255,0.08), rgba(8,10,16,0.88));border:1px solid rgba(255,255,255,0.28);';
+          mediaStage.appendChild(mixCanvas);
+          mountMixKatorgaScene(mixCanvas);
         } else if (Array.isArray(item.images) && item.images.length) {
+
           let imgIdx = 0;
           const slideImg = document.createElement('img');
           const getImgUrl = (name) => name.startsWith('http') ? name : MEDIA_BASE_URL + name;
