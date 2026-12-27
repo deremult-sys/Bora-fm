@@ -1240,6 +1240,336 @@
     stageContent.append(header, list);
   }
 
+    /* ========================================================================
+     8 СТИХИЙ ЭПОХ ДЛЯ КАРТОЧКИ ПЕСНИ В ПЛЕЙЛИСТЕ
+     ======================================================================== */
+  function getTrackElementType(track) {
+    if (track.extraKey === 'gilgamesh') return 'gilgamesh'; // Огонь и обожжённая глина
+    if (track.extraKey === 'sport') return 'sport';         // Воздух и молния скорости
+    if (track.extraKey === 'piter') return 'piter';         // Вода и туман Невы
+    if (track.extraKey === 'dead_languages') return 'runes';// Древний камень и руны
+    if (track.categoryKey === 'nature') return 'milkyway';  // Эпоха I: Млечный Путь, вода и лес
+    const y = track.sortDate || 0;
+    if (y < 500) return 'stones_fire';                      // Эпоха II: Камни, огонь и воздух
+    if (y < 1850) return 'steam_gears';                     // Эпоха III: Пар, огонь и шестерни
+    return 'atom_cosmos';                                   // Эпоха IV: Электричество и космос
+  }
+
+  function mountEraElementScene(canvas, track, audioEl) {
+    const ctx = canvas.getContext('2d');
+    const mode = getTrackElementType(track);
+    let w = 320;
+    let h = 240;
+    let cx = 160;
+    let cy = 120;
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = Math.max(240, rect.width || 320);
+      h = Math.max(190, rect.height || 240);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx = w * 0.5;
+      cy = h * 0.5;
+    }
+    resize();
+    const ro = new ResizeObserver(() => {
+      if (document.body.contains(canvas)) resize();
+    });
+    ro.observe(canvas);
+
+    let pointer = { x: -999, y: -999, active: false };
+    let pulseBoost = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const r = canvas.getBoundingClientRect();
+      pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
+      pulseBoost = 1;
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
+    });
+    canvas.addEventListener('pointerleave', () => {
+      pointer.active = false;
+    });
+
+    const pts = Array.from({ length: 95 }, (_, i) => ({
+      a: (i / 95) * Math.PI * 2,
+      r: 0.15 + Math.random() * 0.85,
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.6,
+      vy: -(0.3 + Math.random() * 0.9),
+      size: 1.5 + Math.random() * 2.8,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function draw(now) {
+      if (!document.body.contains(canvas)) {
+        ro.disconnect();
+        return;
+      }
+      const t = now * 0.001;
+      const isPlaying = audioEl && !audioEl.paused;
+      const beat = isPlaying ? (0.5 + 0.5 * Math.sin(t * 5.2)) : 0.15;
+      if (pulseBoost > 0) pulseBoost = Math.max(0, pulseBoost - 0.03);
+      const energy = beat + pulseBoost * 0.6;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (mode === 'milkyway') {
+        // ЭПОХА I: Млечный Путь, вода и зарождающийся лес
+        const g = ctx.createRadialGradient(cx, cy * 0.85, 6, cx, cy * 0.85, Math.min(w, h) * 0.55);
+        g.addColorStop(0, 'rgba(0, 245, 255, 0.32)');
+        g.addColorStop(0.5, 'rgba(57, 255, 20, 0.12)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        pts.forEach((p, i) => {
+          const arm = (i % 3) * ((Math.PI * 2) / 3);
+          const dist = p.r * Math.min(w, h) * 0.42;
+          const ang = arm + p.r * 3.4 - t * (0.35 + energy * 0.25);
+          const sx = cx + Math.cos(ang) * dist;
+          const sy = cy * 0.82 + Math.sin(ang) * dist * 0.52;
+          ctx.fillStyle = i % 3 === 0 ? '#00F5FF' : (i % 3 === 1 ? '#39FF14' : '#B8F2E6');
+          ctx.beginPath();
+          ctx.arc(sx, sy, p.size * (0.8 + energy * 0.3), 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Волны первобытной воды снизу
+        for (let k = 0; k < 3; k++) {
+          ctx.strokeStyle = `rgba(0, 245, 255, ${(0.45 - k * 0.1).toFixed(2)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let x = 8; x <= w - 8; x += 6) {
+            const y = h - 24 - k * 10 + Math.sin(x * 0.035 + t * (2 + k) + k) * (5 + energy * 4);
+            if (x === 8) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (mode === 'stones_fire') {
+        // ЭПОХА II: Древние камни, огонь костра и воздух
+        const fireG = ctx.createRadialGradient(cx, cy + 25, 6, cx, cy + 10, Math.min(w, h) * 0.52);
+        fireG.addColorStop(0, 'rgba(255, 130, 20, 0.48)');
+        fireG.addColorStop(0.55, 'rgba(255, 69, 0, 0.16)');
+        fireG.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = fireG;
+        ctx.fillRect(0, 0, w, h);
+
+        // Силуэты мегалитов (трилит)
+        ctx.fillStyle = 'rgba(20, 16, 26, 0.88)';
+        ctx.strokeStyle = 'rgba(255, 175, 80, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(cx - 58, cy - 22, 22, 78);
+        ctx.strokeRect(cx - 58, cy - 22, 22, 78);
+        ctx.fillRect(cx + 36, cy - 22, 22, 78);
+        ctx.strokeRect(cx + 36, cy - 22, 22, 78);
+        ctx.fillRect(cx - 68, cy - 38, 136, 18);
+        ctx.strokeRect(cx - 68, cy - 38, 136, 18);
+
+        // Искры пламени и потоки воздуха
+        pts.forEach((p, i) => {
+          if (i < 55) {
+            p.y += p.vy * (1 + energy);
+            p.x += Math.sin(t * 3 + p.phase) * 0.004;
+            if (p.y < 0.15) { p.y = 0.85; p.x = 0.38 + Math.random() * 0.24; }
+            ctx.fillStyle = i % 2 === 0 ? '#FFB703' : '#FF5400';
+            ctx.beginPath();
+            ctx.arc(p.x * w, p.y * h, p.size * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Линии ветра
+            const wy = ((p.y + t * 0.04) % 1) * h * 0.7;
+            const wx = ((p.x + t * 0.25) % 1) * w;
+            ctx.strokeStyle = 'rgba(255, 224, 178, 0.22)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(wx, wy);
+            ctx.lineTo(wx + 24, wy - 3);
+            ctx.stroke();
+          }
+        });
+      } else if (mode === 'steam_gears') {
+        // ЭПОХА III: Пар, огонь и шестерни небесной механики
+        const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, Math.min(w, h) * 0.5);
+        glow.addColorStop(0, 'rgba(245, 176, 65, 0.35)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Вращающиеся шестерни и кольца
+        [0, 1].forEach(gIdx => {
+          const gx = gIdx === 0 ? cx - 26 : cx + 32;
+          const gy = gIdx === 0 ? cy - 8 : cy + 16;
+          const rad = gIdx === 0 ? 42 : 28;
+          const teeth = gIdx === 0 ? 12 : 9;
+          const dir = gIdx === 0 ? 1 : -1;
+
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(t * (0.6 + energy * 0.4) * dir);
+          ctx.strokeStyle = '#FFB703';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, rad * 0.4, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let k = 0; k < teeth; k++) {
+            const ang = (k / teeth) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            ctx.lineTo(Math.cos(ang) * (rad + 7), Math.sin(ang) * (rad + 7));
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        // Клубы светящегося пара
+        pts.slice(0, 35).forEach(p => {
+          p.y += p.vy * 0.8;
+          if (p.y < 0.05) { p.y = 0.95; p.x = 0.2 + Math.random() * 0.6; }
+          const r = 10 + (1 - p.y) * 18;
+          ctx.fillStyle = `rgba(255, 240, 215, ${(p.y * 0.14).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(p.x * w + Math.sin(t + p.phase) * 10, p.y * h, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (mode === 'piter') {
+        // ПИТЕР: Вода Невы, туман белых ночей, разводной мост и шпиль
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+        sky.addColorStop(0.6, 'rgba(245, 176, 65, 0.18)');
+        sky.addColorStop(1, 'rgba(6, 15, 35, 0.6)');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        const waterY = h * 0.68;
+        const lift = 0.45 + Math.sin(t * 0.5) * 0.15 + energy * 0.08;
+
+        // Разводные крылья моста
+        ctx.strokeStyle = '#7DD3FC';
+        ctx.shadowColor = '#00F5FF';
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(20, waterY);
+        ctx.lineTo(cx - 48, waterY);
+        ctx.lineTo(cx - 48 + Math.cos(-lift) * 44, waterY + Math.sin(-lift) * 44);
+        ctx.moveTo(w - 20, waterY);
+        ctx.lineTo(cx + 48, waterY);
+        ctx.lineTo(cx + 48 - Math.cos(-lift) * 44, waterY + Math.sin(-lift) * 44);
+        ctx.stroke();
+
+        // Шпиль Петропавловки
+        ctx.strokeStyle = '#FFD166';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, waterY - 75);
+        ctx.lineTo(cx, waterY - 22);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Отражения огней в волнах Невы
+        for (let k = 0; k < 14; k++) {
+          const wy = waterY + 8 + k * 4.5;
+          const span = 18 + Math.sin(t * 3 + k) * 12;
+          ctx.strokeStyle = k % 2 === 0 ? 'rgba(0, 245, 255, 0.45)' : 'rgba(255, 209, 102, 0.45)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cx - span, wy);
+          ctx.lineTo(cx + span, wy);
+          ctx.stroke();
+        }
+      } else if (mode === 'gilgamesh' || mode === 'runes') {
+        // ГИЛЬГАМЕШ И МЁРТВЫЕ ЯЗЫКИ: Древний камень/глина и светящиеся письмена
+        const glyphs = mode === 'gilgamesh'
+          ? ['𒀭', '𒈗', '𒆠', '𒌓', '𒀀', '𒂍', '𒃲']
+          : ['Ω', 'Ψ', 'Δ', 'Σ', 'ᚱ', 'ᛟ', 'ᚨ', '𓂀', '𓆣'];
+
+        ctx.font = 'bold 18px serif';
+        pts.slice(0, 28).forEach((p, i) => {
+          const gx = ((p.x + Math.sin(t * 0.4 + p.phase) * 0.03) * (w - 40)) + 20;
+          const gy = ((p.y - t * 0.04) % 1 + 1) % 1 * (h - 30) + 15;
+          const alpha = 0.25 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.5 + p.phase));
+          ctx.fillStyle = mode === 'gilgamesh'
+            ? `rgba(255, 175, 65, ${(alpha * (0.7 + energy * 0.4)).toFixed(2)})`
+            : `rgba(0, 245, 255, ${(alpha * (0.7 + energy * 0.4)).toFixed(2)})`;
+          ctx.fillText(glyphs[i % glyphs.length], gx, gy);
+        });
+      } else if (mode === 'sport') {
+        // СПОРТ: Воздух, олимпийский огонь и молнии скорости
+        const flameG = ctx.createRadialGradient(cx, cy, 6, cx, cy, Math.min(w, h) * 0.48);
+        flameG.addColorStop(0, 'rgba(57, 255, 20, 0.32)');
+        flameG.addColorStop(0.5, 'rgba(255, 165, 0, 0.22)');
+        flameG.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = flameG;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let ring = 0; ring < 3; ring++) {
+          ctx.strokeStyle = ring === 0 ? '#39FF14' : (ring === 1 ? '#00F5FF' : '#FFB703');
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 48 + ring * 26 + energy * 8, 18 + ring * 10, t * (0.6 - ring * 0.2), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else {
+        // ЭПОХА IV (atom_cosmos): Квантовый атом, электричество и космос
+        const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.min(w, h) * 0.48);
+        g.addColorStop(0, 'rgba(0, 245, 255, 0.38)');
+        g.addColorStop(0.5, 'rgba(188, 19, 254, 0.18)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Ядро
+        ctx.fillStyle = '#00F5FF';
+        ctx.shadowColor = '#00F5FF';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8 + energy * 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // 3 орбиты с бегущими электронами
+        const rx = Math.min(w, h) * 0.36;
+        const ry = rx * 0.34;
+        for (let k = 0; k < 3; k++) {
+          const tilt = (k * Math.PI) / 3 + t * 0.25;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(tilt);
+          ctx.strokeStyle = k === 0 ? 'rgba(0, 245, 255, 0.65)' : (k === 1 ? 'rgba(188, 19, 254, 0.65)' : 'rgba(57, 255, 20, 0.65)');
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const eAng = t * (2.8 + k * 0.6 + energy) + k * 2;
+          const ex = Math.cos(eAng) * rx;
+          const ey = Math.sin(eAng) * ry;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(ex, ey, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    requestAnimationFrame(draw);
+  }
+
   function renderTrackCard() {
     clearStage();
     const track = state.selectedTrack;
@@ -1250,8 +1580,12 @@
     }
 
     state.currentTheme = track.theme || 'cosmos';
+    const elemType = getTrackElementType(track);
+    const isFreonGas = (elemType === 'milkyway' || elemType === 'atom_cosmos' || elemType === 'piter' || elemType === 'runes');
+    const gasClass = isFreonGas ? ' freon' : '';
 
     const header = el('div', 'playlist-header');
+    header.style.marginBottom = '4px';
     const backBtn = el('button', 'playlist-back-btn', '← Партитура');
     backBtn.addEventListener('click', () => {
       stopCardMedia();
@@ -1261,14 +1595,12 @@
     const crumb = el('span', 'playlist-breadcrumb', track.category);
     header.append(backBtn, crumb);
 
-    const card = el('div', 'song-card');
-        card.style.cssText = 'opacity:1 !important;visibility:visible !important;display:flex !important;flex-direction:column;gap:10px;position:relative;z-index:5;';
+    const view = el('div', 'track-stage-view');
 
-     const meta = el('div', 'song-card-meta', `${track.year || ''} • ${track.genre || ''} • ${track.duration}`);
-    const title = el('div', 'song-card-title', track.title);
-
-    const mediaBox = el('div', track.videoUrl ? 'song-video-box' : '');
+    // Центральная живая анимация стихии эпохи (или видео, если задано)
+    let elementCanvas = null;
     if (track.videoUrl) {
+      const videoBox = el('div', 'song-video-box');
       const video = document.createElement('video');
       video.id = 'card-video-player';
       video.src = track.videoUrl;
@@ -1276,50 +1608,148 @@
       video.playsInline = true;
       video.preload = 'metadata';
       video.addEventListener('play', muteRadioForExternalMedia);
-      mediaBox.appendChild(video);
+      videoBox.appendChild(video);
+      view.appendChild(videoBox);
     } else {
-      mediaBox.style.background = 'rgba(11,25,56,0.65)';
-      mediaBox.style.borderRadius = '12px';
-      mediaBox.style.padding = '10px';
-      const audio = document.createElement('audio');
-      audio.id = 'card-audio-player';
-      audio.src = track.fullAudioUrl;
-      audio.controls = true;
-      audio.preload = 'metadata';
-      audio.style.width = '100%';
-      audio.style.height = '36px';
-      audio.addEventListener('play', muteRadioForExternalMedia);
-      mediaBox.appendChild(audio);
+      elementCanvas = document.createElement('canvas');
+      elementCanvas.className = 'track-element-canvas';
+      view.appendChild(elementCanvas);
     }
 
-  const desc = el('div', 'song-card-desc', track.fact || '');
+    // Нижняя стеклянная карточка с газоразрядными лампами Никси
+    const card = el('div', 'nixie-player-card');
+    if (isFreonGas) {
+      card.style.borderColor = 'rgba(0, 245, 255, 0.35)';
+      card.style.boxShadow = '0 12px 34px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(0, 220, 255, 0.08)';
+    }
 
-  const slug = (track.audioUrl || '').replace(/\.m4a$/i, '').split('-')[0].toLowerCase() || String(track.id);
-  const shareUrl = `${window.location.origin}${window.location.pathname}?track=${encodeURIComponent(slug)}`;
+    const topMeta = el('div', '');
+    topMeta.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+    const eraLamp = el('span', 'nixie-tube' + gasClass, track.year || 'ЭПОХА');
+    const genreTag = el('span', 'radio-cycle-label', track.genre || '');
+    genreTag.style.marginBottom = '0';
+    topMeta.append(eraLamp, genreTag);
 
-  const shareBtn = el('button', 'admin-btn', 'Скопировать ссылку на песню');
-  shareBtn.style.marginTop = '12px';
-  shareBtn.addEventListener('click', () => {
+    const title = el('div', 'nixie-title' + gasClass, track.title);
+
+    // Скрытый аудиоэлемент + кастомный плеер с лампами Никси
+    let audioEl = null;
+    if (!track.videoUrl) {
+      audioEl = document.createElement('audio');
+      audioEl.id = 'card-audio-player';
+      audioEl.src = track.fullAudioUrl;
+      audioEl.preload = 'metadata';
+      audioEl.style.display = 'none';
+      audioEl.addEventListener('play', muteRadioForExternalMedia);
+
+      const controlsRow = el('div', 'nixie-controls-row');
+      const playBtn = el('button', 'nixie-play-btn', '▶');
+      if (isFreonGas) {
+        playBtn.style.borderColor = 'rgba(0, 245, 255, 0.65)';
+        playBtn.style.background = 'radial-gradient(circle at 35% 35%, rgba(0, 245, 255, 0.32), rgba(4, 14, 28, 0.92))';
+        playBtn.style.color = '#DDFBFF';
+      }
+
+      const progCol = el('div', 'nixie-progress-col');
+      const barBg = el('div', 'nixie-bar-bg');
+      const barFill = el('div', 'nixie-bar-fill' + gasClass);
+      barBg.appendChild(barFill);
+
+      const timeRow = el('div', 'nixie-time-row');
+      const curLamp = el('span', 'nixie-tube' + gasClass, '00:00');
+      const totLamp = el('span', 'nixie-tube' + gasClass, track.duration || '00:00');
+      timeRow.append(curLamp, totLamp);
+
+      progCol.append(barBg, timeRow);
+      controlsRow.append(audioEl, playBtn, progCol);
+      card.append(topMeta, title, controlsRow);
+
+      const syncPlayIcon = () => {
+        playBtn.textContent = audioEl.paused ? '▶' : '❚❚';
+      };
+      playBtn.addEventListener('click', () => {
+        if (audioEl.paused) audioEl.play().catch(() => {});
+        else audioEl.pause();
+        syncPlayIcon();
+      });
+      audioEl.addEventListener('play', syncPlayIcon);
+      audioEl.addEventListener('pause', syncPlayIcon);
+      audioEl.addEventListener('loadedmetadata', () => {
+        if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+          totLamp.textContent = formatTime(audioEl.duration);
+        }
+      });
+      audioEl.addEventListener('timeupdate', () => {
+        curLamp.textContent = formatTime(audioEl.currentTime);
+        if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+          const pct = Math.min(100, (audioEl.currentTime / audioEl.duration) * 100);
+          barFill.style.width = `${pct.toFixed(1)}%`;
+        }
+      });
+      barBg.addEventListener('click', (e) => {
+        if (!isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        const rect = barBg.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        audioEl.currentTime = ratio * audioEl.duration;
+      });
+    } else {
+      card.append(topMeta, title);
+    }
+
+    // Факт о песне с аккуратным сворачиванием после 2-й строчки
+    const factText = (track.fact || '').trim();
+    if (factText) {
+      const factEl = el('div', 'nixie-fact', factText);
+      card.appendChild(factEl);
+
+      if (factText.length > 95) {
+        const moreBtn = el('button', 'nixie-more-btn', 'читать далее ▾');
+        if (isFreonGas) moreBtn.style.color = '#5CF6FF';
+        moreBtn.addEventListener('click', () => {
+          const opened = factEl.classList.toggle('expanded');
+          moreBtn.textContent = opened ? 'свернуть ▴' : 'читать далее ▾';
+        });
+        card.appendChild(moreBtn);
+      }
+    }
+
+    const slug = (track.audioUrl || '').replace(/\.m4a$/i, '').split('-')[0].toLowerCase() || String(track.id);
+    const shareUrl = `${window.location.origin}${window.location.pathname}?track=${encodeURIComponent(slug)}`;
+
+    const bottomActions = el('div', 'nixie-bottom-actions');
+    const shareBtn = el('button', 'nixie-share-btn', 'Скопировать ссылку на песню');
+    if (isFreonGas) {
+      shareBtn.style.borderColor = 'rgba(0, 245, 255, 0.4)';
+      shareBtn.style.background = 'rgba(0, 245, 255, 0.1)';
+      shareBtn.style.color = '#DDFBFF';
+    }
+    shareBtn.addEventListener('click', () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl);
+        }
+      } catch (_) {}
+      shareBtn.textContent = 'Ссылка скопирована ✓';
+      setTimeout(() => {
+        shareBtn.textContent = 'Скопировать ссылку на песню';
+      }, 2000);
+    });
+    bottomActions.appendChild(shareBtn);
+    card.appendChild(bottomActions);
+
+    view.appendChild(card);
+    stageContent.append(header, view);
+
+    if (elementCanvas) {
+      mountEraElementScene(elementCanvas, track, audioEl);
+    }
+
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareUrl);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', `?track=${encodeURIComponent(slug)}`);
       }
     } catch (_) {}
-    shareBtn.textContent = 'Ссылка скопирована ✓';
-    setTimeout(() => {
-      shareBtn.textContent = 'Скопировать ссылку на песню';
-    }, 2000);
-  });
-
-  card.append(meta, title, mediaBox, desc, shareBtn);
-      stageContent.append(header, card);
-
-  try {
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState(null, '', `?track=${encodeURIComponent(slug)}`);
-    }
-  } catch (_) {}
-}
+  }
 
 
 
