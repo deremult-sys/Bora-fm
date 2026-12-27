@@ -123,7 +123,7 @@
     },
     {
       key: 'mix',
-      title: 'Микс',
+      title: 'Воля',
       file: 'mix-mix.json',
       theme: 'cosmos',
       color: 'rgba(162, 155, 254, 0.22)',
