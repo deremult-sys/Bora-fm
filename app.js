@@ -1069,9 +1069,106 @@
     if (totalEl) totalEl.textContent = live.track.duration;
   }
 
-  /* ========================================================================
-     НОТНЫЙ ПЛЕЙЛИСТ: Эпохи + 4 новых раздела -> Направления -> Партитура
+    /* ========================================================================
+     НОТНЫЙ ПЛЕЙЛИСТ: Неоновые карточки Эпох -> Теория / Практика -> Партитура
      ======================================================================== */
+  const PLAYLIST_ERA_VISUALS = {
+    universe:        { shortTitle: 'Эпоха I',           border: '#00F5FF', color: 'rgba(0, 245, 255, 0.24)',   glow: 'rgba(0, 245, 255, 0.65)' },
+    ancient:         { shortTitle: 'Эпоха II',          border: '#FFD166', color: 'rgba(255, 209, 102, 0.26)', glow: 'rgba(255, 209, 102, 0.65)' },
+    modern_early:    { shortTitle: 'Эпоха III',         border: '#FB923C', color: 'rgba(251, 146, 60, 0.26)',  glow: 'rgba(251, 146, 60, 0.68)' },
+    industrial_space:{ shortTitle: 'Эпоха IV',         border: '#C084FC', color: 'rgba(192, 132, 252, 0.26)', glow: 'rgba(192, 132, 252, 0.68)' },
+    gilgamesh:       { shortTitle: 'Эпос о Гильгамеше', border: '#F5B041', color: 'rgba(245, 176, 65, 0.26)',  glow: 'rgba(245, 176, 65, 0.68)' },
+    sport:           { shortTitle: 'Спорт',             border: '#39FF14', color: 'rgba(57, 255, 20, 0.22)',   glow: 'rgba(57, 255, 20, 0.65)' },
+    piter:           { shortTitle: 'Питер',             border: '#38BDF8', color: 'rgba(56, 189, 248, 0.24)',  glow: 'rgba(56, 189, 248, 0.65)' },
+    dead_languages:  { shortTitle: 'Мёртвые языки',     border: '#FF4D6D', color: 'rgba(255, 77, 109, 0.24)',  glow: 'rgba(255, 77, 109, 0.68)' }
+  };
+
+  function formatTracksCountRu(n) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return `${n} трек`;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} трека`;
+    return `${n} треков`;
+  }
+
+  function createPlaylistArtifactIcon(key, border, glow) {
+    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 64 64');
+    svg.setAttribute('style', `width:48px;height:48px;overflow:visible;filter:drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
+
+    const make = (tag, attrs) => {
+      const node = document.createElementNS(svgNS, tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      return node;
+    };
+
+    if (key === 'universe') {
+      svg.append(
+        make('ellipse', { cx: '32', cy: '32', rx: '23', ry: '10', transform: 'rotate(-24 32 32)', fill: 'rgba(0,245,255,0.14)', stroke: border, 'stroke-width': '2.2' }),
+        make('ellipse', { cx: '32', cy: '32', rx: '15', ry: '6.5', transform: 'rotate(28 32 32)', fill: 'none', stroke: '#BAE6FD', 'stroke-width': '1.6', 'stroke-dasharray': '6 4' }),
+        make('circle', { cx: '32', cy: '32', r: '4.5', fill: '#FFFFFF' }),
+        make('path', { d: 'M48 13 L49.5 16.5 L53 18 L49.5 19.5 L48 23 L46.5 19.5 L43 18 L46.5 16.5 Z', fill: '#FFE599' })
+      );
+    } else if (key === 'ancient') {
+      svg.append(
+        make('rect', { x: '20', y: '48', width: '24', height: '5', rx: '2', fill: 'rgba(255,209,102,0.25)', stroke: border, 'stroke-width': '2' }),
+        make('rect', { x: '23', y: '27', width: '18', height: '21', fill: 'rgba(255,209,102,0.16)', stroke: border, 'stroke-width': '2' }),
+        make('path', { d: 'M28 27 V48 M32 27 V48 M36 27 V48', stroke: '#FFF3B0', 'stroke-width': '1.4', opacity: '0.8' }),
+        make('rect', { x: '19', y: '23', width: '26', height: '4', rx: '2', fill: 'rgba(255,209,102,0.3)', stroke: border, 'stroke-width': '2' }),
+        make('path', { d: 'M32 8 C37 13 38 18 32 21 C26 18 27 13 32 8 Z', fill: '#FF9F1C', stroke: '#FFFFFF', 'stroke-width': '1.4' })
+      );
+    } else if (key === 'modern_early') {
+      svg.append(
+        make('circle', { cx: '32', cy: '33', r: '20', fill: 'rgba(251,146,60,0.18)', stroke: border, 'stroke-width': '2.3' }),
+        make('circle', { cx: '32', cy: '33', r: '14', fill: 'none', stroke: '#FED7AA', 'stroke-width': '1.3', 'stroke-dasharray': '3 3' }),
+        make('path', { d: 'M32 9 V13 M28 9 H36', stroke: border, 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
+        make('polygon', { points: '32,20 36,33 32,46 28,33', fill: 'rgba(255,237,213,0.28)', stroke: '#FFFFFF', 'stroke-width': '1.6', 'stroke-linejoin': 'round' }),
+        make('circle', { cx: '32', cy: '33', r: '2.5', fill: border })
+      );
+    } else if (key === 'industrial_space') {
+      svg.append(
+        make('ellipse', { cx: '32', cy: '32', rx: '22', ry: '8.5', transform: 'rotate(0 32 32)', fill: 'none', stroke: border, 'stroke-width': '2' }),
+        make('ellipse', { cx: '32', cy: '32', rx: '22', ry: '8.5', transform: 'rotate(60 32 32)', fill: 'none', stroke: '#E9D5FF', 'stroke-width': '1.8' }),
+        make('ellipse', { cx: '32', cy: '32', rx: '22', ry: '8.5', transform: 'rotate(-60 32 32)', fill: 'none', stroke: border, 'stroke-width': '1.8' }),
+        make('circle', { cx: '32', cy: '32', r: '4.5', fill: '#FFFFFF', stroke: border, 'stroke-width': '1.6' }),
+        make('circle', { cx: '51', cy: '28', r: '2.2', fill: '#00F5FF' })
+      );
+    } else if (key === 'gilgamesh') {
+      svg.append(
+        make('rect', { x: '17', y: '11', width: '30', height: '42', rx: '6', fill: 'rgba(245,176,65,0.22)', stroke: border, 'stroke-width': '2.3' }),
+        make('path', { d: 'M23 20 H34 M27 17 V24 M38 20 H42 M23 31 H30 M34 31 H41 M37 28 V35 M23 42 H36 M31 39 V46', stroke: '#FFF3B0', 'stroke-width': '2', 'stroke-linecap': 'round' })
+      );
+    } else if (key === 'sport') {
+      svg.append(
+        make('polygon', { points: '25,30 39,30 34,53 30,53', fill: 'rgba(57,255,20,0.24)', stroke: border, 'stroke-width': '2.2', 'stroke-linejoin': 'round' }),
+        make('line', { x1: '23', y1: '30', x2: '41', y2: '30', stroke: '#FFFFFF', 'stroke-width': '2.4', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M32 10 C39 16 40 23 32 27 C24 23 25 16 32 10 Z', fill: 'rgba(255,209,102,0.45)', stroke: '#FFE599', 'stroke-width': '2' })
+      );
+    } else if (key === 'piter') {
+      svg.append(
+        make('line', { x1: '32', y1: '10', x2: '32', y2: '33', stroke: '#FFE599', 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
+        make('path', { d: 'M10 45 H22 L29 29 M54 45 H42 L35 29', fill: 'none', stroke: border, 'stroke-width': '2.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M12 51 Q22 48 32 51 T52 51', fill: 'none', stroke: '#BAE6FD', 'stroke-width': '1.8', 'stroke-linecap': 'round' })
+      );
+    } else {
+      svg.append(
+        make('polygon', { points: '32,10 51,21 51,43 32,54 13,43 13,21', fill: 'rgba(255,77,109,0.2)', stroke: border, 'stroke-width': '2.2', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M27 20 V44 M27 23 L38 30 L27 36 M27 33 L39 42', fill: 'none', stroke: '#FFFFFF', 'stroke-width': '2.3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
+      );
+    }
+
+    return svg;
+  }
+
+  function getEraDualFolderTracks(era, folderKey) {
+    const eraTracks = state.allTracks.filter(era.filter);
+    const filtered = folderKey === 'theory'
+      ? eraTracks.filter(t => t.categoryKey === 'science')
+      : eraTracks.filter(t => t.categoryKey !== 'science');
+    return [...filtered].sort((a, b) => (a.sortDate || 0) - (b.sortDate || 0));
+  }
+
   function renderPlaylistView() {
     if (state.playlistStep === 'eras') {
       renderStaffEras();
@@ -1090,41 +1187,94 @@
     clearStage();
     state.currentTheme = 'sky';
 
+    if (!document.getElementById('bora-mix-levitate-style')) {
+      const st = document.createElement('style');
+      st.id = 'bora-mix-levitate-style';
+      st.textContent = `
+        @keyframes boraArtifactFloat {
+          0%, 100% { transform: translateY(0px) scale(1); }
+          50% { transform: translateY(-7px) scale(1.03); }
+        }
+        .mix-artifact-btn:active { transform: scale(0.93) !important; }
+      `;
+      document.head.appendChild(st);
+    }
+
     const header = el('div', 'playlist-header');
     const crumb = el('span', 'playlist-breadcrumb', `Нотный стан • Эпохи (${state.allTracks.length})`);
     crumb.style.textAlign = 'left';
     header.appendChild(crumb);
 
-    const staff = el('div', 'staff-container');
+    const grid = el('div', 'playlist-artifacts-grid');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(132px, 154px));gap:10px 14px;justify-content:center;align-items:center;padding:4px 0 10px;';
+
+    let cardIndex = 0;
+    const buildArtifactCard = (key, titleText, subText, onClick) => {
+      const vis = PLAYLIST_ERA_VISUALS[key] || {
+        shortTitle: titleText,
+        border: '#FFD166',
+        color: 'rgba(255, 209, 102, 0.24)',
+        glow: 'rgba(255, 209, 102, 0.65)'
+      };
+      const delay = (cardIndex * 0.28).toFixed(2);
+      cardIndex += 1;
+
+      const btn = el('button', 'mix-artifact-btn');
+      btn.type = 'button';
+      btn.style.cssText = [
+        'width: 100%',
+        'padding: 10px 8px',
+        'border-radius: 20px',
+        `border: 1.5px solid ${vis.border}`,
+        `background: radial-gradient(circle at 50% 25%, ${vis.color}, rgba(7,12,28,0.84))`,
+        `box-shadow: 0 10px 26px rgba(0,0,0,0.55), inset 0 0 16px ${vis.color}`,
+        'color: #F4F7FB',
+        'font-family: inherit',
+        'cursor: pointer',
+        'display: flex',
+        'flex-direction: column',
+        'align-items: center',
+        'justify-content: center',
+        'gap: 4px',
+        `animation: boraArtifactFloat 3.4s ease-in-out ${delay}s infinite`
+      ].join(';');
+
+      const iconSvg = createPlaylistArtifactIcon(key, vis.border, vis.glow);
+      const titleSpan = el('span', '', vis.shortTitle);
+      titleSpan.style.cssText = 'font-size:0.94rem;font-weight:800;letter-spacing:0.02em;text-align:center;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,0.8);';
+
+      const subSpan = el('span', '', subText);
+      subSpan.style.cssText = 'font-size:0.7rem;font-weight:500;opacity:0.84;letter-spacing:0.03em;';
+
+      btn.append(iconSvg, titleSpan, subSpan);
+      btn.addEventListener('click', onClick);
+      return btn;
+    };
+
     ERAS_CONFIG.forEach(era => {
       const count = state.allTracks.filter(era.filter).length;
-      const btn = el('button', 'staff-node');
-      const head = el('span', 'note-head');
-      const title = el('div', 'staff-node-title', era.title);
-      const meta = el('div', 'staff-node-meta', `${era.subtitle} • ${count} треков`);
-      btn.append(head, title, meta);
-
-      btn.addEventListener('click', () => {
+      const card = buildArtifactCard(era.key, era.title, formatTracksCountRu(count), () => {
         state.selectedEraKey = era.key;
         state.selectedExtraKey = null;
-        state.playlistStep = 'categories';
+        if (era.key === 'universe') {
+          state.selectedCategoryKey = 'nature';
+          state.playlistStep = 'tracks';
+        } else {
+          state.selectedCategoryKey = null;
+          state.playlistStep = 'categories';
+        }
         renderPlaylistView();
       });
-
-      staff.appendChild(btn);
+      grid.appendChild(card);
     });
 
     EXTRA_PLAYLIST_SECTIONS.forEach(sec => {
       const extraList = state.extraTracks[sec.key] || [];
-      const btn = el('button', 'staff-node');
-      const head = el('span', 'note-head');
-      const title = el('div', 'staff-node-title', sec.title);
-      const metaText = extraList.length ? `${sec.subtitle} • ${extraList.length} треков` : sec.subtitle;
-      const meta = el('div', 'staff-node-meta', metaText);
-      btn.append(head, title, meta);
-
-      btn.addEventListener('click', () => {
+      const subText = extraList.length ? formatTracksCountRu(extraList.length) : 'Скоро';
+      const card = buildArtifactCard(sec.key, sec.title, subText, () => {
         state.selectedExtraKey = sec.key;
+        state.selectedEraKey = null;
+        state.selectedCategoryKey = null;
         if (extraList.length) {
           state.playlistStep = 'extra_tracks';
           renderPlaylistView();
@@ -1132,12 +1282,12 @@
           renderExtraSectionStub(sec);
         }
       });
-
-      staff.appendChild(btn);
+      grid.appendChild(card);
     });
 
-    stageContent.append(header, staff);
+    stageContent.append(header, grid);
   }
+
   function renderExtraSectionStub(sec) {
     clearStage();
     state.currentTheme = sec.theme || 'horizon';
@@ -1212,6 +1362,13 @@
       return;
     }
 
+    if (era.key === 'universe') {
+      state.selectedCategoryKey = 'nature';
+      state.playlistStep = 'tracks';
+      renderScoreList();
+      return;
+    }
+
     state.currentTheme = era.theme || 'sky';
 
     const header = el('div', 'playlist-header');
@@ -1223,21 +1380,22 @@
     const crumb = el('span', 'playlist-breadcrumb', era.title);
     header.append(backBtn, crumb);
 
-    const eraTracks = state.allTracks.filter(era.filter);
     const staff = el('div', 'staff-container');
+    const folders = [
+      { key: 'theory', title: 'Теория', desc: 'Основоположники наук и открытия' },
+      { key: 'practice', title: 'Практика', desc: 'Изобретения, транспорт и первооткрыватели' }
+    ];
 
-    state.categories.forEach(cat => {
-      const matching = eraTracks.filter(t => t.categoryKey === cat.key);
-      if (!matching.length) return;
-
+    folders.forEach(folder => {
+      const matching = getEraDualFolderTracks(era, folder.key);
       const btn = el('button', 'staff-node');
       const head = el('span', 'note-head');
-      const title = el('div', 'staff-node-title', cat.title);
-      const meta = el('div', 'staff-node-meta', `Направление • ${matching.length} треков`);
+      const title = el('div', 'staff-node-title', folder.title);
+      const meta = el('div', 'staff-node-meta', `${folder.desc} • ${formatTracksCountRu(matching.length)}`);
       btn.append(head, title, meta);
 
       btn.addEventListener('click', () => {
-        state.selectedCategoryKey = cat.key;
+        state.selectedCategoryKey = folder.key;
         state.playlistStep = 'tracks';
         renderPlaylistView();
       });
@@ -1251,27 +1409,36 @@
   function renderScoreList() {
     clearStage();
     const era = ERAS_CONFIG.find(e => e.key === state.selectedEraKey);
-    const cat = state.categories.find(c => c.key === state.selectedCategoryKey);
-    if (!era || !cat) {
+    if (!era) {
       state.playlistStep = 'eras';
       renderStaffEras();
       return;
     }
 
-    state.currentTheme = cat.theme || 'horizon';
+    const isUniverse = era.key === 'universe';
+    let folderTitle = 'Природа и Земля';
+    let tracks = [];
+
+    if (isUniverse) {
+      state.selectedCategoryKey = 'nature';
+      state.currentTheme = era.theme || 'cosmos';
+      tracks = state.allTracks.filter(era.filter);
+    } else {
+      const folderKey = state.selectedCategoryKey === 'theory' ? 'theory' : 'practice';
+      state.selectedCategoryKey = folderKey;
+      folderTitle = folderKey === 'theory' ? 'Теория' : 'Практика';
+      state.currentTheme = folderKey === 'theory' ? 'sky' : 'horizon';
+      tracks = getEraDualFolderTracks(era, folderKey);
+    }
 
     const header = el('div', 'playlist-header');
-    const backBtn = el('button', 'playlist-back-btn', '← Направления');
+    const backBtn = el('button', 'playlist-back-btn', isUniverse ? '← Эпохи' : '← Направления');
     backBtn.addEventListener('click', () => {
-      state.playlistStep = 'categories';
+      state.playlistStep = isUniverse ? 'eras' : 'categories';
       renderPlaylistView();
     });
-    const crumb = el('span', 'playlist-breadcrumb', cat.title);
+    const crumb = el('span', 'playlist-breadcrumb', isUniverse ? era.title : `${era.title} • ${folderTitle}`);
     header.append(backBtn, crumb);
-
-    const tracks = state.allTracks
-      .filter(era.filter)
-      .filter(t => t.categoryKey === cat.key);
 
     const list = el('div', 'score-list');
     tracks.forEach((track, idx) => {
@@ -1331,7 +1498,7 @@
       cy = h * 0.5;
     }
     resize();
-    const ro = new ResizeObserver(() => {
+    const ro = new ResizeObserver(() => {ы
       if (document.body.contains(canvas)) resize();
     });
     ro.observe(canvas);
@@ -1636,6 +1803,8 @@
     }
 
     let list = [];
+    let folderCrumb = track.category;
+
     if (track.extraKey) {
       list = state.extraTracks[track.extraKey] || [];
     } else {
@@ -1644,15 +1813,22 @@
         era = ERAS_CONFIG.find(e => e.filter(track));
         if (era) state.selectedEraKey = era.key;
       }
-      if (!state.selectedCategoryKey && track.categoryKey) {
-        state.selectedCategoryKey = track.categoryKey;
+
+      if (era && era.key === 'universe') {
+        state.selectedCategoryKey = 'nature';
+        list = state.allTracks.filter(era.filter);
+        folderCrumb = 'Природа и Земля';
+      } else if (era) {
+        if (state.selectedCategoryKey !== 'theory' && state.selectedCategoryKey !== 'practice') {
+          state.selectedCategoryKey = track.categoryKey === 'science' ? 'theory' : 'practice';
+        }
+        list = getEraDualFolderTracks(era, state.selectedCategoryKey);
+        folderCrumb = state.selectedCategoryKey === 'theory' ? 'Теория' : 'Практика';
+      } else {
+        list = state.allTracks.filter(t => t.categoryKey === track.categoryKey);
       }
-      list = era
-        ? state.allTracks.filter(era.filter).filter(t => t.categoryKey === track.categoryKey)
-        : state.allTracks.filter(t => t.categoryKey === track.categoryKey);
     }
     const curIdx = list.findIndex(t => t.id === track.id && t.audioUrl === track.audioUrl);
-
 
     state.currentTheme = track.theme || 'cosmos';
     const elemType = getTrackElementType(track);
@@ -1667,49 +1843,8 @@
       state.playlistStep = track.extraKey ? 'extra_tracks' : 'tracks';
       renderPlaylistView();
     });
-    const crumb = el('span', 'playlist-breadcrumb', track.category);
-    header.append(backBtn, crumb);
+    const crumb = el('span', 'playlist-breadcrumb', folderCrumb);
 
-    const view = el('div', 'track-stage-view');
-
-    // Центральная живая анимация стихии эпохи (или видео, если задано)
-    let elementCanvas = null;
-    if (track.videoUrl) {
-      const videoBox = el('div', 'song-video-box');
-      const video = document.createElement('video');
-      video.id = 'card-video-player';
-      video.src = track.videoUrl;
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = 'metadata';
-      video.addEventListener('play', muteRadioForExternalMedia);
-      videoBox.appendChild(video);
-      view.appendChild(videoBox);
-    } else {
-      elementCanvas = document.createElement('canvas');
-      elementCanvas.className = 'track-element-canvas';
-      view.appendChild(elementCanvas);
-    }
-
-    // Нижняя стеклянная карточка с газоразрядными лампами Никси
-    const card = el('div', 'nixie-player-card');
-    if (isFreonGas) {
-      card.style.borderColor = 'rgba(0, 245, 255, 0.35)';
-      card.style.boxShadow = '0 12px 34px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(0, 220, 255, 0.08)';
-    }
-
-    const topMeta = el('div', '');
-    topMeta.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
-    const eraLamp = el('span', 'nixie-tube' + gasClass, track.year || 'ЭПОХА');
-    const genreTag = el('span', 'radio-cycle-label', track.genre || '');
-    genreTag.style.marginBottom = '0';
-    topMeta.append(eraLamp, genreTag);
-
-    const title = el('div', 'nixie-title' + gasClass, track.title);
-
-    // Скрытый аудиоэлемент + кастомный плеер с лампами Никси
-    let audioEl = null;
-    if (!track.videoUrl) {
       audioEl = document.createElement('audio');
       audioEl.id = 'card-audio-player';
       audioEl.src = track.fullAudioUrl;
