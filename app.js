@@ -1478,7 +1478,8 @@
     return 'atom_cosmos';                                   // Эпоха IV: Электричество и космос
   }
 
-  function mountEraElementScene(canvas, track, audioEl) {
+ 
+      function mountEraElementScene(canvas, track, audioEl) {
     const ctx = canvas.getContext('2d');
     const mode = getTrackElementType(track);
     let w = 320;
@@ -1498,7 +1499,7 @@
       cy = h * 0.5;
     }
     resize();
-    const ro = new ResizeObserver(() => {ы
+    const ro = new ResizeObserver(() => {
       if (document.body.contains(canvas)) resize();
     });
     ro.observe(canvas);
@@ -1544,7 +1545,6 @@
       ctx.clearRect(0, 0, w, h);
 
       if (mode === 'milkyway') {
-        // ЭПОХА I: Млечный Путь, вода и зарождающийся лес
         const g = ctx.createRadialGradient(cx, cy * 0.85, 6, cx, cy * 0.85, Math.min(w, h) * 0.55);
         g.addColorStop(0, 'rgba(0, 245, 255, 0.32)');
         g.addColorStop(0.5, 'rgba(57, 255, 20, 0.12)');
@@ -1564,7 +1564,6 @@
           ctx.fill();
         });
 
-        // Волны первобытной воды снизу
         for (let k = 0; k < 3; k++) {
           ctx.strokeStyle = `rgba(0, 245, 255, ${(0.45 - k * 0.1).toFixed(2)})`;
           ctx.lineWidth = 1.8;
@@ -1577,7 +1576,6 @@
           ctx.stroke();
         }
       } else if (mode === 'stones_fire') {
-        // ЭПОХА II: Древние камни, огонь костра и воздух
         const fireG = ctx.createRadialGradient(cx, cy + 25, 6, cx, cy + 10, Math.min(w, h) * 0.52);
         fireG.addColorStop(0, 'rgba(255, 130, 20, 0.48)');
         fireG.addColorStop(0.55, 'rgba(255, 69, 0, 0.16)');
@@ -1585,7 +1583,6 @@
         ctx.fillStyle = fireG;
         ctx.fillRect(0, 0, w, h);
 
-        // Силуэты мегалитов (трилит)
         ctx.fillStyle = 'rgba(20, 16, 26, 0.88)';
         ctx.strokeStyle = 'rgba(255, 175, 80, 0.45)';
         ctx.lineWidth = 1.5;
@@ -1596,7 +1593,6 @@
         ctx.fillRect(cx - 68, cy - 38, 136, 18);
         ctx.strokeRect(cx - 68, cy - 38, 136, 18);
 
-        // Искры пламени и потоки воздуха
         pts.forEach((p, i) => {
           if (i < 55) {
             p.y += p.vy * (1 + energy);
@@ -1607,7 +1603,6 @@
             ctx.arc(p.x * w, p.y * h, p.size * 0.9, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            // Линии ветра
             const wy = ((p.y + t * 0.04) % 1) * h * 0.7;
             const wx = ((p.x + t * 0.25) % 1) * w;
             ctx.strokeStyle = 'rgba(255, 224, 178, 0.22)';
@@ -1619,14 +1614,12 @@
           }
         });
       } else if (mode === 'steam_gears') {
-        // ЭПОХА III: Пар, огонь и шестерни небесной механики
         const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, Math.min(w, h) * 0.5);
         glow.addColorStop(0, 'rgba(245, 176, 65, 0.35)');
         glow.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, w, h);
 
-        // Вращающиеся шестерни и кольца
         [0, 1].forEach(gIdx => {
           const gx = gIdx === 0 ? cx - 26 : cx + 32;
           const gy = gIdx === 0 ? cy - 8 : cy + 16;
@@ -1656,7 +1649,6 @@
           ctx.restore();
         });
 
-        // Клубы светящегося пара
         pts.slice(0, 35).forEach(p => {
           p.y += p.vy * 0.8;
           if (p.y < 0.05) { p.y = 0.95; p.x = 0.2 + Math.random() * 0.6; }
@@ -1667,7 +1659,6 @@
           ctx.fill();
         });
       } else if (mode === 'piter') {
-        // ПИТЕР: Вода Невы, туман белых ночей, разводной мост и шпиль
         const sky = ctx.createLinearGradient(0, 0, 0, h);
         sky.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
         sky.addColorStop(0.6, 'rgba(245, 176, 65, 0.18)');
@@ -1678,7 +1669,6 @@
         const waterY = h * 0.68;
         const lift = 0.45 + Math.sin(t * 0.5) * 0.15 + energy * 0.08;
 
-        // Разводные крылья моста
         ctx.strokeStyle = '#7DD3FC';
         ctx.shadowColor = '#00F5FF';
         ctx.shadowBlur = 10;
@@ -1692,7 +1682,6 @@
         ctx.lineTo(cx + 48 - Math.cos(-lift) * 44, waterY + Math.sin(-lift) * 44);
         ctx.stroke();
 
-        // Шпиль Петропавловки
         ctx.strokeStyle = '#FFD166';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1701,7 +1690,6 @@
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Отражения огней в волнах Невы
         for (let k = 0; k < 14; k++) {
           const wy = waterY + 8 + k * 4.5;
           const span = 18 + Math.sin(t * 3 + k) * 12;
@@ -1713,7 +1701,6 @@
           ctx.stroke();
         }
       } else if (mode === 'gilgamesh' || mode === 'runes') {
-        // ГИЛЬГАМЕШ И МЁРТВЫЕ ЯЗЫКИ: Древний камень/глина и светящиеся письмена
         const glyphs = mode === 'gilgamesh'
           ? ['𒀭', '𒈗', '𒆠', '𒌓', '𒀀', '𒂍', '𒃲']
           : ['Ω', 'Ψ', 'Δ', 'Σ', 'ᚱ', 'ᛟ', 'ᚨ', '𓂀', '𓆣'];
@@ -1729,7 +1716,6 @@
           ctx.fillText(glyphs[i % glyphs.length], gx, gy);
         });
       } else if (mode === 'sport') {
-        // СПОРТ: Воздух, олимпийский огонь и молнии скорости
         const flameG = ctx.createRadialGradient(cx, cy, 6, cx, cy, Math.min(w, h) * 0.48);
         flameG.addColorStop(0, 'rgba(57, 255, 20, 0.32)');
         flameG.addColorStop(0.5, 'rgba(255, 165, 0, 0.22)');
@@ -1745,7 +1731,6 @@
           ctx.stroke();
         }
       } else {
-        // ЭПОХА IV (atom_cosmos): Квантовый атом, электричество и космос
         const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.min(w, h) * 0.48);
         g.addColorStop(0, 'rgba(0, 245, 255, 0.38)');
         g.addColorStop(0.5, 'rgba(188, 19, 254, 0.18)');
@@ -1753,7 +1738,6 @@
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
 
-        // Ядро
         ctx.fillStyle = '#00F5FF';
         ctx.shadowColor = '#00F5FF';
         ctx.shadowBlur = 16;
@@ -1762,7 +1746,6 @@
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        // 3 орбиты с бегущими электронами
         const rx = Math.min(w, h) * 0.36;
         const ry = rx * 0.34;
         for (let k = 0; k < 3; k++) {
@@ -1793,7 +1776,7 @@
     requestAnimationFrame(draw);
   }
 
-    function renderTrackCard() {
+  function renderTrackCard() {
     clearStage();
     const track = state.selectedTrack;
     if (!track) {
@@ -1844,7 +1827,45 @@
       renderPlaylistView();
     });
     const crumb = el('span', 'playlist-breadcrumb', folderCrumb);
+    header.append(backBtn, crumb);
 
+    const view = el('div', 'track-stage-view');
+
+    let elementCanvas = null;
+    if (track.videoUrl) {
+      const videoBox = el('div', 'song-video-box');
+      const video = document.createElement('video');
+      video.id = 'card-video-player';
+      video.src = track.videoUrl;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      video.addEventListener('play', muteRadioForExternalMedia);
+      videoBox.appendChild(video);
+      view.appendChild(videoBox);
+    } else {
+      elementCanvas = document.createElement('canvas');
+      elementCanvas.className = 'track-element-canvas';
+      view.appendChild(elementCanvas);
+    }
+
+    const card = el('div', 'nixie-player-card');
+    if (isFreonGas) {
+      card.style.borderColor = 'rgba(0, 245, 255, 0.35)';
+      card.style.boxShadow = '0 12px 34px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(0, 220, 255, 0.08)';
+    }
+
+    const topMeta = el('div', '');
+    topMeta.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+    const eraLamp = el('span', 'nixie-tube' + gasClass, track.year || 'ЭПОХА');
+    const genreTag = el('span', 'radio-cycle-label', track.genre || '');
+    genreTag.style.marginBottom = '0';
+    topMeta.append(eraLamp, genreTag);
+
+    const title = el('div', 'nixie-title' + gasClass, track.title);
+
+    let audioEl = null;
+    if (!track.videoUrl) {
       audioEl = document.createElement('audio');
       audioEl.id = 'card-audio-player';
       audioEl.src = track.fullAudioUrl;
@@ -1902,15 +1923,7 @@
         const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
         audioEl.currentTime = ratio * audioEl.duration;
       });
-             audioEl.addEventListener('ended', () => {
-        const era = ERAS_CONFIG.find(e => e.key === state.selectedEraKey);
-        const list = track.extraKey
-          ? (state.extraTracks[track.extraKey] || [])
-          : (era
-              ? state.allTracks.filter(era.filter).filter(t => t.categoryKey === track.categoryKey)
-              : state.allTracks.filter(t => t.categoryKey === track.categoryKey));
-
-        const curIdx = list.findIndex(t => t.id === track.id && t.audioUrl === track.audioUrl);
+      audioEl.addEventListener('ended', () => {
         if (curIdx >= 0 && curIdx < list.length - 1) {
           state.selectedTrack = list[curIdx + 1];
           renderPlaylistView();
@@ -1918,12 +1931,10 @@
           if (nextAudio) nextAudio.play().catch(() => {});
         }
       });
-
     } else {
       card.append(topMeta, title);
     }
 
-    // Факт о песне с аккуратным сворачиванием после 2-й строчки
     const factText = (track.fact || '').trim();
     if (factText) {
       const factEl = el('div', 'nixie-fact', factText);
@@ -2001,7 +2012,6 @@
     }
 
     view.appendChild(card);
-
     stageContent.append(header, view);
 
     if (elementCanvas) {
@@ -2014,7 +2024,11 @@
       }
     } catch (_) {}
   }
+``` [0.1.18]
 
+<FollowUp>
+Замени блок в `app.js`, сохрани файл и проверь работу плейлиста и карточки песни на сайте!
+</FollowUp>
 
 
   /* ========================================================================
