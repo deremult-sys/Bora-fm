@@ -290,29 +290,68 @@
     }
   }
 
-   const CATALOG_CACHE_KEY = 'bora_catalog_cache_v1';
+     const CATALOG_CACHE_KEY = 'bora_catalog_cache_v2';
+
+  function buildDefaultBroadcastOrder(allEpochTracks, extraMap) {
+    const sportTracks = extraMap.sport || [];
+    const gilgameshTracks = extraMap.gilgamesh || [];
+    const mixPool = [...allEpochTracks, ...sportTracks];
+
+    // Детерминированное перемешивание (одинаковый полный микс для всех слушателей)
+    let seed = 20260917;
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    for (let i = mixPool.length - 1; i > 0; i--) {
+      const j = Math.floor(nextRand() * (i + 1));
+      [mixPool[i], mixPool[j]] = [mixPool[j], mixPool[i]];
+    }
+
+    if (!gilgameshTracks.length) return mixPool;
+
+    // Строго каждые 8 песен основного микса вставляем по 1 главе Гильгамеша по порядку
+    const schedule = [];
+    let gIdx = 0;
+    for (let i = 0; i < mixPool.length; i++) {
+      schedule.push(mixPool[i]);
+      if ((i + 1) % 8 === 0) {
+        schedule.push(gilgameshTracks[gIdx % gilgameshTracks.length]);
+        gIdx++;
+      }
+    }
+    return schedule;
+  }
 
   function applyLoadedData(loadedCategories, extraMap) {
     state.categories = loadedCategories;
     state.allTracks = loadedCategories.flatMap(c => c.tracks);
     state.extraTracks = extraMap;
 
+    const fullPool = [
+      ...state.allTracks,
+      ...(extraMap.sport || []),
+      ...(extraMap.gilgamesh || [])
+    ];
+
     const savedOrder = localStorage.getItem('bora_broadcast_order');
     if (savedOrder) {
       try {
         const urls = JSON.parse(savedOrder);
-        const map = new Map(state.allTracks.map(t => [t.audioUrl, t]));
+        const map = new Map(fullPool.map(t => [t.audioUrl, t]));
         const ordered = urls.map(u => map.get(u)).filter(Boolean);
-        if (ordered.length === state.allTracks.length && ordered.length > 0) {
+        if (ordered.length >= fullPool.length && ordered.length > 0) {
           state.broadcastOrder = ordered;
         }
       } catch (_) {}
     }
 
     if (!state.broadcastOrder.length) {
-      state.broadcastOrder = [...state.allTracks];
+      state.broadcastOrder = buildDefaultBroadcastOrder(state.allTracks, extraMap);
     }
   }
+
 
   async function loadCatalog() {
     // 1. Мгновенно поднимаем из кэша, если пользователь уже заходил
@@ -522,8 +561,9 @@
     const live = getLiveBroadcastState();
     if (!live) return;
 
-    const prevId = state.currentLiveTrack ? `${state.currentLiveTrack.categoryKey}_${state.currentLiveTrack.id}` : '';
-    const currId = `${live.track.categoryKey}_${live.track.id}`;
+        const prevId = state.currentLiveTrack ? state.currentLiveTrack.audioUrl : '';
+    const currId = live.track.audioUrl;
+
     state.currentLiveTrack = live.track;
 
     if (state.activeView === 'radio') {
@@ -5412,8 +5452,9 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       refreshOut();
     });
 
-    bReset.addEventListener('click', () => {
-      state.broadcastOrder = [...state.allTracks];
+       bReset.addEventListener('click', () => {
+      localStorage.removeItem('bora_broadcast_order');
+      state.broadcastOrder = buildDefaultBroadcastOrder(state.allTracks, state.extraTracks);
       refreshOut();
     });
 
