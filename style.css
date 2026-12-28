@@ -1364,3 +1364,125 @@ html, body {
   color: #FFFFFF;
   box-shadow: 0 0 12px rgba(0, 245, 255, 0.35);
 }
+  /* ==== МИРОВЫЕ ЧАСЫ ПО МОСКВЕ (4 КРУГА, ОСНОВА — ЗЕМЛЯ) ==== */
+  (function initMoscowEarthClock() {
+    if (document.getElementById('bora-msk-clock')) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'bora-msk-clock';
+    wrap.className = 'bora-msk-clock';
+
+    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 140 140');
+
+    const elSvg = (tag, attrs, text) => {
+      const n = document.createElementNS(svgNS, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+
+    const defs = elSvg('defs');
+    const grad = elSvg('radialGradient', { id: 'boraEarthGrad', cx: '42%', cy: '38%', r: '62%' });
+    grad.append(
+      elSvg('stop', { offset: '0%', 'stop-color': '#38BDF8', 'stop-opacity': '0.52' }),
+      elSvg('stop', { offset: '55%', 'stop-color': '#0EA5E9', 'stop-opacity': '0.28' }),
+      elSvg('stop', { offset: '100%', 'stop-color': '#061024', 'stop-opacity': '0.94' })
+    );
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    // Основа — планета Земля
+    svg.append(
+      elSvg('circle', { cx: '70', cy: '70', r: '65', fill: 'url(#boraEarthGrad)', stroke: 'rgba(0,245,255,0.45)', 'stroke-width': '1.2' }),
+      elSvg('ellipse', { cx: '70', cy: '70', rx: '34', ry: '64', fill: 'none', stroke: 'rgba(56,189,248,0.18)', 'stroke-width': '0.9' }),
+      elSvg('ellipse', { cx: '70', cy: '70', rx: '64', ry: '28', fill: 'none', stroke: 'rgba(56,189,248,0.18)', 'stroke-width': '0.9' }),
+      // Контуры материков (стилизованная Земля)
+      elSvg('path', { d: 'M42 48 Q54 40 64 49 T58 66 Q46 68 42 56 Z', fill: 'rgba(57,255,20,0.16)', stroke: 'rgba(57,255,20,0.34)', 'stroke-width': '0.9' }),
+      elSvg('path', { d: 'M78 44 Q94 42 98 56 T84 74 Q74 66 78 44 Z', fill: 'rgba(57,255,20,0.14)', stroke: 'rgba(57,255,20,0.3)', 'stroke-width': '0.9' }),
+      elSvg('path', { d: 'M56 80 Q72 78 76 92 T60 100 Q50 92 56 80 Z', fill: 'rgba(57,255,20,0.14)', stroke: 'rgba(57,255,20,0.3)', 'stroke-width': '0.9' })
+    );
+
+    // 4 концентрических круга-орбиты (Год -> Часы -> Минуты -> Секунды)
+    const rings = [
+      { r: 22, color: 'rgba(255, 209, 102, 0.35)' }, // 1 круг — Год
+      { r: 35, color: 'rgba(192, 132, 252, 0.42)' }, // 2 круг — Часы (24)
+      { r: 49, color: 'rgba(56, 189, 248, 0.5)' },   // 3 круг — Минуты
+      { r: 63, color: 'rgba(0, 245, 255, 0.65)' }    // 4 круг — Секунды
+    ];
+    rings.forEach(ring => {
+      svg.appendChild(elSvg('circle', {
+        cx: '70', cy: '70', r: String(ring.r),
+        fill: 'none', stroke: ring.color, 'stroke-width': '1.1', 'stroke-dasharray': '3 2'
+      }));
+    });
+
+    // Подписи на 4 кругах (Год — самый мелкий, Часы — больше, Минуты — больше, Секунды — самый крупный)
+    const yearTxt = elSvg('text', {
+      x: '70', y: '51', 'text-anchor': 'middle', fill: '#FFE599',
+      'font-size': '7.2', 'font-weight': '700', 'letter-spacing': '0.04em'
+    }, '2026');
+
+    const hourTxt = elSvg('text', {
+      x: '70', y: '39', 'text-anchor': 'middle', fill: '#E9D5FF',
+      'font-size': '10.2', 'font-weight': '800'
+    }, '00ч');
+
+    const minTxt = elSvg('text', {
+      x: '70', y: '25', 'text-anchor': 'middle', fill: '#BAE6FD',
+      'font-size': '13.5', 'font-weight': '800'
+    }, '00м');
+
+    const secTxt = elSvg('text', {
+      x: '70', y: '11', 'text-anchor': 'middle', fill: '#00F5FF',
+      'font-size': '18.5', 'font-weight': '900'
+    }, '00');
+
+    // Бегущий маркер секунд по внешнему 4-му кругу
+    const secDot = elSvg('circle', { cx: '70', cy: '7', r: '3.2', fill: '#00F5FF' });
+
+    const mskLabel = elSvg('text', {
+      x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.78)',
+      'font-size': '7', 'font-weight': '700', 'letter-spacing': '0.12em'
+    }, 'MSK');
+
+    svg.append(yearTxt, hourTxt, minTxt, secTxt, secDot, mskLabel);
+    wrap.appendChild(svg);
+    document.body.appendChild(wrap);
+
+    const fmt = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: 'Europe/Moscow',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    });
+
+    function tickMoscowClock() {
+      const parts = fmt.formatToParts(new Date());
+      const map = {};
+      parts.forEach(p => { map[p.type] = p.value; });
+
+      const y = map.year || '2026';
+      const h = (map.hour || '00').padStart(2, '0');
+      const m = (map.minute || '00').padStart(2, '0');
+      const s = (map.second || '00').padStart(2, '0');
+
+      yearTxt.textContent = y;
+      hourTxt.textContent = `${h}ч`;
+      minTxt.textContent = `${m}м`;
+      secTxt.textContent = s;
+
+      const secNum = Number(s) || 0;
+      const angle = (secNum / 60) * Math.PI * 2 - Math.PI / 2;
+      const dx = 70 + Math.cos(angle) * 63;
+      const dy = 70 + Math.sin(angle) * 63;
+      secDot.setAttribute('cx', dx.toFixed(1));
+      secDot.setAttribute('cy', dy.toFixed(1));
+    }
+
+    tickMoscowClock();
+    setInterval(tickMoscowClock, 1000);
+  })();
