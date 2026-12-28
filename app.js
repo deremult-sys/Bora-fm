@@ -5854,36 +5854,37 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       }));
     });
 
-    // Подписи на 4 кругах (Год — самый мелкий, Часы — больше, Минуты — больше, Секунды — самый крупный)
-    const yearTxt = elSvg('text', {
-      x: '70', y: '51', 'text-anchor': 'middle', fill: '#FFE599',
-      'font-size': '7.2', 'font-weight': '700', 'letter-spacing': '0.04em'
-    }, '2026');
-
-    const hourTxt = elSvg('text', {
-      x: '70', y: '39', 'text-anchor': 'middle', fill: '#E9D5FF',
-      'font-size': '10.2', 'font-weight': '800'
-    }, '00ч');
+    // Подписи на 4 кругах по разным сторонам (Сверху — Сек, Справа — Мин, Снизу — Час, Слева — Год)
+    const secTxt = elSvg('text', {
+      x: '70', y: '23', 'text-anchor': 'middle', fill: '#00F5FF',
+      'font-size': '21', 'font-weight': '900'
+    }, '00');
 
     const minTxt = elSvg('text', {
-      x: '70', y: '25', 'text-anchor': 'middle', fill: '#BAE6FD',
-      'font-size': '13.5', 'font-weight': '800'
+      x: '115', y: '74', 'text-anchor': 'middle', fill: '#BAE6FD',
+      'font-size': '14', 'font-weight': '800'
     }, '00м');
 
-    const secTxt = elSvg('text', {
-      x: '70', y: '11', 'text-anchor': 'middle', fill: '#00F5FF',
-      'font-size': '18.5', 'font-weight': '900'
-    }, '00');
+    const hourTxt = elSvg('text', {
+      x: '70', y: '108', 'text-anchor': 'middle', fill: '#E9D5FF',
+      'font-size': '11', 'font-weight': '800'
+    }, '00ч');
+
+    const yearTxt = elSvg('text', {
+      x: '36', y: '73', 'text-anchor': 'middle', fill: '#FFE599',
+      'font-size': '8.2', 'font-weight': '700'
+    }, '2026');
 
     // Бегущий маркер секунд по внешнему 4-му кругу
     const secDot = elSvg('circle', { cx: '70', cy: '7', r: '3.2', fill: '#00F5FF' });
 
     const mskLabel = elSvg('text', {
-      x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.78)',
-      'font-size': '7', 'font-weight': '700', 'letter-spacing': '0.12em'
+      x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.72)',
+      'font-size': '7.2', 'font-weight': '700', 'letter-spacing': '0.1em'
     }, 'MSK');
 
     svg.append(yearTxt, hourTxt, minTxt, secTxt, secDot, mskLabel);
+
     wrap.appendChild(svg);
     document.body.appendChild(wrap);
 
