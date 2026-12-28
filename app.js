@@ -62,13 +62,15 @@
       theme: 'horizon',
       desc: 'Музыкальный цикл по мотивам шумеро-аккадского эпоса о царе Урука — в процессе записи и подготовки.'
     },
-    {
+        {
       key: 'sport',
       title: 'Спорт',
-      subtitle: 'Первые рекорды и олимпийские вершины • Раздел наполняется',
+      subtitle: 'Первые рекорды и правила игр • 776 г. до н. э. — 1965 г.',
+      file: 'tracks-sport.json',
       theme: 'earth',
-      desc: 'Истории первых чемпионов, легендарных стартов и мировых спортивных достижений — скоро в каталоге.'
+      desc: 'Истории первых чемпионов, легендарных стартов и рождения главных видов спорта.'
     },
+
     {
       key: 'piter',
       title: 'Питер',
@@ -1483,13 +1485,19 @@
   }
 
  
-      function mountEraElementScene(canvas, track, audioEl) {
+     
+           function mountEraElementScene(canvas, track, audioEl) {
+    if (track.extraKey === 'sport' && window.BoraSportVisuals && window.BoraSportVisuals.mount) {
+      window.BoraSportVisuals.mount(canvas, track, audioEl);
+      return;
+    }
     const ctx = canvas.getContext('2d');
     const mode = getTrackElementType(track);
     let w = 320;
     let h = 240;
     let cx = 160;
     let cy = 120;
+
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
