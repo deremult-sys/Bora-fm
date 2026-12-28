@@ -1364,22 +1364,24 @@ html, body {
   color: #FFFFFF;
   box-shadow: 0 0 12px rgba(0, 245, 255, 0.35);
 }
+
 /* ==== МИРОВЫЕ ЧАСЫ ПО МОСКВЕ (4 КРУГА, ОСНОВА — ЗЕМЛЯ) ==== */
 .bottom-dock {
-  padding-right: 118px !important;
+  padding-right: 102px !important;
   position: relative;
 }
 
 .bora-msk-clock {
   position: absolute;
   right: 6px;
-  bottom: 4px;
-  width: 112px;
-  height: 112px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 92px;
+  height: 92px;
   z-index: 60;
   pointer-events: none;
   border-radius: 50%;
-  filter: drop-shadow(0 0 14px rgba(0, 245, 255, 0.38));
+  filter: drop-shadow(0 0 12px rgba(0, 245, 255, 0.42));
 }
 
 .bora-msk-clock svg {
@@ -1387,6 +1389,7 @@ html, body {
   height: 100%;
   display: block;
 }
+
 
     const defs = elSvg('defs');
     const grad = elSvg('radialGradient', { id: 'boraEarthGrad', cx: '42%', cy: '38%', r: '62%' });
