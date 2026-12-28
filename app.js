@@ -5886,6 +5886,10 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       'font-size': '15.5', 'font-weight': '900',
       style: 'filter: drop-shadow(0 0 6px #00F5FF) drop-shadow(0 0 2px #FFFFFF);'
     }, '00ч');
+    const yearTxt = elSvg('text', {
+      x: '36', y: '73', 'text-anchor': 'middle', fill: '#FFFFFF',
+      'font-size': '8.2', 'font-weight': '700'
+    }, '2026');
 
     const mskLabel = elSvg('text', {
       x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.72)',
