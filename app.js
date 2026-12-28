@@ -5880,12 +5880,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       style: 'filter: drop-shadow(0 0 5px rgba(255,230,0,0.75));'
     }, '00м');
 
-       const hourTxt = elSvg('text', {
-      x: '70', y: '112', 'text-anchor': 'middle', fill: '#FF2E63',
-      'font-size': '15.5', 'font-weight': '900',
-      style: 'filter: drop-shadow(0 0 6px #FF1744) drop-shadow(0 0 2px #FFD1DC);'
-    }, '00ч');
-
+      
        const hourTxt = elSvg('text', {
       x: '70', y: '112', 'text-anchor': 'middle', fill: '#00F5FF',
       'font-size': '15.5', 'font-weight': '900',
