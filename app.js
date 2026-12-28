@@ -610,9 +610,12 @@
        } else if (viewName === 'games') {
       state.currentTheme = 'cosmos';
       renderGamesHub();
+    } else if (viewName === 'links') {
+      state.currentTheme = 'sky';
+      renderLinksView();
 
     } else if (viewName === 'media') {
-  
+  state.media.mode = null;
       const sec = getActiveMediaSection();
       state.currentTheme = sec?.theme || 'horizon';
       renderMediaView();
@@ -2071,6 +2074,64 @@
 
   function renderOrderView() {
     renderKnowView();
+  }
+  function renderLinksView() {
+    clearStage();
+    const panel = el('div', 'info-panel');
+
+    const h2 = el('h2', '', 'Связь и радиокаталоги');
+    const p1 = el('p', '', 'Слушайте BORA FM на сайте и в радиоприложениях, а также связывайтесь с автором напрямую:');
+
+    const list = el('div', 'score-list');
+    list.style.margin = '10px 0 14px';
+
+    const platforms = [
+      {
+        num: '01',
+        title: 'PCRADIO',
+        meta: 'Каталог онлайн-радио • Веб-версия и приложение',
+        badge: 'Открыть →',
+        url: 'https://pcradio.ru'
+      },
+      {
+        num: '02',
+        title: 'PCRADIO (Google Play)',
+        meta: 'Мобильное приложение для Android',
+        badge: 'Скачать →',
+        url: 'https://google.com'
+      },
+      {
+        num: '03',
+        title: 'Telegram автора (@' + TG_HANDLE + ')',
+        meta: 'Прямая связь, идеи, предложения и сотрудничество',
+        badge: 'Написать →',
+        url: TG_URL
+      }
+    ];
+
+    platforms.forEach(item => {
+      const row = document.createElement('a');
+      row.className = 'score-row';
+      row.href = item.url;
+      row.target = '_blank';
+      row.rel = 'noopener noreferrer';
+      row.style.textDecoration = 'none';
+
+      const num = el('span', 'score-num', item.num);
+      const info = el('div', 'score-info');
+      info.append(
+        el('div', 'score-title', item.title),
+        el('div', 'staff-node-meta', item.meta)
+      );
+      const dur = el('span', 'score-dur', item.badge);
+      row.append(num, info, dur);
+      list.appendChild(row);
+    });
+
+    const note = el('div', 'legal-box', 'Раздел пополняется: сюда будут добавляться новые радиокаталоги и площадки по мере публикации станции.');
+
+    panel.append(h2, p1, list, note);
+    stageContent.appendChild(panel);
   }
 
     
@@ -5516,38 +5577,145 @@ const descBox = el('div', 'song-card-desc', cleanFact);
      ОБНОВЛЕНИЕ НАВИГАЦИИ: МИНИ-ПЛАНЕТЫ СВЕРХУ, КНОПКА «ЧАТ» И ЛАПЫ СНИЗУ
      ======================================================================== */
    function upgradeNavIconsAndChat() {
+    if (!document.getElementById('bora-top-planets-style')) {
+      const st = document.createElement('style');
+      st.id = 'bora-top-planets-style';
+      st.textContent = `
+        @keyframes boraSunFlare {
+          0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 179, 0, 0.85)) brightness(1); transform: scale(1); }
+          45% { filter: drop-shadow(0 0 15px rgba(255, 224, 102, 1)) brightness(1.18); transform: scale(1.06); }
+          70% { filter: drop-shadow(0 0 10px rgba(255, 111, 0, 0.9)) brightness(1.05); transform: scale(1.02); }
+        }
+        @keyframes boraMoonShimmer {
+          0%, 100% { filter: drop-shadow(0 0 7px rgba(186, 230, 253, 0.7)) brightness(0.95); }
+          50% { filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.98)) brightness(1.16); }
+        }
+        @keyframes boraSaturnPulse {
+          0%, 100% { filter: drop-shadow(0 0 8px rgba(192, 132, 252, 0.78)) brightness(0.96); transform: rotate(-4deg); }
+          50% { filter: drop-shadow(0 0 15px rgba(244, 114, 182, 0.98)) brightness(1.15); transform: rotate(4deg); }
+        }
+        @keyframes boraMercuryPing {
+          0%, 100% { filter: drop-shadow(0 0 7px rgba(0, 245, 255, 0.75)) brightness(0.96); }
+          50% { filter: drop-shadow(0 0 15px rgba(125, 211, 252, 1)) brightness(1.2); }
+        }
+        @keyframes boraSignalSpark {
+          0%, 100% { opacity: 0.25; transform: scale(0.75); }
+          50% { opacity: 1; transform: scale(1.35); }
+        }
+        .top-bar .logo-btn span:last-child {
+          color: #F0F9FF !important;
+          font-weight: 800 !important;
+          letter-spacing: 0.08em !important;
+          -webkit-text-stroke: 0.6px #03152E;
+          text-shadow:
+            0 1px 2px #020817,
+            0 0 5px #FFFFFF,
+            0 0 11px #38BDF8,
+            0 0 18px #0284C7 !important;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    const makePlanetSvg = (type) => {
+      const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 40 40');
+      svg.setAttribute('style', 'width:32px;height:32px;overflow:visible;display:block;');
+
+      const n = (tag, attrs) => {
+        const node = document.createElementNS(svgNS, tag);
+        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+        return node;
+      };
+
+      if (type === 'sun') {
+        svg.style.animation = 'boraSunFlare 3.2s ease-in-out infinite';
+        svg.append(
+          n('circle', { cx: '20', cy: '20', r: '15', fill: 'rgba(255, 183, 3, 0.22)' }),
+          n('circle', { cx: '20', cy: '20', r: '10.5', fill: '#FFB703', stroke: '#FFF3B0', 'stroke-width': '1.6' }),
+          n('circle', { cx: '17', cy: '17', r: '3.5', fill: '#FFFFFF', opacity: '0.75' }),
+          n('path', { d: 'M20 3 V6 M20 34 V37 M3 20 H6 M34 20 H37 M8 8 L10.5 10.5 M29.5 29.5 L32 32 M32 8 L29.5 10.5 M10.5 29.5 L8 32', stroke: '#FFE599', 'stroke-width': '1.7', 'stroke-linecap': 'round' })
+        );
+      } else if (type === 'moon') {
+        svg.style.animation = 'boraMoonShimmer 3.6s ease-in-out 0.4s infinite';
+        svg.append(
+          n('circle', { cx: '20', cy: '20', r: '11', fill: '#CBD5E1', stroke: '#F8FAFC', 'stroke-width': '1.5' }),
+          n('circle', { cx: '16', cy: '16', r: '2.4', fill: 'rgba(71, 85, 105, 0.45)' }),
+          n('circle', { cx: '23', cy: '22', r: '3.1', fill: 'rgba(71, 85, 105, 0.4)' }),
+          n('circle', { cx: '17', cy: '24', r: '1.6', fill: 'rgba(71, 85, 105, 0.45)' }),
+          n('circle', { cx: '30', cy: '10', r: '1.6', fill: '#FFFFFF', style: 'transform-origin:30px 10px;animation:boraSignalSpark 2.4s ease-in-out infinite;' })
+        );
+      } else if (type === 'saturn') {
+        svg.style.animation = 'boraSaturnPulse 3.8s ease-in-out 0.8s infinite';
+        svg.append(
+          n('ellipse', { cx: '20', cy: '20', rx: '17', ry: '5.5', transform: 'rotate(-22 20 20)', fill: 'none', stroke: '#F472B6', 'stroke-width': '1.8' }),
+          n('circle', { cx: '20', cy: '20', r: '9.5', fill: '#A855F7', stroke: '#F3E8FF', 'stroke-width': '1.4' }),
+          n('path', { d: 'M5 25 Q20 19 35 15', fill: 'none', stroke: '#FBCFE8', 'stroke-width': '1.5', 'stroke-linecap': 'round' }),
+          n('circle', { cx: '9', cy: '12', r: '1.5', fill: '#FFFFFF', style: 'transform-origin:9px 12px;animation:boraSignalSpark 2.1s ease-in-out 0.6s infinite;' })
+        );
+      } else {
+        svg.style.animation = 'boraMercuryPing 3.0s ease-in-out 0.2s infinite';
+        svg.append(
+          n('circle', { cx: '20', cy: '20', r: '10', fill: '#0284C7', stroke: '#7DD3FC', 'stroke-width': '1.6' }),
+          n('path', { d: 'M13 17 Q20 14 27 18 M14 23 Q20 26 26 22', fill: 'none', stroke: '#BAE6FD', 'stroke-width': '1.3', 'stroke-linecap': 'round' }),
+          n('ellipse', { cx: '20', cy: '20', rx: '16', ry: '7', transform: 'rotate(28 20 20)', fill: 'none', stroke: 'rgba(0, 245, 255, 0.55)', 'stroke-width': '1.2', 'stroke-dasharray': '4 3' }),
+          n('circle', { cx: '32', cy: '13', r: '2.1', fill: '#00F5FF', style: 'transform-origin:32px 13px;animation:boraSignalSpark 1.7s ease-in-out infinite;' })
+        );
+      }
+      return svg;
+    };
+
     if (navRadioBtn) {
       const oldSvg = navRadioBtn.querySelector('svg');
       if (oldSvg) oldSvg.remove();
-      navRadioBtn.prepend(el('span', 'planet-orb planet-radio'));
+      navRadioBtn.prepend(makePlanetSvg('sun'));
     }
 
     if (navPlaylistBtn) {
       const oldSvg = navPlaylistBtn.querySelector('svg');
       if (oldSvg) oldSvg.remove();
-      navPlaylistBtn.prepend(el('span', 'planet-orb planet-playlist'));
+      navPlaylistBtn.prepend(makePlanetSvg('moon'));
 
       const topBar = navPlaylistBtn.parentElement;
-      if (topBar && !document.getElementById('nav-chat')) {
+      const brandCenter = topBar ? topBar.querySelector('.brand-center') : null;
+
+      if (topBar && !document.getElementById('nav-links')) {
+        const leftGroup = el('div', 'top-right-group');
+        leftGroup.append(navRadioBtn, navPlaylistBtn);
+
         const rightGroup = el('div', 'top-right-group');
-        topBar.appendChild(rightGroup);
-        rightGroup.appendChild(navPlaylistBtn);
 
         const chatBtn = el('button', 'logo-btn');
         chatBtn.id = 'nav-chat';
         chatBtn.setAttribute('aria-label', 'Чат');
-        chatBtn.append(el('span', 'planet-orb planet-chat'), el('span', '', 'Чат'));
-
+        chatBtn.append(makePlanetSvg('saturn'), el('span', '', 'Чат'));
         chatBtn.addEventListener('click', () => {
           stopCardMedia();
           switchView('chat');
         });
 
-        rightGroup.appendChild(chatBtn);
+        const linksBtn = el('button', 'logo-btn');
+        linksBtn.id = 'nav-links';
+        linksBtn.setAttribute('aria-label', 'Связь');
+        linksBtn.append(makePlanetSvg('mercury'), el('span', '', 'Связь'));
+        linksBtn.addEventListener('click', () => {
+          stopCardMedia();
+          switchView('links');
+        });
+
+        rightGroup.append(chatBtn, linksBtn);
+
+        if (brandCenter) {
+          topBar.insertBefore(leftGroup, brandCenter);
+          topBar.appendChild(rightGroup);
+        } else {
+          topBar.append(leftGroup, rightGroup);
+        }
       }
     }
 
-    const bottomDock = document.querySelector('.bottom-dock');
+      
     if (bottomDock) {
       bottomDock.textContent = '';
 
