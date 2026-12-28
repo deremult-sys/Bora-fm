@@ -2075,64 +2075,92 @@
   function renderOrderView() {
     renderKnowView();
   }
-  function renderLinksView() {
+    function renderLinksView() {
     clearStage();
     const panel = el('div', 'info-panel');
 
-    const h2 = el('h2', '', 'Связь и радиокаталоги');
-    const p1 = el('p', '', 'Слушайте BORA FM на сайте и в радиоприложениях, а также связывайтесь с автором напрямую:');
+    const h2 = el('h2', '', 'Связь и вещание');
+    const p1 = el('p', '', 'BORA FM можно слушать не только на этом сайте, но и в популярных радиоприложениях и каталогах (просто введите BORA FM в поиске):');
 
-    const list = el('div', 'score-list');
-    list.style.margin = '10px 0 14px';
+    const grid = el('div', '');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;margin:14px 0 16px;';
 
-    const platforms = [
-      {
-        num: '01',
-        title: 'PCRADIO',
-        meta: 'Каталог онлайн-радио • Веб-версия и приложение',
-        badge: 'Открыть →',
-        url: 'https://pcradio.ru'
-      },
-      {
-        num: '02',
-        title: 'PCRADIO (Google Play)',
-        meta: 'Мобильное приложение для Android',
-        badge: 'Скачать →',
-        url: 'https://google.com'
-      },
-      {
-        num: '03',
-        title: 'Telegram автора (@' + TG_HANDLE + ')',
-        meta: 'Прямая связь, идеи, предложения и сотрудничество',
-        badge: 'Написать →',
-        url: TG_URL
+    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+    const makeBadgeSvg = (key, color) => {
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 48 48');
+      svg.setAttribute('style', `width:38px;height:38px;overflow:visible;filter:drop-shadow(0 0 8px ${color});`);
+      const n = (tag, attrs) => {
+        const node = document.createElementNS(svgNS, tag);
+        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+        return node;
+      };
+      if (key === 'pcradio') {
+        svg.append(
+          n('circle', { cx: '24', cy: '24', r: '18', fill: 'rgba(0,245,255,0.16)', stroke: color, 'stroke-width': '2' }),
+          n('path', { d: 'M16 28 V20 A8 8 0 0 1 32 20 V28', fill: 'none', stroke: '#FFFFFF', 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
+          n('rect', { x: '13', y: '25', width: '5', height: '8', rx: '2', fill: color }),
+          n('rect', { x: '30', y: '25', width: '5', height: '8', rx: '2', fill: color })
+        );
+      } else if (key === 'topradio') {
+        svg.append(
+          n('circle', { cx: '24', cy: '24', r: '18', fill: 'rgba(255,209,102,0.16)', stroke: color, 'stroke-width': '2' }),
+          n('polygon', { points: '24,11 27.5,19 36,20 29.8,26 31.4,34.5 24,30.2 16.6,34.5 18.2,26 12,20 20.5,19', fill: 'rgba(255,209,102,0.32)', stroke: '#FFF3B0', 'stroke-width': '1.6', 'stroke-linejoin': 'round' })
+        );
+      } else {
+        svg.append(
+          n('circle', { cx: '24', cy: '24', r: '18', fill: 'rgba(192,132,252,0.18)', stroke: color, 'stroke-width': '2' }),
+          n('circle', { cx: '24', cy: '24', r: '4', fill: '#FFFFFF' }),
+          n('path', { d: 'M16 17 A11 11 0 0 0 16 31 M32 17 A11 11 0 0 1 32 31', fill: 'none', stroke: color, 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
+          n('path', { d: 'M12 13 A16 16 0 0 0 12 35 M36 13 A16 16 0 0 1 36 35', fill: 'none', stroke: '#E9D5FF', 'stroke-width': '1.6', 'stroke-linecap': 'round' })
+        );
       }
+      return svg;
+    };
+
+    const emblems = [
+      { key: 'pcradio', title: 'PCRADIO', sub: 'Приложение', color: '#00F5FF', bg: 'rgba(0, 245, 255, 0.14)' },
+      { key: 'topradio', title: 'TopRadio', sub: 'Каталог', color: '#FFD166', bg: 'rgba(255, 209, 102, 0.14)' },
+      { key: 'myradio24', title: 'MyRadio24', sub: 'Android / iOS', color: '#C084FC', bg: 'rgba(192, 132, 252, 0.16)' }
     ];
 
-    platforms.forEach(item => {
-      const row = document.createElement('a');
-      row.className = 'score-row';
-      row.href = item.url;
-      row.target = '_blank';
-      row.rel = 'noopener noreferrer';
-      row.style.textDecoration = 'none';
+    emblems.forEach(item => {
+      const card = el('div', '');
+      card.style.cssText = [
+        'display:flex',
+        'flex-direction:column',
+        'align-items:center',
+        'justify-content:center',
+        'gap:5px',
+        'padding:12px 6px',
+        'border-radius:16px',
+        `border:1.5px solid ${item.color}`,
+        `background:radial-gradient(circle at 50% 25%, ${item.bg}, rgba(7,12,28,0.86))`,
+        `box-shadow:0 8px 20px rgba(0,0,0,0.5), inset 0 0 12px ${item.bg}`,
+        'text-align:center'
+      ].join(';');
 
-      const num = el('span', 'score-num', item.num);
-      const info = el('div', 'score-info');
-      info.append(
-        el('div', 'score-title', item.title),
-        el('div', 'staff-node-meta', item.meta)
-      );
-      const dur = el('span', 'score-dur', item.badge);
-      row.append(num, info, dur);
-      list.appendChild(row);
+      const t = el('div', '', item.title);
+      t.style.cssText = 'font-size:0.84rem;font-weight:800;color:#F8FAFC;letter-spacing:0.02em;';
+      const s = el('div', '', item.sub);
+      s.style.cssText = `font-size:0.68rem;font-weight:600;color:${item.color};opacity:0.9;`;
+
+      card.append(makeBadgeSvg(item.key, item.color), t, s);
+      grid.appendChild(card);
     });
 
-    const note = el('div', 'legal-box', 'Раздел пополняется: сюда будут добавляться новые радиокаталоги и площадки по мере публикации станции.');
+    const h3Author = el('h3', '', 'Прямая связь с автором');
+    const pAuthor = el('p', '', 'По вопросам сотрудничества, идей новых выпусков и предложений:');
 
-    panel.append(h2, p1, list, note);
+    const link = el('a', 'action-link-btn', 'Написать в Telegram (@' + TG_HANDLE + ')');
+    link.href = TG_URL;
+    link.target = '_blank';
+    link.rel = 'noopener';
+
+    panel.append(h2, p1, grid, h3Author, pAuthor, link);
     stageContent.appendChild(panel);
   }
+
 
     
   /* ========================================================================
