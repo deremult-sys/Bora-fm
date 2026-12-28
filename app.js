@@ -612,6 +612,7 @@
       renderGamesHub();
 
     } else if (viewName === 'media') {
+  
       const sec = getActiveMediaSection();
       state.currentTheme = sec?.theme || 'horizon';
       renderMediaView();
@@ -2033,60 +2034,46 @@
     clearStage();
     const panel = el('div', 'info-panel');
 
-    const h2 = el('h2', '', 'О проекте BORA FM');
-    const p1 = el('p', '', 'Bora FM — радио о первых: музыкальная хроника главных открытий, изобретений и рекордов в истории Вселенной и человечества.');
-    const h3 = el('h3', '', 'Как устроен эфир');
+    const h2 = el('h2', '', 'Гид по BORA FM');
+    const p1 = el('p', '', 'Bora FM — радио о первых: музыкальная хроника главных открытий, изобретений и рекордов Вселенной и человечества.');
 
-    const ul = document.createElement('ul');
-    ul.append(
-      el('li', '', 'Прямой эфир работает круглосуточно по мировому времени: все слушатели слышат одну композицию в одну секунду.'),
-      el('li', '', 'В «Плейлисте» композиции выстроены на нотном стане по эпохам и направлениям.')
-    );
-
-       const legal = el(
+    const ruleBox = el(
       'div',
       'legal-box',
-      'Правовая информация: Все аудиовизуальные произведения, тексты, фонограммы и описания на сайте bora-fm.ru являются объектами авторского и смежных прав (Часть IV ГК РФ, ст. 1259, 1270, 1301, 1311). Прослушивание на сайте разрешено исключительно для личного некоммерческого использования. Любое скачивание, копирование, ретрансляция, а также публичное исполнение (фоновое озвучивание кафе, баров, магазинов, музеев, клубов и иных коммерческих пространств) без прямого лицензионного договора с правообладателем запрещены и влекут гражданско-правовую (компенсация до 5 000 000 ₽), административную (ст. 7.12 КоАП РФ) и уголовную (ст. 146 УК РФ) ответственность. По вопросам коммерческой лицензии для бизнеса (без отчислений в РАО и ВОИС) обращайтесь к автору.'
+      'Правила прослушивания: слушать BORA FM можно и нужно свободно, а делиться ссылками на понравившиеся треки с друзьями — всегда приветствуется. Все музыкальные произведения, тексты и фонограммы на сайте являются авторскими (Часть IV ГК РФ): публичное воспроизведение, копирование и ретрансляция на сторонних ресурсах без согласия автора запрещены.'
     );
 
+    const h3Guide = el('h3', '', 'Что и где искать на сайте');
+    const guideList = document.createElement('ul');
+    guideList.append(
+      el('li', '', 'Эфир и Плейлист — круглосуточный прямой эфир идёт по мировому времени: все слушатели слышат одну песню в одну секунду. В эфир входят все композиции из «Плейлиста», где они разложены по 4 Эпохам («Теория» и «Практика») и тематическим циклам.'),
+      el('li', '', 'Микс — отдельные авторские форматы вне основного эфира: аудиоразборы мировой классики («Книги»), исторические и научные подкасты («Истории»: выпуски о славянах, антропология, сомнолог, монолог ИИ), «Сказы», «Юмор», «Грусть» и подлинные народные песни («Воля»).'),
+      el('li', '', 'Звук — интерактивная космическая сфера с уровнями от Сингулярности и Солнца до Луны и звуков биомов Земли.'),
+      el('li', '', 'Игры, Медиа и Чат — угадывание открытий на время, архивные фото и видео, а также живой чат слушателей.')
+    );
 
-    const link = el('a', 'action-link-btn', 'Связаться с автором: @' + TG_HANDLE);
+    const h3Coop = el('h3', '', 'Заказ и творческое сотрудничество');
+    const coopList = document.createElement('ul');
+    coopList.append(
+      el('li', '', 'Предложить героя или историческое событие для новых выпусков BORA FM'),
+      el('li', '', 'Заказать персональную песню или написание точного промпта под вашу задачу'),
+      el('li', '', 'Обсудить совместные творческие проекты и идеи (автор открыт к различным форматам сотрудничества)')
+    );
+
+    const link = el('a', 'action-link-btn', 'Написать автору в Telegram (@' + TG_HANDLE + ')');
     link.href = TG_URL;
     link.target = '_blank';
     link.rel = 'noopener';
 
-    panel.append(h2, p1, h3, ul, legal, link);
+    panel.append(h2, p1, ruleBox, h3Guide, guideList, h3Coop, coopList, link);
     stageContent.appendChild(panel);
   }
 
   function renderOrderView() {
-    clearStage();
-    const panel = el('div', 'info-panel');
-
-    const h2 = el('h2', '', 'Заказ и сотрудничество');
-    const p1 = el('p', '', 'Предложите героя или историческое событие для новых выпусков Bora FM либо свяжитесь с автором по вопросам сотрудничества и создания персональной композиции.');
-
-    const ul = document.createElement('ul');
-    ul.append(
-      el('li', '', 'Предложить тему в каталог «Самые первые в истории»'),
-      el('li', '', 'Заказать персональную песню о событии или человеке'),
-      el('li', '', 'Обсудить сотрудничество и информационное партнёрство')
-    );
-
-    const note = el(
-      'div',
-      'legal-box',
-      'Сайт bora-fm.ru не собирает и не обрабатывает персональные данные посетителей. Все заявки и предложения принимаются напрямую в личных сообщениях Telegram.'
-    );
-
-    const tgDirect = el('a', 'action-link-btn', 'Написать автору в Telegram (@' + TG_HANDLE + ')');
-    tgDirect.href = TG_URL;
-    tgDirect.target = '_blank';
-    tgDirect.rel = 'noopener';
-
-    panel.append(h2, p1, ul, note, tgDirect);
-    stageContent.appendChild(panel);
+    renderKnowView();
   }
+
+    
   /* ========================================================================
      КОСМИЧЕСКИЙ ЧАТ: ЧЁРНАЯ ДЫРА + 100 СОЗВЕЗДИЙ + СТАТУС АВТОРА
      ======================================================================== */
@@ -2820,6 +2807,113 @@
     clearStage();
     const sec = getActiveMediaSection();
     const items = getActiveMediaItems();
+    if (!state.media.mode) {
+      if (!document.getElementById('bora-mix-levitate-style')) {
+        const st = document.createElement('style');
+        st.id = 'bora-mix-levitate-style';
+        st.textContent = `
+          @keyframes boraArtifactFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-7px) scale(1.03); }
+          }
+          .mix-artifact-btn:active { transform: scale(0.93) !important; }
+        `;
+        document.head.appendChild(st);
+      }
+
+      const hub = el('div', 'media-hub');
+      hub.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;padding:8px 0;';
+
+      const crumb = el('div', 'playlist-breadcrumb', 'Медиа • Выберите раздел');
+      const grid = el('div', '');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(136px, 158px));gap:14px;justify-content:center;align-items:center;';
+
+      const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+      const makeSvg = (type, border, glow) => {
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 64 64');
+        svg.setAttribute('style', `width:52px;height:52px;overflow:visible;filter:drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
+        const node = (tag, attrs) => {
+          const n = document.createElementNS(svgNS, tag);
+          Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+          return n;
+        };
+        if (type === 'photo') {
+          svg.append(
+            node('rect', { x: '12', y: '18', width: '40', height: '30', rx: '7', fill: 'rgba(0,245,255,0.18)', stroke: border, 'stroke-width': '2.3' }),
+            node('path', { d: 'M24 18 L27 13 H37 L40 18', fill: 'none', stroke: border, 'stroke-width': '2.2', 'stroke-linejoin': 'round' }),
+            node('circle', { cx: '32', cy: '33', r: '8.5', fill: 'rgba(255,255,255,0.14)', stroke: '#FFFFFF', 'stroke-width': '2' }),
+            node('circle', { cx: '45', cy: '24', r: '2', fill: '#FFE599' })
+          );
+        } else {
+          svg.append(
+            node('rect', { x: '12', y: '16', width: '40', height: '32', rx: '7', fill: 'rgba(192,132,252,0.2)', stroke: border, 'stroke-width': '2.3' }),
+            node('polygon', { points: '28,25 41,32 28,39', fill: '#FFFFFF', stroke: border, 'stroke-width': '1.6', 'stroke-linejoin': 'round' })
+          );
+        }
+        return svg;
+      };
+
+      const makeMediaTile = (modeKey, titleText, subText, border, bg, glow, delay) => {
+        const btn = el('button', 'mix-artifact-btn');
+        btn.type = 'button';
+        btn.style.cssText = [
+          'width:100%',
+          'padding:14px 10px',
+          'border-radius:20px',
+          `border:1.5px solid ${border}`,
+          `background:radial-gradient(circle at 50% 25%, ${bg}, rgba(7,12,28,0.84))`,
+          `box-shadow:0 10px 26px rgba(0,0,0,0.55), inset 0 0 16px ${bg}`,
+          'color:#F4F7FB',
+          'font-family:inherit',
+          'cursor:pointer',
+          'display:flex',
+          'flex-direction:column',
+          'align-items:center',
+          'justify-content:center',
+          'gap:6px',
+          `animation:boraArtifactFloat 3.4s ease-in-out ${delay}s infinite`
+        ].join(';');
+        const tSpan = el('span', '', titleText);
+        tSpan.style.cssText = 'font-size:1rem;font-weight:800;letter-spacing:0.03em;';
+        const sSpan = el('span', '', subText);
+        sSpan.style.cssText = 'font-size:0.72rem;opacity:0.84;';
+        btn.append(makeSvg(modeKey, border, glow), tSpan, sSpan);
+        btn.addEventListener('click', () => {
+          state.media.mode = modeKey;
+          renderMediaView();
+        });
+        return btn;
+      };
+
+      const photoSub = items.length ? `${items.length} экспонатов` : 'Архив Bora FM';
+      grid.append(
+        makeMediaTile('photo', 'Фото', photoSub, '#00F5FF', 'rgba(0,245,255,0.24)', 'rgba(0,245,255,0.65)', '0'),
+        makeMediaTile('video', 'Видео', 'Скоро', '#C084FC', 'rgba(192,132,252,0.26)', 'rgba(192,132,252,0.68)', '0.32')
+      );
+
+      hub.append(crumb, grid);
+      stageContent.appendChild(hub);
+      return;
+    }
+
+    if (state.media.mode === 'video') {
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', '← Медиа');
+      backBtn.addEventListener('click', () => {
+        state.media.mode = null;
+        renderMediaView();
+      });
+      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Медиа • Видео'));
+
+      const stub = el('div', 'stub-box');
+      stub.append(
+        el('h2', '', 'Видеоархив BORA FM'),
+        el('p', '', 'Раздел наполняется. Скоро здесь появятся видеовыпуски, визуализации эпох и клипы.')
+      );
+      stageContent.append(header, stub);
+      return;
+    }
 
     const wrap = el('div', 'media-view');
     wrap.style.cssText = 'display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:8px;';
@@ -2841,6 +2935,19 @@
     mText.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
     radioBar.append(mDot, mText);
     topCol.appendChild(radioBar);
+    const backRow = el('div', 'playlist-header');
+    backRow.style.width = '100%';
+    const backMediaBtn = el('button', 'playlist-back-btn', '← Медиа');
+    backMediaBtn.addEventListener('click', () => {
+      if (state.media.slideshowTimer) {
+        clearInterval(state.media.slideshowTimer);
+        state.media.slideshowTimer = null;
+      }
+      state.media.mode = null;
+      renderMediaView();
+    });
+    backRow.append(backMediaBtn, el('span', 'playlist-breadcrumb', 'Медиа • Фото'));
+    topCol.appendChild(backRow);
 
     if (MEDIA_SECTIONS.length > 1) {
       const tabsRow = el('div', 'media-sections-bar');
@@ -5443,7 +5550,6 @@ const descBox = el('div', 'song-card-desc', cleanFact);
     const bottomDock = document.querySelector('.bottom-dock');
     if (bottomDock) {
       bottomDock.textContent = '';
-
       const tabs = [
         {
           tab: 'know',
@@ -5465,11 +5571,11 @@ const descBox = el('div', 'song-card-desc', cleanFact);
           </svg>`
         },
         {
-          tab: 'order',
-          label: 'Заказ',
+          tab: 'sound',
+          label: 'Звук',
           svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <path d="M27 14 C25 11 21 11 19 14 L11 10 L14 18 C11 20 9 23 9 26 C15 26 21 24 25 20 L30 18 L27 16 Z" fill="rgba(245,176,65,0.32)" stroke="#FFD166" stroke-width="1.8" stroke-linejoin="round"/>
-            <circle cx="25" cy="14.5" r="1.2" fill="#FFFFFF"/>
+            <path d="M11 11 H25 V21 A7 7 0 0 1 11 21 Z" fill="rgba(255,0,127,0.32)" stroke="#FF4D8D" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="18" y1="11" x2="18" y2="22" stroke="#FFB3C6" stroke-width="1.7" stroke-linecap="round"/>
           </svg>`
         },
         {
@@ -5490,17 +5596,11 @@ const descBox = el('div', 'song-card-desc', cleanFact);
             <path d="M25 29 Q26 19 29 13" fill="none" stroke="#39FF14" stroke-width="2.2" stroke-linecap="round"/>
             <line x1="7" y1="29" x2="29" y2="29" stroke="#39FF14" stroke-width="1.8" stroke-linecap="round"/>
           </svg>`
-        },
-        {
-          tab: 'sound',
-          label: 'Звук',
-          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <path d="M11 11 H25 V21 A7 7 0 0 1 11 21 Z" fill="rgba(255,0,127,0.32)" stroke="#FF4D8D" stroke-width="2" stroke-linejoin="round"/>
-            <line x1="18" y1="11" x2="18" y2="22" stroke="#FFB3C6" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>`
         }
       ];
 
+      
+      
       dockBtns.length = 0;
       tabs.forEach(item => {
         const btn = el('button', 'dock-btn');
