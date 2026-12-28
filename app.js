@@ -5800,6 +5800,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
   } else {
     init();
   }
+
      /* ==== МИРОВЫЕ ЧАСЫ ПО МОСКВЕ (4 КРУГА, ОСНОВА — ЗЕМЛЯ) ==== */
   (function initMoscowEarthClock() {
     if (document.getElementById('bora-msk-clock')) return;
@@ -5822,30 +5823,28 @@ const descBox = el('div', 'song-card-desc', cleanFact);
     const defs = elSvg('defs');
     const grad = elSvg('radialGradient', { id: 'boraEarthGrad', cx: '42%', cy: '38%', r: '62%' });
     grad.append(
-      elSvg('stop', { offset: '0%', 'stop-color': '#38BDF8', 'stop-opacity': '0.52' }),
-      elSvg('stop', { offset: '55%', 'stop-color': '#0EA5E9', 'stop-opacity': '0.28' }),
-      elSvg('stop', { offset: '100%', 'stop-color': '#061024', 'stop-opacity': '0.94' })
+      elSvg('stop', { offset: '0%', 'stop-color': '#38BDF8', 'stop-opacity': '0.5' }),
+      elSvg('stop', { offset: '55%', 'stop-color': '#0EA5E9', 'stop-opacity': '0.26' }),
+      elSvg('stop', { offset: '100%', 'stop-color': '#061024', 'stop-opacity': '0.95' })
     );
     defs.appendChild(grad);
     svg.appendChild(defs);
 
     // Основа — планета Земля
     svg.append(
-      elSvg('circle', { cx: '70', cy: '70', r: '65', fill: 'url(#boraEarthGrad)', stroke: 'rgba(0,245,255,0.45)', 'stroke-width': '1.2' }),
+      elSvg('circle', { cx: '70', cy: '70', r: '65', fill: 'url(#boraEarthGrad)', stroke: 'rgba(56,189,248,0.45)', 'stroke-width': '1.2' }),
       elSvg('ellipse', { cx: '70', cy: '70', rx: '34', ry: '64', fill: 'none', stroke: 'rgba(56,189,248,0.18)', 'stroke-width': '0.9' }),
       elSvg('ellipse', { cx: '70', cy: '70', rx: '64', ry: '28', fill: 'none', stroke: 'rgba(56,189,248,0.18)', 'stroke-width': '0.9' }),
-      // Контуры материков (стилизованная Земля)
-      elSvg('path', { d: 'M42 48 Q54 40 64 49 T58 66 Q46 68 42 56 Z', fill: 'rgba(57,255,20,0.16)', stroke: 'rgba(57,255,20,0.34)', 'stroke-width': '0.9' }),
-      elSvg('path', { d: 'M78 44 Q94 42 98 56 T84 74 Q74 66 78 44 Z', fill: 'rgba(57,255,20,0.14)', stroke: 'rgba(57,255,20,0.3)', 'stroke-width': '0.9' }),
-      elSvg('path', { d: 'M56 80 Q72 78 76 92 T60 100 Q50 92 56 80 Z', fill: 'rgba(57,255,20,0.14)', stroke: 'rgba(57,255,20,0.3)', 'stroke-width': '0.9' })
+      elSvg('path', { d: 'M42 48 Q54 40 64 49 T58 66 Q46 68 42 56 Z', fill: 'rgba(56,189,248,0.16)', stroke: 'rgba(56,189,248,0.32)', 'stroke-width': '0.9' }),
+      elSvg('path', { d: 'M78 44 Q94 42 98 56 T84 74 Q74 66 78 44 Z', fill: 'rgba(56,189,248,0.14)', stroke: 'rgba(56,189,248,0.28)', 'stroke-width': '0.9' })
     );
 
-    // 4 концентрических круга-орбиты (Год -> Часы -> Минуты -> Секунды)
+    // 4 круга-орбиты (Год — белый, Часы — красный, Минуты — ярко-жёлтый, Секунды — зелёный неон)
     const rings = [
-      { r: 22, color: 'rgba(255, 209, 102, 0.35)' }, // 1 круг — Год
-      { r: 35, color: 'rgba(192, 132, 252, 0.42)' }, // 2 круг — Часы (24)
-      { r: 49, color: 'rgba(56, 189, 248, 0.5)' },   // 3 круг — Минуты
-      { r: 63, color: 'rgba(0, 245, 255, 0.65)' }    // 4 круг — Секунды
+      { r: 22, color: 'rgba(255, 255, 255, 0.42)' },
+      { r: 35, color: 'rgba(255, 59, 59, 0.5)' },
+      { r: 49, color: 'rgba(255, 230, 0, 0.55)' },
+      { r: 63, color: 'rgba(57, 255, 20, 0.35)' }
     ];
     rings.forEach(ring => {
       svg.appendChild(elSvg('circle', {
@@ -5854,39 +5853,54 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       }));
     });
 
-    // Подписи на 4 кругах по разным сторонам (Сверху — Сек, Справа — Мин, Снизу — Час, Слева — Год)
+    // Зелёный неоновый шлейф секунд по внешнему 4-му кругу
+    const secTrail = elSvg('path', {
+      d: '',
+      fill: 'none',
+      stroke: '#39FF14',
+      'stroke-width': '3.4',
+      'stroke-linecap': 'round',
+      style: 'filter: drop-shadow(0 0 6px #39FF14);'
+    });
+    const secDot = elSvg('circle', {
+      cx: '70', cy: '7', r: '3.6', fill: '#39FF14',
+      style: 'filter: drop-shadow(0 0 8px #39FF14);'
+    });
+
+    // 4 стороны: Сверху — Сек (зелёный неон), Справа — Мин (ярко-жёлтый), Снизу — Часы (красный), Слева — Год (белый)
     const secTxt = elSvg('text', {
-      x: '70', y: '23', 'text-anchor': 'middle', fill: '#00F5FF',
-      'font-size': '21', 'font-weight': '900'
+      x: '70', y: '25', 'text-anchor': 'middle', fill: '#39FF14',
+      'font-size': '21', 'font-weight': '900',
+      style: 'filter: drop-shadow(0 0 6px rgba(57,255,20,0.85));'
     }, '00');
 
     const minTxt = elSvg('text', {
-      x: '115', y: '74', 'text-anchor': 'middle', fill: '#BAE6FD',
-      'font-size': '14', 'font-weight': '800'
+      x: '115', y: '74', 'text-anchor': 'middle', fill: '#FFE600',
+      'font-size': '14', 'font-weight': '800',
+      style: 'filter: drop-shadow(0 0 5px rgba(255,230,0,0.75));'
     }, '00м');
 
     const hourTxt = elSvg('text', {
-      x: '70', y: '108', 'text-anchor': 'middle', fill: '#E9D5FF',
-      'font-size': '11', 'font-weight': '800'
+      x: '70', y: '108', 'text-anchor': 'middle', fill: '#FF3B3B',
+      'font-size': '11.5', 'font-weight': '800',
+      style: 'filter: drop-shadow(0 0 5px rgba(255,59,59,0.8));'
     }, '00ч');
 
     const yearTxt = elSvg('text', {
-      x: '36', y: '73', 'text-anchor': 'middle', fill: '#FFE599',
+      x: '36', y: '73', 'text-anchor': 'middle', fill: '#FFFFFF',
       'font-size': '8.2', 'font-weight': '700'
     }, '2026');
 
-    // Бегущий маркер секунд по внешнему 4-му кругу
-    const secDot = elSvg('circle', { cx: '70', cy: '7', r: '3.2', fill: '#00F5FF' });
-
     const mskLabel = elSvg('text', {
       x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.72)',
-      'font-size': '7.2', 'font-weight': '700', 'letter-spacing': '0.1em'
+      'font-size': '7', 'font-weight': '700', 'letter-spacing': '0.1em'
     }, 'MSK');
 
-    svg.append(yearTxt, hourTxt, minTxt, secTxt, secDot, mskLabel);
-
+    svg.append(secTrail, secDot, yearTxt, hourTxt, minTxt, secTxt, mskLabel);
     wrap.appendChild(svg);
-    document.body.appendChild(wrap);
+
+    const mountHost = document.querySelector('.bottom-dock') || document.body;
+    mountHost.appendChild(wrap);
 
     const fmt = new Intl.DateTimeFormat('ru-RU', {
       timeZone: 'Europe/Moscow',
@@ -5913,17 +5927,21 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       secTxt.textContent = s;
 
       const secNum = Number(s) || 0;
-      const angle = (secNum / 60) * Math.PI * 2 - Math.PI / 2;
-      const dx = 70 + Math.cos(angle) * 63;
-      const dy = 70 + Math.sin(angle) * 63;
-      secDot.setAttribute('cx', dx.toFixed(1));
-      secDot.setAttribute('cy', dy.toFixed(1));
+      const r = 63;
+      const endAng = (secNum / 60) * Math.PI * 2 - Math.PI / 2;
+      const trailSpan = Math.PI * 0.45; // длина светящегося шлейфа
+      const startAng = endAng - trailSpan;
+
+      const x1 = 70 + Math.cos(startAng) * r;
+      const y1 = 70 + Math.sin(startAng) * r;
+      const x2 = 70 + Math.cos(endAng) * r;
+      const y2 = 70 + Math.sin(endAng) * r;
+
+      secTrail.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+      secDot.setAttribute('cx', x2.toFixed(1));
+      secDot.setAttribute('cy', y2.toFixed(1));
     }
 
     tickMoscowClock();
     setInterval(tickMoscowClock, 1000);
   })();
-
-})();
-
-   
