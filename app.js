@@ -6001,8 +6001,8 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       secTrail.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
       secDot.setAttribute('cx', x2.toFixed(1));
       secDot.setAttribute('cy', y2.toFixed(1));
-    }
-
+     }
+  }
     tickMoscowClock();
     setInterval(tickMoscowClock, 1000);
   })();
