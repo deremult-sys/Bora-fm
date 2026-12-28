@@ -5670,7 +5670,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         dockBtns.push(btn);
       });
     }
-      
+       
 
   async function init() {
     initInfinityCanvases();
