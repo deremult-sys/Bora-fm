@@ -5715,7 +5715,8 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       }
     }
 
-      
+          const bottomDock = document.querySelector('.bottom-dock');
+
     if (bottomDock) {
       bottomDock.textContent = '';
 
