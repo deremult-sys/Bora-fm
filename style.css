@@ -481,14 +481,22 @@ html, body {
    4. НОТНЫЙ ПЛЕЙЛИСТ (НОТНЫЙ СТАН И ПАРТИТУРА)
    ========================================================================== */
 .playlist-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 12px;
-  padding-bottom: 8px;
+  padding: 6px 8px 8px;
+  border-radius: 12px;
+  background: rgba(8, 12, 26, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
 }
+
 
 .playlist-back-btn {
   background: rgba(232, 238, 245, 0.08);
