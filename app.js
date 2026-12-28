@@ -5945,3 +5945,4 @@ const descBox = el('div', 'song-card-desc', cleanFact);
     tickMoscowClock();
     setInterval(tickMoscowClock, 1000);
   })();
+})();
