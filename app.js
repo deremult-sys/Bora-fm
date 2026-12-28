@@ -6002,7 +6002,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       secDot.setAttribute('cx', x2.toFixed(1));
       secDot.setAttribute('cy', y2.toFixed(1));
      }
-  }
+  
     tickMoscowClock();
     setInterval(tickMoscowClock, 1000);
   })();
