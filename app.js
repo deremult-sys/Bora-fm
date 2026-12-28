@@ -5886,10 +5886,11 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       style: 'filter: drop-shadow(0 0 6px #FF1744) drop-shadow(0 0 2px #FFD1DC);'
     }, '00ч');
 
-    const yearTxt = elSvg('text', {
-      x: '36', y: '73', 'text-anchor': 'middle', fill: '#FFFFFF',
-      'font-size': '8.2', 'font-weight': '700'
-    }, '2026');
+       const hourTxt = elSvg('text', {
+      x: '70', y: '112', 'text-anchor': 'middle', fill: '#00F5FF',
+      'font-size': '15.5', 'font-weight': '900',
+      style: 'filter: drop-shadow(0 0 6px #00F5FF) drop-shadow(0 0 2px #FFFFFF);'
+    }, '00ч');
 
     const mskLabel = elSvg('text', {
       x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.72)',
