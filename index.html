@@ -126,6 +126,440 @@
     <script src="game-bam.js" defer></script>
   <script src="sound-sphere.js" defer></script>
   <script src="sport-visuals.js" defer></script>
+  Object.assign(SCENES, {
+    // 37. Перелёт через Северный полюс в Америку — Валерий Чкалов (1937 г.)
+    'transport:17': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(0,245,255,0.38)', 'rgba(255,0,127,0.16)');
+      // Полярная шапка, красные крылья АНТ-25 и дуга маршрута Москва — Северный полюс — Ванкувер
+      ring(ctx, cx, cy + 42, 68, 'rgba(0,245,255,0.45)', 2);
+      const p = (t * 0.46) % 1;
+      const ang = Math.PI * 1.18 + p * (Math.PI * 0.64);
+      const ax = cx + Math.cos(ang) * 86;
+      const ay = (cy + 42) + Math.sin(ang) * 86;
+      beam(ctx, cx - 72, cy - 2, cx + 72, cy - 2, 'rgba(255,209,102,0.35)', 1.6, [4, 4]);
+      orb(ctx, ax, ay, 8 + e * 3, PAL.magenta, true, 2.2);
+    },
+
+    // 38. Первый программируемый компьютер Z3 — Конрад Цузе (1941 г.)
+    'inventions:46': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(0,245,255,0.36)', 'rgba(57,255,20,0.16)');
+      // Матрица электромеханических реле двоичной арифметики с плавающей точкой
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -3; c <= 3; c++) {
+          const rx = cx + c * 24;
+          const ry = cy + r * 18;
+          const on = Math.sin(t * 5 + r * 1.7 + c * 1.1) > 0.2;
+          orb(ctx, rx, ry, on ? 4 + e * 1.5 : 2.5, on ? PAL.lime : PAL.cyan, on, 1.4);
+        }
+      }
+    },
+
+    // 39. Изобретение акваланга и исследование океана — Жак-Ив Кусто (1943 г.)
+    'explorers:11': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(0,245,255,0.4)', 'rgba(0,128,255,0.2)');
+      // Подводные лучи света и поднимающиеся цепочки пузырьков дыхания акваланга
+      beam(ctx, cx - 50, h * 0.14, cx - 10, h * 0.86, 'rgba(0,245,255,0.2)', 18);
+      beam(ctx, cx + 30, h * 0.14, cx + 70, h * 0.86, 'rgba(0,245,255,0.16)', 14);
+      for (let b = 0; b < 14; b++) {
+        const by = h * 0.84 - ((t * 58 + b * 24) % (h * 0.7));
+        const bx = cx + Math.sin(t * 2.5 + b) * 38 + (b % 3 - 1) * 26;
+        ring(ctx, bx, by, 3.5 + (b % 3) * 2 + e * 1.5, PAL.cyan, 1.8);
+      }
+    },
+
+    // 40. Преодоление звукового барьера — Чак Йегер, Bell X-1 (1947 г.)
+    'transport:18': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.64, 'rgba(255,107,0,0.4)', 'rgba(0,245,255,0.18)');
+      // Конус Маха ударной волны при скорости > 1 Маха и ракетоплан Bell X-1
+      const jx = cx + 22;
+      ctx.save();
+      ctx.strokeStyle = PAL.cyan;
+      ctx.shadowColor = PAL.cyan;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(jx - 110, cy - 64);
+      ctx.lineTo(jx + 14, cy);
+      ctx.lineTo(jx - 110, cy + 64);
+      ctx.stroke();
+      ctx.restore();
+
+      beam(ctx, jx - 42, cy, jx + 12, cy, PAL.orange, 4.5);
+      beam(ctx, jx - 18, cy - 22, jx - 8, cy + 22, PAL.gold, 3);
+      orb(ctx, jx - 48, cy, 8 + e * 4, PAL.gold, true, 2);
+    },
+
+    // 41. Пересечение Тихого океана на плоту «Кон-Тики» — Тур Хейердал (1947 г.)
+    'explorers:12': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(255,209,102,0.36)', 'rgba(0,245,255,0.16)');
+      const bob = Math.sin(t * 2.1) * 6;
+      ctx.save();
+      ctx.translate(cx, cy + 12 + bob);
+      // Бальсовые брёвна плота и прямой парус с ликом бога Солнца
+      beam(ctx, -56, 8, 56, 8, PAL.gold, 4);
+      beam(ctx, 0, 8, 0, -48, PAL.gold, 2.4);
+      ctx.strokeStyle = PAL.orange;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(-24, -44, 48, 38);
+      ring(ctx, 0, -25, 11 + e * 3, PAL.gold, 2);
+      ctx.restore();
+      beam(ctx, 20, cy + 32, w - 20, cy + 32, PAL.cyan, 2.2);
+    },
+
+    // 42. Одиночное пересечение Атлантики без запасов — Ален Бомбар (1952 г.)
+    'explorers:13': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(0,245,255,0.36)', 'rgba(57,255,20,0.14)');
+      // Надувная лодка «Еретик» на высоких волнах океана и капля живительной влаги
+      const wy = cy + 16 + Math.sin(t * 2.6) * 10;
+      ctx.save();
+      ctx.strokeStyle = PAL.cyan;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let x = 20; x <= w - 20; x += 6) {
+        const y = wy + Math.sin(x * 0.045 + t * 3.2) * 10;
+        if (x === 20) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      beam(ctx, cx - 26, wy - 8, cx + 26, wy - 8, PAL.orange, 3.5);
+      beam(ctx, cx, wy - 8, cx, wy - 36, PAL.gold, 2);
+      orb(ctx, cx + 10, wy - 24, 6 + e * 2, PAL.white, true, 1.8);
+    },
+
+    // 43. Первое восхождение на Эверест — Эдмунд Хиллари и Тенцинг Норгей (1953 г.)
+    'explorers:14': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy - 12, Math.min(w, h) * 0.64, 'rgba(0,245,255,0.4)', 'rgba(255,209,102,0.18)');
+      // Пирамида Джомолунгмы (8848 м) и сияющий маяк на самой вершине мира
+      ctx.save();
+      ctx.strokeStyle = PAL.cyan;
+      ctx.shadowColor = PAL.cyan;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 115, h * 0.82);
+      ctx.lineTo(cx - 32, cy - 6);
+      ctx.lineTo(cx, cy - 42);
+      ctx.lineTo(cx + 38, cy - 4);
+      ctx.lineTo(cx + 115, h * 0.82);
+      ctx.stroke();
+      ctx.restore();
+
+      ring(ctx, cx, cy - 42, 16 + e * 10, PAL.gold, 2);
+      orb(ctx, cx, cy - 42, 8 + e * 3, PAL.gold, true, 2.4);
+    },
+
+    // 44. Первая миля быстрее четырёх минут — Роджер Баннистер (1954 г.)
+    'explorers:15': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(57,255,20,0.36)', 'rgba(255,209,102,0.16)');
+      // Беговой овал 4 круга = 1 миля и барьер 3:59.4
+      ctx.save();
+      ctx.strokeStyle = PAL.lime;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(cx - 96, cy - 42, 192, 84, 42);
+      ctx.stroke();
+      ctx.restore();
+
+      const a = t * 3.8;
+      const rx = cx + Math.cos(a) * 86;
+      const ry = cy + Math.sin(a) * 38;
+      orb(ctx, rx, ry, 8 + e * 3, PAL.gold, true, 2.2);
+      beam(ctx, cx, cy - 48, cx, cy - 34, PAL.magenta, 3);
+    },
+
+    // 45. «Спутник-1» — начало космической эры, Сергей Королёв (1957 г.)
+    'transport:19': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.64, 'rgba(0,245,255,0.4)', 'rgba(255,209,102,0.18)');
+      // Сферический корпус ПС-1 с 4 усами-антеннами и радиосигналом «бип-бип»
+      const bob = Math.sin(t * 2) * 6;
+      const sx = cx - 18;
+      const sy = cy + bob;
+      orb(ctx, sx, sy, 22 + e * 4, PAL.gold, true, 2.6);
+      beam(ctx, sx - 16, sy - 14, sx - 76, sy - 42, PAL.cyan, 2);
+      beam(ctx, sx - 16, sy + 14, sx - 76, sy + 42, PAL.cyan, 2);
+      beam(ctx, sx - 20, sy - 5, sx - 84, sy - 16, PAL.cyan, 1.8);
+      beam(ctx, sx - 20, sy + 5, sx - 84, sy + 16, PAL.cyan, 1.8);
+
+      const pulse = (t * 1.4) % 1;
+      ring(ctx, sx, sy, 26 + pulse * 56, PAL.lime, 2 * (1 - pulse));
+    },
+
+    // 46. Первая интегральная схема / микрочип — Джек Килби (1958 г.)
+    'inventions:47': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(0,245,255,0.38)', 'rgba(57,255,20,0.16)');
+      // Полупроводниковый кристалл с золотыми контактами и бегущими импульсами логики
+      ctx.save();
+      ctx.strokeStyle = PAL.cyan;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(cx - 34, cy - 34, 68, 68);
+      ctx.restore();
+
+      for (let p = -2; p <= 2; p++) {
+        const off = p * 12;
+        beam(ctx, cx - 54, cy + off, cx - 34, cy + off, PAL.gold, 2);
+        beam(ctx, cx + 34, cy + off, cx + 54, cy + off, PAL.gold, 2);
+        beam(ctx, cx + off, cy - 54, cx + off, cy - 34, PAL.gold, 2);
+        beam(ctx, cx + off, cy + 34, cx + off, cy + 54, PAL.gold, 2);
+      }
+      orb(ctx, cx, cy, 12 + e * 5, PAL.lime, true, 2.2);
+    },
+
+    // 47. Погружение на дно Марианской впадины — Жак Пикар (1960 г.)
+    'explorers:16': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(0,128,255,0.42)', 'rgba(0,245,255,0.18)');
+      // Стены Бездны Челленджера (10 916 м) и батискаф «Триест» с прожектором на дне
+      beam(ctx, cx - 104, h * 0.16, cx - 56, h * 0.84, PAL.blue, 2.4);
+      beam(ctx, cx + 104, h * 0.16, cx + 56, h * 0.84, PAL.blue, 2.4);
+      beam(ctx, cx - 56, h * 0.84, cx + 56, h * 0.84, PAL.cyan, 2.6);
+
+      const by = cy + 16 + Math.sin(t * 1.6) * 14;
+      ctx.save();
+      ctx.strokeStyle = PAL.gold;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(cx - 34, by - 12, 68, 16);
+      ctx.restore();
+      orb(ctx, cx, by + 12, 9 + e * 3, PAL.white, true, 2);
+    },
+
+    // 48. Прыжок из стратосферы с высоты 31 км — Джозеф Киттингер (1960 г.)
+    'explorers:17': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(0,245,255,0.38)', 'rgba(188,19,254,0.18)');
+      // Граница чёрного космоса и голубой атмосферы — свободное падение со скоростью 988 км/ч
+      beam(ctx, 20, h * 0.24, w - 20, h * 0.24, PAL.violet, 2, [6, 4]);
+      const fall = ((t * 0.65) % 1);
+      const py = h * 0.24 + fall * (h * 0.6);
+      beam(ctx, cx, h * 0.24, cx, py, 'rgba(0,245,255,0.4)', 2);
+      orb(ctx, cx, py, 8 + e * 3, PAL.gold, true, 2.2);
+      if (fall > 0.72) {
+        ctx.save();
+        ctx.strokeStyle = PAL.orange;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(cx, py - 18, 22, Math.PI, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+
+    // 49. Первый человек в космосе — Юрий Гагарин, «Восток-1» (1961 г.)
+    'transport:20': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.64, 'rgba(0,245,255,0.4)', 'rgba(255,209,102,0.18)');
+      // Голубая планета Земля и спускаемый аппарат «Восток-1» на первой орбите вокруг планеты
+      orb(ctx, cx, cy, 32 + e * 3, PAL.cyan, true, 2.6);
+      ring(ctx, cx, cy, 64, 'rgba(255,209,102,0.45)', 1.6);
+      const a = t * 1.5;
+      const sx = cx + Math.cos(a) * 64;
+      const sy = cy + Math.sin(a) * 64;
+      orb(ctx, sx, sy, 8 + e * 3, PAL.gold, true, 2.2);
+    },
+
+    // 50. Первая женщина в космосе — Валентина Терешкова, «Восток-6» (1963 г.)
+    'transport:21': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.64, 'rgba(255,0,127,0.38)', 'rgba(0,245,255,0.18)');
+      // Позывной «Чайка» — парящие крылья орбитального полёта над горизонтом Земли
+      ctx.save();
+      ctx.strokeStyle = PAL.cyan;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 74, 88, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.restore();
+
+      const flap = Math.sin(t * 3.5) * 14;
+      ctx.save();
+      ctx.strokeStyle = PAL.magenta;
+      ctx.shadowColor = PAL.magenta;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 54, cy - 12 + flap);
+      ctx.quadraticCurveTo(cx - 24, cy - 34, cx, cy - 10);
+      ctx.quadraticCurveTo(cx + 24, cy - 34, cx + 54, cy - 12 + flap);
+      ctx.stroke();
+      ctx.restore();
+      orb(ctx, cx, cy - 10, 7 + e * 3, PAL.gold, true, 2);
+    },
+
+    // 51. Первый выход в открытый космос — Алексей Леонов, «Восход-2» (1965 г.)
+    'transport:22': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.64, 'rgba(0,245,255,0.38)', 'rgba(188,19,254,0.18)');
+      // Корабль «Восход-2» со шлюзовой камерой «Волга» и космонавт на 5-метровом фале
+      orb(ctx, cx - 54, cy, 18, PAL.cyan, true, 2.4);
+      const ax = cx + 44 + Math.sin(t * 1.8) * 14;
+      const ay = cy - 12 + Math.cos(t * 2.2) * 16;
+
+      ctx.save();
+      ctx.strokeStyle = PAL.gold;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 36, cy);
+      ctx.quadraticCurveTo(cx, cy + 28, ax, ay);
+      ctx.stroke();
+      ctx.restore();
+
+      orb(ctx, ax, ay, 9 + e * 3, PAL.white, true, 2.2);
+    },
+
+    // 52. Первый человек на Луне — Нил Армстронг, «Аполлон-11» (1969 г.)
+    'transport:23': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.64, 'rgba(255,209,102,0.36)', 'rgba(0,245,255,0.16)');
+      // Дуга лунной поверхности, посадочный модуль «Орёл» и след на реголите
+      ctx.save();
+      ctx.strokeStyle = PAL.cyan;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 84, 96, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.restore();
+
+      // Лунный модуль и посадочные опоры
+      beam(ctx, cx - 16, cy - 22, cx + 16, cy - 22, PAL.gold, 3);
+      beam(ctx, cx - 12, cy - 22, cx - 26, cy - 4, PAL.gold, 2);
+      beam(ctx, cx + 12, cy - 22, cx + 26, cy - 4, PAL.gold, 2);
+      orb(ctx, cx, cy - 30, 8 + e * 3, PAL.white, true, 2.2);
+    },
+
+    // 53. Первый пакет данных в сети ARPANET — Леонард Клейнрок (1969 г.)
+    'inventions:48': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.64, 'rgba(57,255,20,0.36)', 'rgba(0,245,255,0.18)');
+      // Первые 4 узла ARPANET (UCLA, SRI, UCSB, Utah) обмениваются пакетами данных «LO»
+      const nodes = [
+        { x: cx - 64, y: cy - 34 },
+        { x: cx + 64, y: cy - 34 },
+        { x: cx - 64, y: cy + 34 },
+        { x: cx + 64, y: cy + 34 }
+      ];
+      const links = [[0,1],[0,2],[1,3],[2,3],[0,3],[1,2]];
+      links.forEach(([a, b], idx) => {
+        beam(ctx, nodes[a].x, nodes[a].y, nodes[b].x, nodes[b].y, 'rgba(0,245,255,0.38)', 1.6);
+        const p = ((t * 1.1 + idx * 0.16) % 1);
+        const px = nodes[a].x + (nodes[b].x - nodes[a].x) * p;
+        const py = nodes[a].y + (nodes[b].y - nodes[a].y) * p;
+        orb(ctx, px, py, 3.5, PAL.lime, true, 1.2);
+      });
+      nodes.forEach(n => orb(ctx, n.x, n.y, 8 + e * 3, PAL.gold, true, 2));
+    },
+
+    // 54. Обнаружение «Титаника» на дне Атлантики — Роберт Баллард (1985 г.)
+    'explorers:18': (ctx, w, h, cx, cy, t, e) => {
+      aura(ctx, w, h, cx, cy, Math.min(w, h) * 0.62, 'rgba(0,245,255,0.38)', 'rgba(0,128,255,0.2)');
+      // Глубоководный аппарат «Арго» сканирует лучом прожектора носовую часть лайнера на глубине 3750 м
+      beam(ctx, 20, h * 0.82, w - 20, h * 0.82, PAL.blue, 2.2);
+      // Силуэт носа лайнера на дне
+      ctx.save();
+      ctx.strokeStyle = PAL.gold;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 64, h * 0.82);
+      ctx.lineTo(cx - 64, cy + 16);
+      ctx.lineTo(cx + 42, cy + 16);
+      ctx.lineTo(cx + 68, h * 0.82);
+      ctx.stroke();
+      ctx.restore();
+
+      // Аппарат «Арго» и конус света
+      const ax = cx + Math.sin(t * 1.4) * 32;
+      const ay = cy - 42;
+      ctx.save();
+      ctx.fillStyle = `rgba(0, 245, 255, ${(0.16 + e * 0.1).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - 36, h * 0.82);
+      ctx.lineTo(ax + 36, h * 0.82);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      orb(ctx, ax, ay, 7 + e * 2, PAL.cyan, true, 2);
+    }
+  });
+
+  function getTrackKey(track) {
+    return `${track.categoryKey || 'inventions'}:${Number(track.id) || 32}`;
+  }
+
+  function mount(canvas, track, audioEl) {
+    const ctx = canvas.getContext('2d');
+    const key = getTrackKey(track);
+    const sceneFn = SCENES[key] || SCENES['inventions:34'];
+
+    let w = 320;
+    let h = 240;
+    let cx = 160;
+    let cy = 120;
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = Math.max(240, rect.width || 320);
+      h = Math.max(190, rect.height || 240);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx = w * 0.5;
+      cy = h * 0.5;
+    }
+
+    resize();
+    const ro = new ResizeObserver(() => {
+      if (document.body.contains(canvas)) resize();
+    });
+    ro.observe(canvas);
+
+    let boost = 0;
+    let sparks = [];
+    canvas.style.cursor = 'pointer';
+    canvas.addEventListener('pointerdown', (ev) => {
+      boost = 1;
+      const r = canvas.getBoundingClientRect();
+      const px = ev.clientX - r.left;
+      const py = ev.clientY - r.top;
+      const cols = [PAL.cyan, PAL.lime, PAL.gold, PAL.magenta, PAL.orange];
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 2.5;
+        sparks.push({ x: px, y: py, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, col: cols[i % cols.length] });
+      }
+    });
+
+    function render(now) {
+      if (!document.body.contains(canvas)) {
+        ro.disconnect();
+        return;
+      }
+      const t = now * 0.001;
+      const playing = audioEl && !audioEl.paused;
+      const beat = playing ? (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 5.2), 2)) : 0.16;
+      if (boost > 0) boost = Math.max(0, boost - 0.032);
+      const energy = beat + boost * 0.7;
+
+      ctx.clearRect(0, 0, w, h);
+      sceneFn(ctx, w, h, cx, cy, t, energy);
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 0.04;
+        if (s.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = s.life;
+        orb(ctx, s.x, s.y, 3.2 * s.life, s.col, true, 1);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  window.BoraEra4Visuals = { mount };
+})();
 
   <script src="app.js?v=20261228" defer></script>
 
