@@ -5670,7 +5670,25 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         dockBtns.push(btn);
       });
     }
-       
+     }
+
+  function unlockRadioOnFirstGesture() {
+    const tryStart = () => {
+      if (!state.isMuted && radioAudio && radioAudio.paused) {
+        const live = getLiveBroadcastState();
+        if (live) playRadioAtCurrentTime(live);
+      }
+      if (!radioAudio.paused) {
+        ['pointerdown', 'touchstart', 'click'].forEach(ev =>
+          document.removeEventListener(ev, tryStart, true)
+        );
+      }
+    };
+    ['pointerdown', 'touchstart', 'click'].forEach(ev =>
+      document.addEventListener(ev, tryStart, true)
+    );
+  }
+    
 
   async function init() {
     initInfinityCanvases();
