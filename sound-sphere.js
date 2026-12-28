@@ -5,43 +5,69 @@
   const AUDIO_BASE = 'https:' + SLASH + SLASH + 'deremult-sys.github.io' + SLASH + 'Bora-audio' + SLASH;
   const STORAGE_KEY = 'bora_sound_unlocked_lvl';
 
-  // Шифр 1 -> 2: Лево (4), Право (2), Низ (3), Верх (1)
   const CIPHER_1 = [4, 2, 3, 1];
-  // Шифр 2 -> 3: 3 левых (101), 1 правый (102), 1 левый (101), 2 правых (102)
   const CIPHER_2 = [101, 101, 101, 102, 101, 102, 102];
-  // Шифр 3 -> 4: Луна-лево (201), Луна-право (202), Солнце-лево (101), Солнце-право (102)
   const CIPHER_3 = [201, 202, 101, 102];
+  const CIPHER_4 = [301, 303, 304, 309, 302, 305, 310, 306, 307, 308];
+  const CIPHER_5 = [401, 402, 101, 201, 301, 401, 102, 202, 308, 402, 401];
+  const CIPHER_6 = [501, 502, 501, 401, 101, 201, 304, 502, 402, 102, 202, 501, 502];
+  const CIPHER_7 = [601, 602, 601, 501, 502, 602, 401, 402, 101, 201, 308, 601, 602, 501, 502, 601];
+  const CIPHER_8 = [701, 702, 701, 601, 602, 501, 502, 401, 402, 101, 102, 201, 202, 301, 303, 305, 308, 309, 310, 701, 702, 701];
 
   const LEVEL1_ZONES = [
-    { id: 1, key: 'wind',    file: 'wind.m4a',    color: '#00F5FF', rgb: '0, 245, 255',  nx: 0,     ny: -0.56, active: false, energy: 0, targetVol: 0.85 },
-    { id: 2, key: 'crackle', file: 'crackle.m4a', color: '#FF9E2C', rgb: '255, 158, 44', nx: 0.56,  ny: 0,     active: false, energy: 0, targetVol: 0.85 },
-    { id: 3, key: 'hum',     file: 'hum.m4a',     color: '#BC13FE', rgb: '188, 19, 254', nx: 0,     ny: 0.56,  active: false, energy: 0, targetVol: 0.90 },
-    { id: 4, key: 'boil',    file: 'boil.m4a',    color: '#39FF14', rgb: '57, 255, 20',  nx: -0.56, ny: 0,     active: false, energy: 0, targetVol: 0.85 }
+    { id: 1, body: 'chaos', file: 'wind.m4a', color: '#00F5FF', rgb: '0, 245, 255', nx: 0, ny: -0.56, active: false, energy: 0 },
+    { id: 2, body: 'chaos', file: 'crackle.m4a', color: '#FF9E2C', rgb: '255, 158, 44', nx: 0.56, ny: 0, active: false, energy: 0 },
+    { id: 3, body: 'chaos', file: 'hum.m4a', color: '#BC13FE', rgb: '188, 19, 254', nx: 0, ny: 0.56, active: false, energy: 0 },
+    { id: 4, body: 'chaos', file: 'boil.m4a', color: '#39FF14', rgb: '57, 255, 20', nx: -0.56, ny: 0, active: false, energy: 0 }
   ];
 
   const SUN_ZONES = [
-    { id: 101, key: 'sun1', file: 'sun.m4a',  color: '#FFD700', rgb: '255, 215, 0',  ox: -0.28, oy: -0.18, active: false, energy: 0, targetVol: 0.85 },
-    { id: 102, key: 'sun2', file: 'sun2.m4a', color: '#FF5500', rgb: '255, 85, 0',   ox: 0.28,  oy: 0.22,  active: false, energy: 0, targetVol: 0.85 }
+    { id: 101, body: 'sun', file: 'sun.m4a', color: '#FFD700', rgb: '255, 215, 0', ox: -0.28, oy: -0.18, active: false, energy: 0 },
+    { id: 102, body: 'sun', file: 'sun2.m4a', color: '#FF5500', rgb: '255, 85, 0', ox: 0.28, oy: 0.22, active: false, energy: 0 }
   ];
 
   const MOON_ZONES = [
-    { id: 201, key: 'moon1', file: 'moon.m4a',  color: '#E0F7FF', rgb: '224, 247, 255', ox: -0.28, oy: -0.15, active: false, energy: 0, targetVol: 0.85 },
-    { id: 202, key: 'moon2', file: 'moon2.m4a', color: '#8FB8DE', rgb: '143, 184, 222', ox: 0.28,  oy: 0.20,  active: false, energy: 0, targetVol: 0.85 }
+    { id: 201, body: 'moon', file: 'moon.m4a', color: '#E0F7FF', rgb: '224, 247, 255', ox: -0.28, oy: -0.15, active: false, energy: 0 },
+    { id: 202, body: 'moon', file: 'moon2.m4a', color: '#8FB8DE', rgb: '143, 184, 222', ox: 0.28, oy: 0.20, active: false, energy: 0 }
   ];
 
-    // 8 пятен на спутниковой Земле: 2 воды, 1 суша, 4 леса (животные), 1 город
   const EARTH_ZONES = [
-    { id: 301, biome: 'water',  file: 'water.m4a',   color: '#00E5FF', rgb: '0, 229, 255',   ox: -0.52, oy: -0.22, active: false, energy: 0, targetVol: 0.86 }, // Водопад
-    { id: 302, biome: 'water',  file: 'water2.m4a',  color: '#0095FF', rgb: '0, 149, 255',   ox: -0.35, oy: 0.45,  active: false, energy: 0, targetVol: 0.86 }, // Океан
-    { id: 303, biome: 'land',   file: 'desert.m4a',  color: '#E6B85C', rgb: '230, 184, 92',  ox: 0.05,  oy: -0.48, active: false, energy: 0, targetVol: 0.86 }, // Суша / каньон
-    { id: 304, biome: 'forest', file: 'forest .m4a', color: '#2EE66B', rgb: '46, 230, 107',  ox: -0.15, oy: -0.15, active: false, energy: 0, targetVol: 0.86 }, // Животные 1
-    { id: 305, biome: 'forest', file: 'forest2.m4a', color: '#58FF47', rgb: '88, 255, 71',   ox: 0.36,  oy: -0.28, active: false, energy: 0, targetVol: 0.86 }, // Животные 2
-    { id: 306, biome: 'forest', file: 'forest3.m4a', color: '#00C978', rgb: '0, 201, 120',   ox: -0.02, oy: 0.22,  active: false, energy: 0, targetVol: 0.86 }, // Животные 3
-    { id: 307, biome: 'forest', file: 'forest4.m4a', color: '#9BFF38', rgb: '155, 255, 56',  ox: 0.46,  oy: 0.12,  active: false, energy: 0, targetVol: 0.86 }, // Животные 4
-    { id: 308, biome: 'city',   file: 'city .m4a',   color: '#FFAA2B', rgb: '255, 170, 43',  ox: 0.26,  oy: 0.48,  active: false, energy: 0, targetVol: 0.88 }  // Город
+    { id: 301, body: 'earth', file: 'water.m4a', color: '#00E5FF', rgb: '0, 229, 255', ox: -0.52, oy: -0.22, active: false, energy: 0 },
+    { id: 302, body: 'earth', file: 'water2.m4a', color: '#0095FF', rgb: '0, 149, 255', ox: -0.35, oy: 0.45, active: false, energy: 0 },
+    { id: 303, body: 'earth', file: 'desert.m4a', color: '#E6B85C', rgb: '230, 184, 92', ox: 0.16, oy: -0.44, active: false, energy: 0 },
+    { id: 304, body: 'earth', file: 'forest .m4a', color: '#2EE66B', rgb: '46, 230, 107', ox: -0.18, oy: -0.16, active: false, energy: 0 },
+    { id: 305, body: 'earth', file: 'forest2.m4a', color: '#58FF47', rgb: '88, 255, 71', ox: 0.38, oy: -0.24, active: false, energy: 0 },
+    { id: 306, body: 'earth', file: 'forest3.m4a', color: '#00C978', rgb: '0, 201, 120', ox: -0.02, oy: 0.22, active: false, energy: 0 },
+    { id: 307, body: 'earth', file: 'forest4.m4a', color: '#9BFF38', rgb: '155, 255, 56', ox: 0.46, oy: 0.12, active: false, energy: 0 },
+    { id: 308, body: 'earth', file: 'city .m4a', color: '#FFAA2B', rgb: '255, 170, 43', ox: 0.26, oy: 0.48, active: false, energy: 0 },
+    { id: 309, body: 'earth', file: 'ice.m4a', color: '#A5F3FC', rgb: '165, 243, 252', ox: -0.12, oy: -0.64, active: false, energy: 0 },
+    { id: 310, body: 'earth', file: 'storm.m4a', color: '#818CF8', rgb: '129, 140, 248', ox: -0.54, oy: 0.14, active: false, energy: 0 }
   ];
 
-  const ALL_ZONES = [...LEVEL1_ZONES, ...SUN_ZONES, ...MOON_ZONES, ...EARTH_ZONES];
+  const ORBIT_ZONES = [
+    { id: 401, body: 'orbit', file: 'orbit.m4a', color: '#39FF14', rgb: '57, 255, 20', active: false, energy: 0 },
+    { id: 402, body: 'orbit', file: 'radio.m4a', color: '#00F5FF', rgb: '0, 245, 255', active: false, energy: 0 }
+  ];
+
+  const PLANET_ZONES = [
+    { id: 501, body: 'mars', file: 'mars.m4a', color: '#FF4D2A', rgb: '255, 77, 42', active: false, energy: 0 },
+    { id: 502, body: 'saturn', file: 'saturn.m4a', color: '#FDE047', rgb: '253, 224, 71', active: false, energy: 0 }
+  ];
+
+  const GALAXY_ZONES = [
+    { id: 601, body: 'galaxy', file: 'galaxy.m4a', color: '#C084FC', rgb: '192, 132, 252', active: false, energy: 0 },
+    { id: 602, body: 'pulsar', file: 'pulsar.m4a', color: '#38BDF8', rgb: '56, 189, 248', active: false, energy: 0 }
+  ];
+
+  const MIND_ZONES = [
+    { id: 701, body: 'time', file: 'time.m4a', color: '#FFD166', rgb: '255, 209, 102', active: false, energy: 0 },
+    { id: 702, body: 'mind', file: 'mind.m4a', color: '#FF2E93', rgb: '255, 46, 147', active: false, energy: 0 }
+  ];
+
+  const ALL_ZONES = [
+    ...LEVEL1_ZONES, ...SUN_ZONES, ...MOON_ZONES, ...EARTH_ZONES,
+    ...ORBIT_ZONES, ...PLANET_ZONES, ...GALAXY_ZONES, ...MIND_ZONES
+  ];
   let rafId = null;
 
   function getUnlockedLevel() {
@@ -49,7 +75,16 @@
   }
 
   function setUnlockedLevel(lvl) {
-    try { if (lvl > getUnlockedLevel()) localStorage.setItem(STORAGE_KEY, String(lvl)); } catch (_) {}
+    try {
+      if (lvl === 1) localStorage.setItem(STORAGE_KEY, '1');
+      else if (lvl > getUnlockedLevel()) localStorage.setItem(STORAGE_KEY, String(lvl));
+    } catch (_) {}
+  }
+
+  function getBalancedVolume() {
+    const activeCount = ALL_ZONES.reduce((acc, z) => acc + (z.active ? 1 : 0), 0);
+    if (activeCount <= 1) return 0.72;
+    return Math.max(0.22, +(0.72 / Math.pow(activeCount, 0.36)).toFixed(3));
   }
 
   function ensureZoneAudio(zone) {
@@ -59,40 +94,32 @@
     audio.preload = 'auto';
     audio.volume = 0;
     zone.audio = audio;
-    zone.fadeTimer = null;
     return audio;
   }
 
-  function fadeZoneAudio(zone, turnOn) {
-    clearInterval(zone.fadeTimer);
-    const audio = ensureZoneAudio(zone);
-    if (turnOn) {
-      if (audio.paused) audio.play().catch(() => {});
-      zone.fadeTimer = setInterval(() => {
-        audio.volume = Math.min(zone.targetVol, +(audio.volume + 0.06).toFixed(3));
-        if (audio.volume >= zone.targetVol) clearInterval(zone.fadeTimer);
-      }, 30);
-    } else {
-      zone.fadeTimer = setInterval(() => {
-        audio.volume = Math.max(0, +(audio.volume - 0.06).toFixed(3));
-        if (audio.volume <= 0.005) {
-          audio.volume = 0;
-          audio.pause();
-          clearInterval(zone.fadeTimer);
+  function syncAllVolumes() {
+    const target = getBalancedVolume();
+    ALL_ZONES.forEach(z => {
+      if (!z.audio) return;
+      if (z.active) {
+        if (z.audio.paused) z.audio.play().catch(() => {});
+        z.audio.volume += (target - z.audio.volume) * 0.14;
+      } else if (!z.audio.paused) {
+        z.audio.volume = Math.max(0, z.audio.volume - 0.05);
+        if (z.audio.volume <= 0.008) {
+          z.audio.volume = 0;
+          z.audio.pause();
         }
-      }, 30);
-    }
+      }
+    });
   }
 
   function stopZones(zones, instant = false) {
     zones.forEach(z => {
       z.active = false;
-      clearInterval(z.fadeTimer);
       if (instant) {
         z.energy = 0;
         if (z.audio) { z.audio.pause(); z.audio.volume = 0; }
-      } else if (z.audio) {
-        fadeZoneAudio(z, false);
       }
     });
   }
@@ -113,7 +140,7 @@
     wrap.appendChild(canvas);
 
     const navBar = document.createElement('div');
-    navBar.style.cssText = 'position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:none;gap:6px;z-index:10;padding:5px 10px;border-radius:999px;background:rgba(12,16,24,0.82);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(6px);white-space:nowrap;';
+    navBar.style.cssText = 'position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;align-items:center;max-width:96%;gap:3px;z-index:10;padding:5px 8px;border-radius:18px;background:rgba(12,16,24,0.88);border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(6px);';
     wrap.appendChild(navBar);
 
     container.appendChild(wrap);
@@ -124,59 +151,104 @@
     let unlockedLevel = getUnlockedLevel();
     let cipherProgress = 0, cipherErrorFlash = 0;
     let isTransitioning = false, transitionProgress = 0;
-    let sunArrival = 0, moonArrival = 0, earthBloom = 0;
+    let sunArrival = 0, moonArrival = 0, earthBloom = 0, orbitArrival = 0, planetsArrival = 0, galaxyArrival = 0, mindArrival = 0;
+    let resetConfirm = false, resetTimer = null;
     const waves = [];
+    const tethers = [];
+    let lastTapPos = null;
     let hoverZone = null;
 
+    const LEVEL_META = [
+      { lvl: 1, label: 'I·ХАОС', color: '#00F5FF' },
+      { lvl: 2, label: 'II·СОЛНЦЕ', color: '#FFD700' },
+      { lvl: 3, label: 'III·ЛУНА', color: '#E0F7FF' },
+      { lvl: 4, label: 'IV·ЗЕМЛЯ', color: '#39FF14' },
+      { lvl: 5, label: 'V·ОРБИТА', color: '#00F5FF' },
+      { lvl: 6, label: 'VI·ПЛАНЕТЫ', color: '#FF4D2A' },
+      { lvl: 7, label: 'VII·ГАЛАКТ', color: '#C084FC' },
+      { lvl: 8, label: 'VIII·РАЗУМ', color: '#FF2E93' }
+    ];
+
     function updateNavUI() {
-      if (unlockedLevel < 2) { navBar.style.display = 'none'; return; }
+      const hasActive = ALL_ZONES.some(z => z.active);
+      if (unlockedLevel < 2 && !hasActive) { navBar.style.display = 'none'; return; }
       navBar.style.display = 'flex';
       navBar.innerHTML = '';
-      const items = [
-        { lvl: 1, label: 'I·ХАОС',   color: '#00F5FF' },
-        { lvl: 2, label: 'II·СОЛНЦЕ', color: '#FFD700' }
-      ];
-      if (unlockedLevel >= 3) items.push({ lvl: 3, label: 'III·ЛУНА', color: '#E0F7FF' });
-      if (unlockedLevel >= 4) items.push({ lvl: 4, label: 'IV·ЗЕМЛЯ', color: '#39FF14' });
 
-      items.forEach(item => {
-        const btn = document.createElement('button');
-        const active = currentLevel === item.lvl;
-        btn.type = 'button';
-        btn.textContent = item.label;
-        btn.style.cssText = `background:${active ? 'rgba(255,255,255,0.12)' : 'transparent'};border:none;font:600 10px/1 system-ui,sans-serif;letter-spacing:0.8px;padding:5px 8px;border-radius:999px;cursor:pointer;color:${active ? item.color : 'rgba(255,255,255,0.48)'};text-shadow:${active ? '0 0 8px ' + item.color : 'none'};`;
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (currentLevel !== item.lvl && !isTransitioning) switchLevel(item.lvl, false);
+      if (unlockedLevel >= 2) {
+        LEVEL_META.filter(m => m.lvl <= Math.min(8, unlockedLevel)).forEach(item => {
+          const btn = document.createElement('button');
+          const active = currentLevel === item.lvl;
+          btn.type = 'button';
+          btn.textContent = item.label;
+          btn.style.cssText = `background:${active ? 'rgba(255,255,255,0.16)' : 'transparent'};border:none;font:600 9px/1 system-ui,sans-serif;letter-spacing:0.4px;padding:4px 6px;border-radius:999px;cursor:pointer;color:${active ? item.color : 'rgba(255,255,255,0.48)'};text-shadow:${active ? '0 0 8px ' + item.color : 'none'};`;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentLevel !== item.lvl && !isTransitioning) switchLevel(item.lvl, false);
+          });
+          navBar.appendChild(btn);
         });
-        navBar.appendChild(btn);
+      }
+
+      const muteBtn = document.createElement('button');
+      muteBtn.type = 'button';
+      muteBtn.title = 'Выключить все звуки';
+      muteBtn.textContent = '🔇';
+      muteBtn.style.cssText = 'background:rgba(255,255,255,0.09);border:none;font:600 10px/1 system-ui,sans-serif;padding:4px 6px;border-radius:999px;cursor:pointer;color:#FFD166;margin-left:2px;';
+      muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stopZones(ALL_ZONES, false);
+        updateNavUI();
       });
+      navBar.appendChild(muteBtn);
+
+      if (unlockedLevel >= 2) {
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.textContent = resetConfirm ? 'СБРОС?' : '↺';
+        resetBtn.title = 'Сбросить прогресс до начала';
+        resetBtn.style.cssText = `background:${resetConfirm ? 'rgba(255,50,80,0.38)' : 'rgba(255,255,255,0.09)'};border:none;font:600 9.5px/1 system-ui,sans-serif;padding:4px 6px;border-radius:999px;cursor:pointer;color:${resetConfirm ? '#FF5C77' : 'rgba(255,255,255,0.68)'};`;
+        resetBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!resetConfirm) {
+            resetConfirm = true;
+            updateNavUI();
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => { resetConfirm = false; updateNavUI(); }, 3000);
+            return;
+          }
+          clearTimeout(resetTimer);
+          resetConfirm = false;
+          unlockedLevel = 1;
+          setUnlockedLevel(1);
+          stopZones(ALL_ZONES, true);
+          switchLevel(1, false);
+        });
+        navBar.appendChild(resetBtn);
+      }
     }
 
     function switchLevel(targetLvl, withCinema) {
       cipherProgress = 0;
       cipherErrorFlash = 0;
+      tethers.length = 0;
+      lastTapPos = null;
+      isTransitioning = false;
+
       if (targetLvl === 1) {
-        stopZones([...SUN_ZONES, ...MOON_ZONES, ...EARTH_ZONES], false);
-        isTransitioning = false;
         currentLevel = 1;
       } else if (targetLvl === 2) {
-        stopZones([...LEVEL1_ZONES, ...MOON_ZONES, ...EARTH_ZONES], false);
         if (withCinema) { isTransitioning = true; transitionProgress = 0; sunArrival = 0; }
-        else { isTransitioning = false; currentLevel = 2; sunArrival = 1; }
-      } else if (targetLvl === 3) {
-        stopZones([...LEVEL1_ZONES, ...EARTH_ZONES], false);
-        isTransitioning = false;
-        currentLevel = 3;
+        else { currentLevel = 2; sunArrival = 1; }
+      } else {
+        currentLevel = targetLvl;
         sunArrival = 1;
-        moonArrival = withCinema ? 0 : 1;
-      } else if (targetLvl === 4) {
-        stopZones(LEVEL1_ZONES, false);
-        isTransitioning = false;
-        currentLevel = 4;
-        sunArrival = 1;
-        moonArrival = 1;
-        earthBloom = withCinema ? 0 : 1;
+        moonArrival = targetLvl >= 3 ? (withCinema && targetLvl === 3 ? 0 : 1) : 0;
+        earthBloom = targetLvl >= 4 ? (withCinema && targetLvl === 4 ? 0 : 1) : 0;
+        orbitArrival = targetLvl >= 5 ? (withCinema && targetLvl === 5 ? 0 : 1) : 0;
+        planetsArrival = targetLvl >= 6 ? (withCinema && targetLvl === 6 ? 0 : 1) : 0;
+        galaxyArrival = targetLvl >= 7 ? (withCinema && targetLvl === 7 ? 0 : 1) : 0;
+        mindArrival = targetLvl >= 8 ? (withCinema && targetLvl === 8 ? 0 : 1) : 0;
       }
       updateNavUI();
     }
@@ -192,7 +264,7 @@
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cx = w * 0.5;
-      cy = h * 0.50;
+      cy = h * 0.49;
       sphereR = Math.min(w, h) * 0.35;
     }
 
@@ -226,145 +298,274 @@
       return { bx: Math.sin(phi) * Math.cos(theta), by: Math.sin(phi) * Math.sin(theta), bz: Math.cos(phi), phase: Math.random() * Math.PI * 2, isCrater: i % 4 === 0 };
     });
 
-    function getSpaceLayout() {
-      const sEase = 1 - Math.pow(1 - Math.min(1, sunArrival), 3);
-      const sunX = (w + 120) + ((cx - sphereR * 0.66) - (w + 120)) * sEase;
-      const sunY = (-120) + ((cy - sphereR * 0.64) - (-120)) * sEase;
-      const sunR = sphereR * (0.24 + 0.30 * sEase);
+    const GALAXY_STARS = Array.from({ length: 150 }, (_, i) => {
+      const arm = i % 3;
+      const dist = 0.14 + (i / 150) * 0.92;
+      const baseAngle = arm * ((Math.PI * 2) / 3) + dist * 3.4 + (Math.random() - 0.5) * 0.42;
+      return {
+        dist,
+        angle: baseAngle,
+        size: 1.1 + (i % 3) * 0.65,
+        color: arm === 0 ? '#C084FC' : (arm === 1 ? '#38BDF8' : '#F472B6'),
+        phase: Math.random() * Math.PI * 2
+      };
+    });
 
+    function getSpaceLayout(t) {
+      const sEase = 1 - Math.pow(1 - Math.min(1, sunArrival), 3);
       const mEase = 1 - Math.pow(1 - Math.min(1, moonArrival), 3);
-      const targetMoonX = cx + sphereR * 0.74;
-      const targetMoonY = cy - sphereR * 0.60;
+      const eEase = 1 - Math.pow(1 - Math.min(1, earthBloom), 3);
+      const oEase = 1 - Math.pow(1 - Math.min(1, orbitArrival), 3);
+      const pEase = 1 - Math.pow(1 - Math.min(1, planetsArrival), 3);
+      const gEase = 1 - Math.pow(1 - Math.min(1, galaxyArrival), 3);
+      const nEase = 1 - Math.pow(1 - Math.min(1, mindArrival), 3);
+
+      const compact = currentLevel >= 6 ? 0.84 : 1;
+      const targetSunX = cx - sphereR * (currentLevel >= 6 ? 0.76 : 0.66);
+      const targetSunY = cy - sphereR * (currentLevel >= 6 ? 0.72 : 0.64);
+      const sunX = (w + 120) + (targetSunX - (w + 120)) * sEase;
+      const sunY = (-120) + (targetSunY - (-120)) * sEase;
+      const sunR = sphereR * (0.24 + 0.28 * sEase) * compact;
+
+      const targetMoonX = cx + sphereR * (currentLevel >= 6 ? 0.78 : 0.74);
+      const targetMoonY = cy - sphereR * (currentLevel >= 6 ? 0.68 : 0.60);
       const moonX = (-100) + (targetMoonX - (-100)) * mEase;
       const moonY = (-100) + (targetMoonY - (-100)) * mEase;
-      const moonR = sphereR * (0.15 + 0.21 * mEase);
+      const moonR = sphereR * (0.15 + 0.20 * mEase) * compact;
 
-      const eEase = 1 - Math.pow(1 - Math.min(1, earthBloom), 3);
-      const earthR = sphereR * (currentLevel === 4 ? (0.66 + 0.14 * eEase) : 0.66);
+      const earthX = cx;
+      const earthY = cy + sphereR * (currentLevel >= 6 ? 0.24 : 0.28);
+      const earthR = sphereR * (currentLevel >= 4 ? (0.64 + 0.12 * eEase) : 0.64) * compact;
+
+      const orbitRx = earthR * 1.42;
+      const orbitRy = earthR * 0.48;
+      const satAng = t * 0.65;
+      const satX = earthX + Math.cos(satAng) * orbitRx;
+      const satY = earthY + Math.sin(satAng) * orbitRy;
+      const radAng = satAng + Math.PI;
+      const radX = earthX + Math.cos(radAng) * orbitRx;
+      const radY = earthY + Math.sin(radAng) * orbitRy;
+
+      const marsTargetX = cx - sphereR * 0.86;
+      const marsTargetY = cy + sphereR * 0.14;
+      const marsX = (-90) + (marsTargetX - (-90)) * pEase;
+      const marsY = marsTargetY;
+      const marsR = sphereR * 0.22 * pEase;
+
+      const saturnTargetX = cx + sphereR * 0.86;
+      const saturnTargetY = cy + sphereR * 0.14;
+      const saturnX = (w + 90) + (saturnTargetX - (w + 90)) * pEase;
+      const saturnY = saturnTargetY;
+      const saturnR = sphereR * 0.24 * pEase;
+
+      const galX = cx;
+      const galY = cy - sphereR * 0.34;
+      const galR = sphereR * 0.68 * gEase;
+
+      const mindX = cx;
+      const mindY = cy - sphereR * 0.34;
+      const mindR = sphereR * 0.56 * nEase;
 
       return {
         sunX, sunY, sunR, sEase,
         moonX, moonY, moonR, mEase,
-        earthX: cx + sphereR * 0.04,
-        earthY: cy + sphereR * 0.28,
-        earthR, eEase
+        earthX, earthY, earthR, eEase,
+        orbitRx, orbitRy, satX, satY, radX, radY, oEase,
+        marsX, marsY, marsR, saturnX, saturnY, saturnR, pEase,
+        galX, galY, galR, gEase,
+        mindX, mindY, mindR, nEase
       };
     }
-
-    function getZoneAt(px, py) {
-      if (isTransitioning) return null;
-      if (currentLevel === 1) {
-        let found = null, minD = sphereR * 0.44;
-        LEVEL1_ZONES.forEach(z => {
-          const d = Math.hypot(px - (cx + z.nx * sphereR), py - (cy + z.ny * sphereR));
-          if (d < minD) { minD = d; found = z; }
-        });
-        return found;
-      }
-      if (currentLevel >= 2) {
-        const { sunX, sunY, sunR, moonX, moonY, moonR, earthX, earthY, earthR } = getSpaceLayout();
-        let found = null, minD = 999;
-
-        SUN_ZONES.forEach(z => {
-          const d = Math.hypot(px - (sunX + z.ox * sunR), py - (sunY + z.oy * sunR));
-          if (d < sunR * 0.72 && d < minD) { minD = d; found = z; }
-        });
-        if (currentLevel >= 3) {
-          MOON_ZONES.forEach(z => {
-            const d = Math.hypot(px - (moonX + z.ox * moonR), py - (moonY + z.oy * moonR));
-            if (d < moonR * 0.85 && d < minD) { minD = d; found = z; }
-          });
+    function getZoneScreenPos(zone, t) {
+      if (zone.id < 100) {
+        if (currentLevel === 1) {
+          return { x: cx + zone.nx * sphereR, y: cy + zone.ny * sphereR, r: sphereR * 0.26 };
         }
-        if (currentLevel >= 4) {
-          EARTH_ZONES.forEach(z => {
-            const d = Math.hypot(px - (earthX + z.ox * earthR), py - (earthY + z.oy * earthR));
-            if (d < earthR * 0.24 && d < minD) { minD = d; found = z; }
-          });
-        }
-        return found;
+        const cornerX = zone.nx === 0 ? cx : (cx + Math.sign(zone.nx) * (w * 0.41));
+        const cornerY = zone.ny === 0 ? (cy + sphereR * 0.96) : (zone.ny < 0 ? h * 0.14 : (cy + sphereR * 0.96));
+        return { x: cornerX, y: cornerY, r: 22 };
       }
+
+      const L = getSpaceLayout(t);
+      if (zone.id < 200) return { x: L.sunX + zone.ox * L.sunR, y: L.sunY + zone.oy * L.sunR, r: L.sunR * 0.55 };
+      if (zone.id < 300) return { x: L.moonX + zone.ox * L.moonR, y: L.moonY + zone.oy * L.moonR, r: L.moonR * 0.65 };
+      if (zone.id < 400) return { x: L.earthX + zone.ox * L.earthR, y: L.earthY + zone.oy * L.earthR, r: L.earthR * 0.22 };
+      if (zone.id === 401) return { x: L.satX, y: L.satY, r: 22 };
+      if (zone.id === 402) return { x: L.radX, y: L.radY, r: 22 };
+      if (zone.id === 501) return { x: L.marsX, y: L.marsY, r: L.marsR * 1.15 };
+      if (zone.id === 502) return { x: L.saturnX, y: L.saturnY, r: L.saturnR * 1.2 };
+      if (zone.id === 601) return { x: L.galX - L.galR * 0.42, y: L.galY - L.galR * 0.14, r: 24 };
+      if (zone.id === 602) return { x: L.galX + L.galR * 0.42, y: L.galY + L.galR * 0.14, r: 24 };
+      if (zone.id === 701) return { x: L.mindX - L.mindR * 0.36, y: L.mindY, r: 24 };
+      if (zone.id === 702) return { x: L.mindX + L.mindR * 0.36, y: L.mindY, r: 24 };
       return null;
     }
 
-    function advanceCipher(seq, zoneId, nextLvl) {
-      if (zoneId === seq[cipherProgress]) {
-        cipherProgress += 1;
+    function getVisibleZones() {
+      if (currentLevel === 1) return LEVEL1_ZONES;
+      let list = [...SUN_ZONES];
+      if (currentLevel >= 3) list = list.concat(MOON_ZONES);
+      if (currentLevel >= 4) list = list.concat(EARTH_ZONES);
+      if (currentLevel >= 5) list = list.concat(ORBIT_ZONES);
+      if (currentLevel >= 6) list = list.concat(PLANET_ZONES);
+      if (currentLevel >= 7) list = list.concat(GALAXY_ZONES);
+      if (currentLevel >= 8) list = list.concat(MIND_ZONES, LEVEL1_ZONES);
+      return list;
+    }
+
+    function getActiveCipher() {
+      if (currentLevel === 1) return { seq: CIPHER_1, nextLvl: 2 };
+      if (currentLevel === 2) return { seq: CIPHER_2, nextLvl: 3 };
+      if (currentLevel === 3) return { seq: CIPHER_3, nextLvl: 4 };
+      if (currentLevel === 4) return { seq: CIPHER_4, nextLvl: 5 };
+      if (currentLevel === 5) return { seq: CIPHER_5, nextLvl: 6 };
+      if (currentLevel === 6) return { seq: CIPHER_6, nextLvl: 7 };
+      if (currentLevel === 7) return { seq: CIPHER_7, nextLvl: 8 };
+      if (currentLevel === 8 && unlockedLevel < 9) return { seq: CIPHER_8, nextLvl: 9 };
+      return null;
+    }
+
+    function getZoneAt(px, py, t) {
+      if (isTransitioning) return null;
+      const candidates = getVisibleZones();
+      let found = null, minD = 999;
+      candidates.forEach(z => {
+        const pos = getZoneScreenPos(z, t);
+        if (!pos) return;
+        const d = Math.hypot(px - pos.x, py - pos.y);
+        if (d < pos.r && d < minD) { minD = d; found = z; }
+      });
+      return found;
+    }
+
+    function advanceCipher(zone, pos) {
+      const activeC = getActiveCipher();
+      if (!activeC) return;
+      const { seq, nextLvl } = activeC;
+
+      if (zone.id === seq[cipherProgress]) {
+        if (lastTapPos) {
+          tethers.push({ x1: lastTapPos.x, y1: lastTapPos.y, x2: pos.x, y2: pos.y, rgb: zone.rgb });
+        }
+        lastTapPos = { x: pos.x, y: pos.y };
+        cipherProgress = cipherProgress + 1;
+
         if (cipherProgress >= seq.length) {
           unlockedLevel = Math.max(unlockedLevel, nextLvl);
           setUnlockedLevel(nextLvl);
-          setTimeout(() => switchLevel(nextLvl, true), 260);
+          updateNavUI();
+          if (nextLvl <= 8) {
+            setTimeout(() => switchLevel(nextLvl, true), 300);
+          } else {
+            cipherProgress = 0;
+            tethers.length = 0;
+          }
         }
-      } else if (zoneId === seq[0]) {
+      } else if (zone.id === seq[0]) {
         cipherProgress = 1;
+        tethers.length = 0;
+        lastTapPos = { x: pos.x, y: pos.y };
       } else {
         if (cipherProgress > 0) cipherErrorFlash = 1;
         cipherProgress = 0;
+        tethers.length = 0;
+        lastTapPos = null;
       }
     }
 
     canvas.addEventListener('pointerdown', (e) => {
       const rect = canvas.getBoundingClientRect();
-      const zone = getZoneAt(e.clientX - rect.left, e.clientY - rect.top);
+      const nowT = performance.now() * 0.001;
+      const zone = getZoneAt(e.clientX - rect.left, e.clientY - rect.top, nowT);
       if (!zone) return;
-      zone.active = !zone.active;
-      fadeZoneAudio(zone, zone.active);
 
-      if (currentLevel === 1) {
-        waves.push({ x: cx + zone.nx * sphereR, y: cy + zone.ny * sphereR, maxR: sphereR * 0.75, color: zone.rgb, life: 1, expanding: zone.active });
-        advanceCipher(CIPHER_1, zone.id, 2);
-      } else if (currentLevel >= 2) {
-        const { sunX, sunY, sunR, moonX, moonY, moonR, earthX, earthY, earthR } = getSpaceLayout();
-        if (zone.id >= 300) {
-          waves.push({ x: earthX + zone.ox * earthR, y: earthY + zone.oy * earthR, maxR: earthR * 0.45, color: zone.rgb, life: 1, expanding: zone.active });
-        } else if (zone.id >= 200) {
-          waves.push({ x: moonX + zone.ox * moonR, y: moonY + zone.oy * moonR, maxR: moonR * 1.25, color: zone.rgb, life: 1, expanding: zone.active });
-          if (currentLevel === 3) advanceCipher(CIPHER_3, zone.id, 4);
-        } else {
-          waves.push({ x: sunX + zone.ox * sunR, y: sunY + zone.oy * sunR, maxR: sunR * 1.15, color: zone.rgb, life: 1, expanding: zone.active });
-          if (currentLevel === 2) advanceCipher(CIPHER_2, zone.id, 3);
-          if (currentLevel === 3) advanceCipher(CIPHER_3, zone.id, 4);
-        }
+      zone.active = !zone.active;
+      ensureZoneAudio(zone);
+      updateNavUI();
+
+      const pos = getZoneScreenPos(zone, nowT);
+      if (pos) {
+        waves.push({ x: pos.x, y: pos.y, maxR: Math.max(32, pos.r * 1.9), color: zone.rgb, life: 1, expanding: zone.active });
+        advanceCipher(zone, pos);
       }
     });
 
     canvas.addEventListener('pointermove', (e) => {
       const rect = canvas.getBoundingClientRect();
-      hoverZone = getZoneAt(e.clientX - rect.left, e.clientY - rect.top);
+      hoverZone = getZoneAt(e.clientX - rect.left, e.clientY - rect.top, performance.now() * 0.001);
     });
 
-    function drawCipherLock(t, seq, sourceZones, topY) {
-      const gap = seq.length > 5 ? 20 : 26;
-      const startX = cx - ((seq.length - 1) * gap) / 2;
+    function drawCipherBlock(t, activeC, topY) {
+      if (!activeC) return;
+      const { seq } = activeC;
+      const blockSize = 4;
+      const blockIdx = Math.floor(cipherProgress / blockSize);
+      const blockStart = blockIdx * blockSize;
+      const blockSeq = seq.slice(blockStart, blockStart + blockSize);
+      const totalBlocks = Math.ceil(seq.length / blockSize);
+
+      const gap = 28;
+      const startX = cx - ((blockSeq.length - 1) * gap) / 2;
       if (cipherErrorFlash > 0) cipherErrorFlash = Math.max(0, cipherErrorFlash - 0.04);
 
       ctx.save();
-      ctx.strokeStyle = cipherErrorFlash > 0 ? `rgba(255, 60, 80, ${(0.25 + cipherErrorFlash * 0.5).toFixed(2)})` : 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 1;
+      if (totalBlocks > 1) {
+        const dotGap = 10;
+        const dotStart = cx - ((totalBlocks - 1) * dotGap) / 2;
+        for (let b = 0; b < totalBlocks; b++) {
+          ctx.fillStyle = b < blockIdx ? '#39FF14' : (b === blockIdx ? '#FFFFFF' : 'rgba(255,255,255,0.22)');
+          ctx.beginPath();
+          ctx.arc(dotStart + b * dotGap, topY - 13, b === blockIdx ? 2.4 : 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.strokeStyle = cipherErrorFlash > 0
+        ? `rgba(255, 60, 80, ${(0.3 + cipherErrorFlash * 0.55).toFixed(2)})`
+        : 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(startX, topY);
-      ctx.lineTo(startX + (seq.length - 1) * gap, topY);
+      ctx.lineTo(startX + (blockSeq.length - 1) * gap, topY);
       ctx.stroke();
 
-      seq.forEach((zoneId, idx) => {
-        const z = sourceZones.find(item => item.id === zoneId);
+      blockSeq.forEach((zoneId, idx) => {
+        const globalIdx = blockStart + idx;
+        const z = ALL_ZONES.find(item => item.id === zoneId);
+        if (!z) return;
         const x = startX + idx * gap;
-        const solved = idx < cipherProgress;
-        const isNext = idx === cipherProgress;
-        const r = solved ? 5.8 : (isNext ? 4.6 + (0.5 + 0.5 * Math.sin(t * 4 + idx)) * 1.1 : 3.8);
+        const solved = globalIdx < cipherProgress;
+        const isNext = globalIdx === cipherProgress;
+        const r = solved ? 6.4 : (isNext ? 5.2 + (0.5 + 0.5 * Math.sin(t * 4.5)) * 1.4 : 4.2);
 
         ctx.save();
         ctx.translate(x, topY);
         ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = solved ? '#FFFFFF' : `rgba(${z.rgb}, ${isNext ? 0.85 : 0.35})`;
-        ctx.strokeStyle = `rgba(${z.rgb}, ${solved ? 1 : 0.7})`;
-        ctx.lineWidth = solved ? 1.8 : 1.1;
-        if (solved) { ctx.shadowColor = z.color; ctx.shadowBlur = 12; }
+        ctx.fillStyle = solved ? '#FFFFFF' : `rgba(${z.rgb}, ${isNext ? 0.92 : 0.42})`;
+        ctx.strokeStyle = `rgba(${z.rgb}, ${solved ? 1 : 0.78})`;
+        ctx.lineWidth = solved ? 2 : 1.2;
+        if (solved || isNext) { ctx.shadowColor = z.color; ctx.shadowBlur = solved ? 14 : 10; }
         ctx.beginPath();
         ctx.rect(-r * 0.75, -r * 0.75, r * 1.5, r * 1.5);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
       });
+
+      if (currentLevel >= 4) {
+        const targetZone = ALL_ZONES.find(item => item.id === seq[cipherProgress]);
+        const targetPos = targetZone ? getZoneScreenPos(targetZone, t) : null;
+        if (targetZone && targetPos) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+          ctx.strokeStyle = `rgba(${targetZone.rgb}, ${(0.35 + pulse * 0.45).toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(targetPos.x, targetPos.y, targetPos.r * (0.72 + pulse * 0.22), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
       ctx.restore();
     }
 
@@ -372,11 +573,10 @@
       let activeCount = 0;
       LEVEL1_ZONES.forEach(z => {
         z.energy += ((z.active ? 1 : 0) - z.energy) * 0.08;
-        if (z.active) activeCount += 1;
+        if (z.active) activeCount = activeCount + 1;
       });
 
       const effR = sphereR * compressFactor;
-
       if (activeCount > 0 && compressFactor > 0.2) {
         const resAlpha = (activeCount / 4) * (0.14 + 0.04 * Math.sin(t * 3.5)) * compressFactor;
         const coreGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, effR * 1.15);
@@ -468,10 +668,10 @@
       ctx.restore();
     }
 
-    function drawSatelliteEarth(t, earthX, earthY, earthR, bloom, sunEnergy, moonEnergy) {
+    function drawSatelliteEarth(t, L, bloom, sunEnergy, moonEnergy) {
+      const { earthX, earthY, earthR } = L;
       ctx.save();
 
-      // Атмосферное гало Земли
       const atmoGrad = ctx.createRadialGradient(earthX - earthR * 0.25, earthY - earthR * 0.25, earthR * 0.72, earthX, earthY, earthR * 1.24);
       atmoGrad.addColorStop(0, `rgba(50, 175, 255, ${(0.22 + bloom * 0.25 + sunEnergy * 0.1).toFixed(3)})`);
       atmoGrad.addColorStop(0.65, `rgba(20, 110, 220, ${(0.12 + bloom * 0.16).toFixed(3)})`);
@@ -481,39 +681,27 @@
       ctx.arc(earthX, earthY, earthR * 1.24, 0, Math.PI * 2);
       ctx.fill();
 
-      // Спутниковая сфера с обрезкой по кругу планеты
       if (bloom > 0.02) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(earthX, earthY, earthR, 0, Math.PI * 2);
         ctx.clip();
 
-        // Глубокий океан (спутниковый фон)
-        const oceanGrad = ctx.createRadialGradient(
-          earthX - earthR * 0.35, earthY - earthR * 0.35, earthR * 0.1,
-          earthX, earthY, earthR * 1.15
-        );
+        const oceanGrad = ctx.createRadialGradient(earthX - earthR * 0.35, earthY - earthR * 0.35, earthR * 0.1, earthX, earthY, earthR * 1.15);
         oceanGrad.addColorStop(0, `rgba(18, 92, 168, ${(0.95 * bloom).toFixed(2)})`);
         oceanGrad.addColorStop(0.55, `rgba(9, 46, 98, ${(0.96 * bloom).toFixed(2)})`);
         oceanGrad.addColorStop(1, `rgba(3, 16, 42, ${(0.98 * bloom).toFixed(2)})`);
         ctx.fillStyle = oceanGrad;
         ctx.fillRect(earthX - earthR, earthY - earthR, earthR * 2, earthR * 2);
 
-        // Стилизованные спутниковые континенты и зелёные массивы
         const drift = Math.sin(t * 0.15) * earthR * 0.04;
         const blobs = [
-          // Материковая суша / каньон (север)
           { x: 0.05, y: -0.45, rx: 0.34, ry: 0.20, rot: -0.2, col: `rgba(168, 134, 78, ${(0.72 * bloom).toFixed(2)})` },
-          // Лесной массив 1 (северо-запад)
           { x: -0.18, y: -0.18, rx: 0.30, ry: 0.24, rot: 0.3, col: `rgba(28, 128, 66, ${(0.85 * bloom).toFixed(2)})` },
-          // Лесной массив 2 (северо-восток)
           { x: 0.36, y: -0.24, rx: 0.32, ry: 0.25, rot: -0.35, col: `rgba(36, 152, 74, ${(0.84 * bloom).toFixed(2)})` },
-          // Лесной массив 3 (центр / тропики)
           { x: -0.02, y: 0.22, rx: 0.28, ry: 0.26, rot: 0.15, col: `rgba(22, 118, 68, ${(0.88 * bloom).toFixed(2)})` },
-          // Лесной массив 4 + южный берег (восток/юго-восток)
           { x: 0.40, y: 0.22, rx: 0.28, ry: 0.34, rot: 0.25, col: `rgba(42, 146, 68, ${(0.82 * bloom).toFixed(2)})` },
-          // Речной каскад / внутреннее море (запад)
-          { x: -0.48, y: -0.15, rx: 0.18, ry: 0.26, rot: 0.2, col: `rgba(0, 175, 235, ${(0.55 * bloom).toFixed(2)})` }
+          { x: -0.12, y: -0.68, rx: 0.36, ry: 0.16, rot: 0, col: `rgba(215, 245, 255, ${(0.82 * bloom).toFixed(2)})` }
         ];
 
         blobs.forEach(b => {
@@ -527,51 +715,33 @@
           ctx.restore();
         });
 
-        // Лёгкие спутниковые облачные вихри
-        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.14 * bloom).toFixed(2)})`;
-        ctx.lineWidth = earthR * 0.05;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(earthX - earthR * 0.15 + drift * 1.6, earthY - earthR * 0.05, earthR * 0.55, 0.3, 1.35);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(earthX + earthR * 0.25 - drift * 1.4, earthY + earthR * 0.3, earthR * 0.45, 3.4, 4.4);
-        ctx.stroke();
-
-        // Огни ночного города на юго-востоке
         const cityX = earthX + 0.26 * earthR + drift;
         const cityY = earthY + 0.48 * earthR;
         const cityGlow = ctx.createRadialGradient(cityX, cityY, 1, cityX, cityY, earthR * 0.22);
-        cityGlow.addColorStop(0, `rgba(255, 195, 70, ${(0.75 * bloom).toFixed(2)})`);
+        cityGlow.addColorStop(0, `rgba(255, 195, 70, ${(0.78 * bloom).toFixed(2)})`);
         cityGlow.addColorStop(1, 'rgba(255, 140, 0, 0)');
         ctx.fillStyle = cityGlow;
         ctx.beginPath();
         ctx.arc(cityX, cityY, earthR * 0.22, 0, Math.PI * 2);
         ctx.fill();
 
-        // Ободок терминатора (тень с края от Луны/космоса)
-        const shade = ctx.createRadialGradient(
-          earthX - earthR * 0.32, earthY - earthR * 0.32, earthR * 0.45,
-          earthX, earthY, earthR
-        );
+        const shade = ctx.createRadialGradient(earthX - earthR * 0.32, earthY - earthR * 0.32, earthR * 0.45, earthX, earthY, earthR);
         shade.addColorStop(0, 'rgba(0,0,0,0)');
         shade.addColorStop(1, `rgba(0, 6, 18, ${(0.62 * bloom).toFixed(2)})`);
         ctx.fillStyle = shade;
         ctx.fillRect(earthX - earthR, earthY - earthR, earthR * 2, earthR * 2);
-
         ctx.restore();
       }
 
-      // Полигональная сетка поверх планеты (ярче на Уровнях 2–3, тонкая спутниковая на Уровне 4)
       const eRot = t * 0.10;
       const eNodes = nodes.slice(0, 46).map(n => {
         const x1 = n.bx * Math.cos(eRot) - n.bz * Math.sin(eRot);
         const z1 = n.bz * Math.cos(eRot) + n.bx * Math.sin(eRot);
         const scale = 3.2 / (3.2 + z1);
-        return { sx: earthX + x1 * earthR * scale, sy: earthY + n.by * earthR * scale, z: z1 };
+        return { sx: earthX + x1 * earthR * scale, sy: earthY + n.by * earthR * scale };
       });
 
-      const gridAlpha = currentLevel === 4 ? 0.10 : (0.16 + sunEnergy * 0.10 + moonEnergy * 0.06);
+      const gridAlpha = currentLevel >= 4 ? 0.10 : (0.16 + sunEnergy * 0.10 + moonEnergy * 0.06);
       ctx.strokeStyle = `rgba(90, 195, 255, ${gridAlpha.toFixed(2)})`;
       ctx.lineWidth = 0.75;
       const eMaxD = earthR * 0.58;
@@ -586,56 +756,230 @@
         }
       }
 
-      // 8 интерактивных звуковых пятен на Уровне 4
-      if (currentLevel === 4 && bloom > 0.7) {
+      if (currentLevel >= 4 && bloom > 0.7) {
         EARTH_ZONES.forEach((z, idx) => {
-          z.energy += ((z.active ? 1 : 0) - z.energy) * 0.08;
           const zx = earthX + z.ox * earthR;
           const zy = earthY + z.oy * earthR;
           const isHover = hoverZone === z;
           const pulse = 0.5 + 0.5 * Math.sin(t * (z.active ? 5.5 : 2.4) + idx);
 
-          // Подсветка пятна
-          const spotR = earthR * (0.16 + z.energy * 0.08);
+          const spotR = earthR * (0.15 + z.energy * 0.08);
           const sg = ctx.createRadialGradient(zx, zy, 1, zx, zy, spotR);
-          sg.addColorStop(0, `rgba(${z.rgb}, ${(z.active ? 0.55 : 0.22).toFixed(2)})`);
+          sg.addColorStop(0, `rgba(${z.rgb}, ${(z.active ? 0.58 : 0.22).toFixed(2)})`);
           sg.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = sg;
           ctx.beginPath();
           ctx.arc(zx, zy, spotR, 0, Math.PI * 2);
           ctx.fill();
 
-          // Контур пятна-тумблера
-          ctx.strokeStyle = `rgba(${z.rgb}, ${(z.active ? 0.98 : (isHover ? 0.75 : 0.48)).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(${z.rgb}, ${(z.active ? 0.98 : (isHover ? 0.78 : 0.48)).toFixed(2)})`;
           ctx.lineWidth = z.active ? 2 : 1.15;
           if (z.active) { ctx.shadowColor = z.color; ctx.shadowBlur = 12; }
           ctx.beginPath();
-          ctx.arc(zx, zy, earthR * (0.11 + z.energy * 0.03 + pulse * 0.01), 0, Math.PI * 2);
+          ctx.arc(zx, zy, earthR * (0.095 + z.energy * 0.03 + pulse * 0.01), 0, Math.PI * 2);
           ctx.stroke();
           ctx.shadowBlur = 0;
 
-          // Центральная точка
           ctx.fillStyle = z.active ? '#FFFFFF' : `rgba(${z.rgb}, 0.9)`;
           ctx.beginPath();
-          ctx.arc(zx, zy, z.active ? 3 + pulse * 1.2 : 2.1, 0, Math.PI * 2);
+          ctx.arc(zx, zy, z.active ? 2.8 + pulse * 1.1 : 2.0, 0, Math.PI * 2);
           ctx.fill();
         });
       }
 
+      if (currentLevel >= 5 && L.oEase > 0.05) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(0, 245, 255, ${(0.36 * L.oEase).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.ellipse(earthX, earthY, L.orbitRx * L.oEase, L.orbitRy * L.oEase, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ORBIT_ZONES.forEach((z, idx) => {
+          const pos = getZoneScreenPos(z, t);
+          if (!pos) return;
+          const pulse = 0.5 + 0.5 * Math.sin(t * (z.active ? 7 : 3) + idx);
+          const halo = ctx.createRadialGradient(pos.x, pos.y, 1, pos.x, pos.y, 24);
+          halo.addColorStop(0, `rgba(${z.rgb}, ${(z.active ? 0.72 : 0.35).toFixed(2)})`);
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 24, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = z.color;
+          ctx.lineWidth = z.active ? 2.2 : 1.5;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 7 + z.energy * 4 + pulse * 1.5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
       ctx.restore();
     }
 
-    function drawSpaceScene(t, showMoon, showEarth) {
-      if (sunArrival < 1) sunArrival = Math.min(1, sunArrival + 0.008);
-      if (showMoon && moonArrival < 1) moonArrival = Math.min(1, moonArrival + 0.008);
-      if (showEarth && earthBloom < 1) earthBloom = Math.min(1, earthBloom + 0.012);
+    function drawPlanetsGalaxyMind(t, L) {
+      if (currentLevel >= 6 && L.pEase > 0.05) {
+        const mz = PLANET_ZONES[0];
+        ctx.save();
+        const mGrad = ctx.createRadialGradient(L.marsX - L.marsR * 0.3, L.marsY - L.marsR * 0.3, 2, L.marsX, L.marsY, L.marsR * 1.35);
+        mGrad.addColorStop(0, '#FF8A65');
+        mGrad.addColorStop(0.55, '#E63900');
+        mGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = mGrad;
+        ctx.beginPath();
+        ctx.arc(L.marsX, L.marsY, L.marsR * 1.35, 0, Math.PI * 2);
+        ctx.fill();
 
-      SUN_ZONES.forEach(z => { z.energy += ((z.active ? 1 : 0) - z.energy) * 0.08; });
-      MOON_ZONES.forEach(z => { z.energy += ((z.active ? 1 : 0) - z.energy) * 0.08; });
+        ctx.strokeStyle = mz.active ? '#FFFFFF' : mz.color;
+        ctx.lineWidth = mz.active ? 2.4 : 1.4;
+        ctx.beginPath();
+        ctx.arc(L.marsX, L.marsY, L.marsR * (0.88 + mz.energy * 0.16), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        const sz = PLANET_ZONES[1];
+        ctx.save();
+        const sGrad = ctx.createRadialGradient(L.saturnX - L.saturnR * 0.3, L.saturnY - L.saturnR * 0.3, 2, L.saturnX, L.saturnY, L.saturnR * 1.2);
+        sGrad.addColorStop(0, '#FEF08A');
+        sGrad.addColorStop(0.6, '#CA8A04');
+        sGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sGrad;
+        ctx.beginPath();
+        ctx.arc(L.saturnX, L.saturnY, L.saturnR * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(L.saturnX, L.saturnY);
+        ctx.rotate(-0.32);
+        ctx.strokeStyle = sz.active ? '#FFFFFF' : '#FDE047';
+        ctx.lineWidth = sz.active ? 2.6 : 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, L.saturnR * (1.65 + sz.energy * 0.2), L.saturnR * 0.44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (currentLevel >= 7 && L.gEase > 0.05) {
+        const gz = GALAXY_ZONES[0];
+        const pz = GALAXY_ZONES[1];
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const gHalo = ctx.createRadialGradient(L.galX, L.galY, 4, L.galX, L.galY, L.galR * 1.15);
+        gHalo.addColorStop(0, `rgba(192, 132, 252, ${(0.35 + gz.energy * 0.3).toFixed(2)})`);
+        gHalo.addColorStop(0.6, 'rgba(56, 189, 248, 0.12)');
+        gHalo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gHalo;
+        ctx.beginPath();
+        ctx.arc(L.galX, L.galY, L.galR * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        const spin = t * (0.35 + gz.energy * 0.45);
+        GALAXY_STARS.forEach(st => {
+          const a = st.angle + spin;
+          const sx = L.galX + Math.cos(a) * st.dist * L.galR;
+          const sy = L.galY + Math.sin(a) * st.dist * L.galR * 0.54;
+          ctx.fillStyle = st.color;
+          ctx.globalAlpha = 0.45 + 0.45 * Math.sin(t * 3 + st.phase);
+          ctx.beginPath();
+          ctx.arc(sx, sy, st.size * (1 + gz.energy * 0.35), 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        [gz, pz].forEach((z, idx) => {
+          const pos = getZoneScreenPos(z, t);
+          if (!pos) return;
+          const pulse = 0.5 + 0.5 * Math.sin(t * (z.active ? 8 : 3.5) + idx);
+          ctx.strokeStyle = z.active ? '#FFFFFF' : z.color;
+          ctx.lineWidth = z.active ? 2.4 : 1.5;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 10 + z.energy * 5 + pulse * 2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      if (currentLevel >= 8 && L.nEase > 0.05) {
+        const tz = MIND_ZONES[0];
+        const mz = MIND_ZONES[1];
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        ctx.strokeStyle = `rgba(255, 46, 147, ${(0.55 + mz.energy * 0.4).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(L.mindX - L.mindR, L.mindY);
+        ctx.quadraticCurveTo(L.mindX, L.mindY - L.mindR * 0.65, L.mindX + L.mindR, L.mindY);
+        ctx.quadraticCurveTo(L.mindX, L.mindY + L.mindR * 0.65, L.mindX - L.mindR, L.mindY);
+        ctx.stroke();
+
+        const clockAng = t * (1.8 + tz.energy * 2.5);
+        ctx.strokeStyle = '#FFD166';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(L.mindX, L.mindY);
+        ctx.lineTo(L.mindX + Math.cos(clockAng) * L.mindR * 0.34, L.mindY + Math.sin(clockAng) * L.mindR * 0.34);
+        ctx.stroke();
+
+        [tz, mz].forEach((z, idx) => {
+          const pos = getZoneScreenPos(z, t);
+          if (!pos) return;
+          const pulse = 0.5 + 0.5 * Math.sin(t * 6 + idx);
+          ctx.strokeStyle = z.active ? '#FFFFFF' : z.color;
+          ctx.lineWidth = z.active ? 2.5 : 1.6;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 11 + z.energy * 5 + pulse * 2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        LEVEL1_ZONES.forEach((z, idx) => {
+          const pos = getZoneScreenPos(z, t);
+          if (!pos) return;
+          const pulse = 0.5 + 0.5 * Math.sin(t * 4 + idx);
+          ctx.strokeStyle = z.active ? '#FFFFFF' : z.color;
+          ctx.lineWidth = z.active ? 2.2 : 1.3;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 9 + z.energy * 4 + pulse * 1.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = z.color;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+    }
+
+    function drawSpaceScene(t, showMoon, showEarth) {
+      if (sunArrival < 1) sunArrival = Math.min(1, sunArrival + 0.01);
+      if (showMoon && moonArrival < 1) moonArrival = Math.min(1, moonArrival + 0.01);
+      if (showEarth && earthBloom < 1) earthBloom = Math.min(1, earthBloom + 0.014);
+      if (currentLevel >= 5 && orbitArrival < 1) orbitArrival = Math.min(1, orbitArrival + 0.015);
+      if (currentLevel >= 6 && planetsArrival < 1) planetsArrival = Math.min(1, planetsArrival + 0.014);
+      if (currentLevel >= 7 && galaxyArrival < 1) galaxyArrival = Math.min(1, galaxyArrival + 0.014);
+      if (currentLevel >= 8 && mindArrival < 1) mindArrival = Math.min(1, mindArrival + 0.014);
+
+      ALL_ZONES.forEach(z => { z.energy += ((z.active ? 1 : 0) - z.energy) * 0.08; });
 
       const sunEnergy = Math.max(SUN_ZONES[0].energy, SUN_ZONES[1].energy);
       const moonEnergy = showMoon ? Math.max(MOON_ZONES[0].energy, MOON_ZONES[1].energy) : 0;
-      const { sunX, sunY, sunR, sEase, moonX, moonY, moonR, mEase, earthX, earthY, earthR, eEase } = getSpaceLayout();
+      const L = getSpaceLayout(t);
+      const { sunX, sunY, sunR, sEase, moonX, moonY, moonR, mEase, eEase } = L;
 
       if (sEase < 0.99) {
         const tailGrad = ctx.createLinearGradient(sunX, sunY, w + 140, -140);
@@ -663,10 +1007,9 @@
         ctx.stroke();
       }
 
-      // Земля (прото-шар на Уровнях 2–3, живой спутниковый шар с 8 пятнами на Уровне 4)
-      drawSatelliteEarth(t, earthX, earthY, earthR, showEarth ? eEase : 0, sunEnergy, moonEnergy);
+      drawSatelliteEarth(t, L, showEarth ? eEase : 0, sunEnergy, moonEnergy);
+      drawPlanetsGalaxyMind(t, L);
 
-      // Солнце
       ctx.save();
       const coronaR = sunR * (1.85 + sunEnergy * 0.45 + 0.06 * Math.sin(t * 3));
       const coronaGrad = ctx.createRadialGradient(sunX, sunY, sunR * 0.15, sunX, sunY, coronaR);
@@ -741,7 +1084,6 @@
         });
       }
 
-      // Луна
       if (showMoon) {
         ctx.save();
         const mHaloR = moonR * (1.75 + moonEnergy * 0.45 + 0.05 * Math.sin(t * 2.5));
@@ -812,11 +1154,27 @@
           });
         }
       }
+
+      if (tethers.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        tethers.forEach(tr => {
+          ctx.strokeStyle = `rgba(${tr.rgb}, 0.48)`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tr.x1, tr.y1);
+          ctx.lineTo(tr.x2, tr.y2);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
     }
 
     function render(now) {
       if (!document.body.contains(canvas)) { ro.disconnect(); stopAll(); return; }
       const t = now * 0.001;
+      syncAllVolumes();
+
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, w, h);
 
@@ -839,16 +1197,11 @@
         }
         if (transitionProgress >= 1) isTransitioning = false;
       } else if (currentLevel === 1) {
-        drawCipherLock(t, CIPHER_1, LEVEL1_ZONES, Math.max(24, cy - sphereR - 30));
+        drawCipherBlock(t, getActiveCipher(), Math.max(28, cy - sphereR - 26));
         drawLevel1(t, 1);
-      } else if (currentLevel === 2) {
-        drawCipherLock(t, CIPHER_2, SUN_ZONES, 24);
-        drawSpaceScene(t, false, false);
-      } else if (currentLevel === 3) {
-        drawCipherLock(t, CIPHER_3, [...SUN_ZONES, ...MOON_ZONES], 24);
-        drawSpaceScene(t, true, false);
-      } else if (currentLevel === 4) {
-        drawSpaceScene(t, true, true);
+      } else {
+        drawSpaceScene(t, currentLevel >= 3, currentLevel >= 4);
+        drawCipherBlock(t, getActiveCipher(), 28);
       }
 
       for (let i = waves.length - 1; i >= 0; i--) {
