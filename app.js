@@ -5550,57 +5550,105 @@ const descBox = el('div', 'song-card-desc', cleanFact);
     const bottomDock = document.querySelector('.bottom-dock');
     if (bottomDock) {
       bottomDock.textContent = '';
+
+       if (!document.getElementById('bora-dock-live-style')) {
+        const st = document.createElement('style');
+        st.id = 'bora-dock-live-style';
+        st.textContent = `
+          @keyframes boraDockFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-4px) scale(1.06); }
+          }
+          @keyframes boraScaleRock {
+            0%, 100% { transform: rotate(-6deg); }
+            50% { transform: rotate(6deg); }
+          }
+          @keyframes boraPulseGlow {
+            0%, 100% { opacity: 0.35; transform: scale(0.92); }
+            50% { opacity: 1; transform: scale(1.12); }
+          }
+          @keyframes boraGrassSway {
+            0%, 100% { transform: skewX(-5deg); }
+            50% { transform: skewX(6deg); }
+          }
+          .dock-btn .paw-icon {
+            width: 36px !important;
+            height: 36px !important;
+            overflow: visible;
+            animation: boraDockFloat 3.1s ease-in-out var(--dock-delay, 0s) infinite;
+            transition: transform 0.2s ease, filter 0.2s ease;
+          }
+          .dock-btn.active .paw-icon {
+            transform: scale(1.12);
+          }
+        `;
+        document.head.appendChild(st);
+      }
+
       const tabs = [
         {
           tab: 'know',
           label: 'Знай',
+          glow: 'rgba(0, 245, 255, 0.85)',
+          delay: '0s',
           svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <line x1="18" y1="6" x2="18" y2="30" stroke="#00F5FF" stroke-width="2.2" stroke-linecap="round"/>
-            <line x1="11" y1="30" x2="25" y2="30" stroke="#00F5FF" stroke-width="2.4" stroke-linecap="round"/>
-            <line x1="7" y1="12" x2="29" y2="12" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
-            <path d="M7 12 L4 20 Q7 23 10 20 Z" fill="rgba(0,245,255,0.28)" stroke="#00F5FF" stroke-width="1.6"/>
-            <path d="M29 12 L26 20 Q29 23 32 20 Z" fill="rgba(0,245,255,0.28)" stroke="#00F5FF" stroke-width="1.6"/>
+            <line x1="18" y1="6" x2="18" y2="30" stroke="#00F5FF" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="10" y1="30" x2="26" y2="30" stroke="#00F5FF" stroke-width="2.6" stroke-linecap="round"/>
+            <g style="transform-origin:18px 12px;animation:boraScaleRock 2.8s ease-in-out infinite;">
+              <line x1="6" y1="12" x2="30" y2="12" stroke="#E0F2FE" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M6 12 L3 21 Q6 24 9 21 Z" fill="rgba(0,245,255,0.34)" stroke="#00F5FF" stroke-width="1.8"/>
+              <path d="M30 12 L27 21 Q30 24 33 21 Z" fill="rgba(0,245,255,0.34)" stroke="#00F5FF" stroke-width="1.8"/>
+            </g>
           </svg>`
         },
         {
           tab: 'games',
           label: 'Игры',
+          glow: 'rgba(56, 189, 248, 0.85)',
+          delay: '0.25s',
           svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <path d="M8 27 L11 14 L18 9 L26 13 L29 25 L22 29 L12 29 Z" fill="rgba(168,185,210,0.28)" stroke="#CBD5E1" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M13 18 L18 14 L23 19" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M7 27 L10 13 L18 7 L26 13 L29 27 L21 30 L15 30 Z" fill="rgba(56,189,248,0.28)" stroke="#7DD3FC" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="18,12 23,19 18,25 13,19" fill="rgba(224,242,254,0.35)" stroke="#FFFFFF" stroke-width="1.6" style="transform-origin:18px 19px;animation:boraPulseGlow 2.2s ease-in-out infinite;"/>
           </svg>`
         },
         {
           tab: 'sound',
           label: 'Звук',
+          glow: 'rgba(255, 46, 99, 0.9)',
+          delay: '0.5s',
           svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <path d="M11 11 H25 V21 A7 7 0 0 1 11 21 Z" fill="rgba(255,0,127,0.32)" stroke="#FF4D8D" stroke-width="2" stroke-linejoin="round"/>
-            <line x1="18" y1="11" x2="18" y2="22" stroke="#FFB3C6" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M11 10 H25 V20 A7 7 0 0 1 11 20 Z" fill="rgba(255,46,99,0.36)" stroke="#FF2E63" stroke-width="2.3" stroke-linejoin="round"/>
+            <line x1="18" y1="10" x2="18" y2="23" stroke="#FFD1DC" stroke-width="2" stroke-linecap="round"/>
+            <path d="M6 14 Q4 18 6 22 M30 14 Q32 18 30 22" fill="none" stroke="#FF7597" stroke-width="1.8" stroke-linecap="round" style="transform-origin:18px 18px;animation:boraPulseGlow 1.8s ease-in-out infinite;"/>
           </svg>`
         },
         {
           tab: 'media',
           label: 'Медиа',
+          glow: 'rgba(192, 132, 252, 0.88)',
+          delay: '0.75s',
           svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <ellipse cx="18" cy="23" rx="12" ry="5.5" fill="rgba(56,189,248,0.28)" stroke="#38BDF8" stroke-width="2"/>
-            <ellipse cx="18" cy="23" rx="6.5" ry="2.6" fill="none" stroke="#BAE6FD" stroke-width="1.4"/>
-            <path d="M18 8 C18 8 21 12.5 21 14.5 A3 3 0 1 1 15 14.5 C15 12.5 18 8 18 8 Z" fill="#7DD3FC"/>
+            <ellipse cx="18" cy="24" rx="13" ry="5.5" fill="rgba(192,132,252,0.28)" stroke="#C084FC" stroke-width="2.1"/>
+            <ellipse cx="18" cy="24" rx="7" ry="2.8" fill="none" stroke="#F3E8FF" stroke-width="1.5" style="transform-origin:18px 24px;animation:boraPulseGlow 2.4s ease-in-out infinite;"/>
+            <path d="M18 6 C18 6 22 11.5 22 14 A4 4 0 1 1 14 14 C14 11.5 18 6 18 6 Z" fill="#E9D5FF" stroke="#C084FC" stroke-width="1.4"/>
           </svg>`
         },
         {
           tab: 'mix',
           label: 'Микс',
+          glow: 'rgba(57, 255, 20, 0.9)',
+          delay: '1s',
           svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <path d="M11 29 Q10 18 7 12" fill="none" stroke="#39FF14" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M18 29 Q18 15 19 8" fill="none" stroke="#86EFAC" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M25 29 Q26 19 29 13" fill="none" stroke="#39FF14" stroke-width="2.2" stroke-linecap="round"/>
-            <line x1="7" y1="29" x2="29" y2="29" stroke="#39FF14" stroke-width="1.8" stroke-linecap="round"/>
+            <g style="transform-origin:18px 29px;animation:boraGrassSway 2.6s ease-in-out infinite;">
+              <path d="M10 29 Q9 17 6 11" fill="none" stroke="#39FF14" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M18 29 Q18 14 19 7" fill="none" stroke="#BBF7D0" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M26 29 Q27 18 30 12" fill="none" stroke="#39FF14" stroke-width="2.4" stroke-linecap="round"/>
+            </g>
+            <line x1="6" y1="29" x2="30" y2="29" stroke="#39FF14" stroke-width="2.2" stroke-linecap="round"/>
           </svg>`
         }
       ];
 
-      
-      
       dockBtns.length = 0;
       tabs.forEach(item => {
         const btn = el('button', 'dock-btn');
@@ -5608,7 +5656,12 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         btn.setAttribute('aria-label', item.label);
         const holder = document.createElement('div');
         holder.innerHTML = item.svg;
-        btn.append(holder.firstElementChild, el('span', '', item.label));
+        const svgEl = holder.firstElementChild;
+        svgEl.style.setProperty('--dock-delay', item.delay);
+        svgEl.style.filter = `drop-shadow(0 0 8px ${item.glow}) drop-shadow(0 0 2px #FFFFFF)`;
+        const lbl = el('span', '', item.label);
+        lbl.style.cssText = 'font-weight:700;letter-spacing:0.03em;';
+        btn.append(svgEl, lbl);
         btn.addEventListener('click', () => {
           stopCardMedia();
           switchView(item.tab);
@@ -5617,25 +5670,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         dockBtns.push(btn);
       });
     }
-  }
-
-
-    function unlockRadioOnFirstGesture() {
-    const tryStart = () => {
-      if (!state.isMuted && radioAudio && radioAudio.paused) {
-        const live = getLiveBroadcastState();
-        if (live) playRadioAtCurrentTime(live);
-      }
-      if (!radioAudio.paused) {
-        ['pointerdown', 'touchstart', 'click'].forEach(ev =>
-          document.removeEventListener(ev, tryStart, true)
-        );
-      }
-    };
-    ['pointerdown', 'touchstart', 'click'].forEach(ev =>
-      document.addEventListener(ev, tryStart, true)
-    );
-  }
+      
 
   async function init() {
     initInfinityCanvases();
