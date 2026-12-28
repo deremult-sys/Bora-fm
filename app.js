@@ -5867,36 +5867,61 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       style: 'filter: drop-shadow(0 0 8px #39FF14);'
     });
 
-    // 4 стороны: Сверху — Сек (зелёный неон), Справа — Мин (ярко-жёлтый), Снизу — Часы (красный), Слева — Год (белый)
+         // Газоразрядные лампы с тёмной колбой и чёрной окантовкой для всех 4 значений
+    const makeNixiePill = (x, y, w, h, borderCol) => elSvg('rect', {
+      x: String(x - w / 2), y: String(y - h / 2),
+      width: String(w), height: String(h), rx: '5',
+      fill: 'rgba(3, 7, 18, 0.88)',
+      stroke: borderCol,
+      'stroke-width': '1.1'
+    });
+
+    const nixieFont = "'Courier New', Consolas, monospace";
+    const darkOutline = 'paint-order: stroke; stroke: #030610; stroke-width: 2.6px; stroke-linejoin: round;';
+
+    // 1. Сверху — Секунды (зелёный газовый неон, крупно)
+    const secPill = makeNixiePill(70, 20, 34, 22, 'rgba(57, 255, 20, 0.7)');
     const secTxt = elSvg('text', {
-      x: '70', y: '25', 'text-anchor': 'middle', fill: '#39FF14',
-      'font-size': '21', 'font-weight': '900',
-      style: 'filter: drop-shadow(0 0 6px rgba(57,255,20,0.85));'
+      x: '70', y: '26', 'text-anchor': 'middle', fill: '#39FF14',
+      'font-family': nixieFont, 'font-size': '19', 'font-weight': '900',
+      style: `${darkOutline} filter: drop-shadow(0 0 5px #39FF14);`
     }, '00');
 
+    // 2. Справа — Минуты (ярко-жёлтый неон)
+    const minPill = makeNixiePill(113, 70, 34, 18, 'rgba(255, 230, 0, 0.65)');
     const minTxt = elSvg('text', {
-      x: '115', y: '74', 'text-anchor': 'middle', fill: '#FFE600',
-      'font-size': '14', 'font-weight': '800',
-      style: 'filter: drop-shadow(0 0 5px rgba(255,230,0,0.75));'
+      x: '113', y: '74.5', 'text-anchor': 'middle', fill: '#FFE600',
+      'font-family': nixieFont, 'font-size': '13', 'font-weight': '900',
+      style: `${darkOutline} filter: drop-shadow(0 0 4px #FFE600);`
     }, '00м');
 
-      
-       const hourTxt = elSvg('text', {
-      x: '70', y: '112', 'text-anchor': 'middle', fill: '#00F5FF',
-      'font-size': '15.5', 'font-weight': '900',
-      style: 'filter: drop-shadow(0 0 6px #00F5FF) drop-shadow(0 0 2px #FFFFFF);'
+    // 3. Снизу — Часы 24 (голубой неон)
+    const hourPill = makeNixiePill(70, 113, 36, 19, 'rgba(0, 245, 255, 0.75)');
+    const hourTxt = elSvg('text', {
+      x: '70', y: '118', 'text-anchor': 'middle', fill: '#00F5FF',
+      'font-family': nixieFont, 'font-size': '14', 'font-weight': '900',
+      style: `${darkOutline} filter: drop-shadow(0 0 5px #00F5FF);`
     }, '00ч');
+
+    // 4. Слева — Год (белый неон, мелко)
+    const yearPill = makeNixiePill(28, 70, 30, 15, 'rgba(255, 255, 255, 0.55)');
     const yearTxt = elSvg('text', {
-      x: '36', y: '73', 'text-anchor': 'middle', fill: '#FFFFFF',
-      'font-size': '8.2', 'font-weight': '700'
+      x: '28', y: '73.5', 'text-anchor': 'middle', fill: '#FFFFFF',
+      'font-family': nixieFont, 'font-size': '9.5', 'font-weight': '800',
+      style: `${darkOutline} filter: drop-shadow(0 0 3px rgba(255,255,255,0.8));`
     }, '2026');
 
     const mskLabel = elSvg('text', {
-      x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.72)',
-      'font-size': '7', 'font-weight': '700', 'letter-spacing': '0.1em'
+      x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.82)',
+      'font-size': '7.2', 'font-weight': '800', 'letter-spacing': '0.1em',
+      style: darkOutline
     }, 'MSK');
 
-    svg.append(secTrail, secDot, yearTxt, hourTxt, minTxt, secTxt, mskLabel);
+    svg.append(
+      secTrail, secDot,
+      secPill, minPill, hourPill, yearPill,
+      yearTxt, hourTxt, minTxt, secTxt, mskLabel
+    );
     wrap.appendChild(svg);
 
     const mountHost = document.querySelector('.bottom-dock') || document.body;
@@ -5910,6 +5935,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       second: '2-digit',
       hour12: false
     });
+
 
     function tickMoscowClock() {
       const parts = fmt.formatToParts(new Date());
