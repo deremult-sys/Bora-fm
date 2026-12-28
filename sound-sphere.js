@@ -40,9 +40,8 @@
     { id: 306, body: 'earth', file: 'forest3.m4a', color: '#00C978', rgb: '0, 201, 120', ox: -0.02, oy: 0.22, active: false, energy: 0 },
     { id: 307, body: 'earth', file: 'forest4.m4a', color: '#9BFF38', rgb: '155, 255, 56', ox: 0.46, oy: 0.12, active: false, energy: 0 },
     { id: 308, body: 'earth', file: 'city .m4a', color: '#FFAA2B', rgb: '255, 170, 43', ox: 0.26, oy: 0.48, active: false, energy: 0 },
-       { id: 309, body: 'earth', file: 'ice.m4a', color: '#A5F3FC', rgb: '165, 243, 252', ox: -0.06, oy: -0.54, active: false, energy: 0 },
+    { id: 309, body: 'earth', file: 'ice.m4a', color: '#A5F3FC', rgb: '165, 243, 252', ox: -0.06, oy: -0.54, active: false, energy: 0 },
     { id: 310, body: 'earth', file: 'storm.m4a', color: '#818CF8', rgb: '129, 140, 248', ox: -0.48, oy: 0.12, active: false, energy: 0 }
-
   ];
 
   const ORBIT_ZONES = [
@@ -426,7 +425,7 @@
       return null;
     }
 
-       function getZoneAt(px, py, t) {
+    function getZoneAt(px, py, t) {
       if (isTransitioning) return null;
       const candidates = getVisibleZones();
       const activeC = getActiveCipher();
@@ -436,7 +435,7 @@
         const pos = getZoneScreenPos(z, t);
         if (!pos) return;
         const d = Math.hypot(px - pos.x, py - pos.y);
-        const hitR = z.id === expectedId ? pos.r * 1.25 : pos.r;
+        const hitR = z.id === expectedId ? pos.r * 1.35 : pos.r;
         if (d < hitR && (z.id === expectedId || d < minD)) {
           minD = z.id === expectedId ? -1 : d;
           found = z;
@@ -444,7 +443,6 @@
       });
       return found;
     }
-
 
     function advanceCipher(zone, pos) {
       const activeC = getActiveCipher();
@@ -1205,11 +1203,19 @@
         }
         if (transitionProgress >= 1) isTransitioning = false;
       } else if (currentLevel === 1) {
-        drawCipherBlock(t, getActiveCipher(), Math.max(28, cy - sphereR - 26));
+        drawCipherBlock(t, getActiveCipher(), 28);
         drawLevel1(t, 1);
       } else {
         drawSpaceScene(t, currentLevel >= 3, currentLevel >= 4);
-        drawCipherBlock(t, getActiveCipher(), 28);
+        const ready =
+          (currentLevel === 2 && sunArrival >= 0.98) ||
+          (currentLevel === 3 && moonArrival >= 0.98) ||
+          (currentLevel === 4 && earthBloom >= 0.98) ||
+          (currentLevel === 5 && orbitArrival >= 0.98) ||
+          (currentLevel === 6 && planetsArrival >= 0.98) ||
+          (currentLevel === 7 && galaxyArrival >= 0.98) ||
+          (currentLevel >= 8 && mindArrival >= 0.98);
+        if (ready) drawCipherBlock(t, getActiveCipher(), 28);
       }
 
       for (let i = waves.length - 1; i >= 0; i--) {
