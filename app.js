@@ -213,12 +213,12 @@
 
   let isRadioLoading = false;
 
-  const stageContent = document.getElementById('stage-content');
-  const navRadioBtn = document.getElementById('nav-radio');
-  const navPlaylistBtn = document.getElementById('nav-playlist');
+    const stageContent = document.getElementById('stage-content') || document.getElementById('screen-container');
+  const navRadioBtn = document.getElementById('nav-radio') || document.getElementById('theme-toggle-btn');
+  const navPlaylistBtn = document.getElementById('nav-playlist') || document.getElementById('playlist-open-btn');
   const dockBtns = Array.from(document.querySelectorAll('.dock-btn'));
   const radioAudio = document.getElementById('radio-audio');
-  const brandTitle = document.querySelector('.brand-center h1');
+  const brandTitle = document.querySelector('.brand-center h1') || document.querySelector('.brand-title');
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -5983,6 +5983,21 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       state.selectedExtraKey = null;
       state.playlistStep = 'eras';
       switchView('playlist');
+    });
+  }
+  const chatOpenBtn = document.getElementById('chat-open-btn');
+  if (chatOpenBtn) {
+    chatOpenBtn.addEventListener('click', () => {
+      stopCardMedia();
+      switchView('chat');
+    });
+  }
+
+  const contactsOpenBtn = document.getElementById('contacts-open-btn');
+  if (contactsOpenBtn) {
+    contactsOpenBtn.addEventListener('click', () => {
+      stopCardMedia();
+      switchView('links');
     });
   }
 
