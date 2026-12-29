@@ -6032,7 +6032,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
       if (e.key === 'ArrowRight') stepMedia(1);
     });
 
-    upgradeNavIconsAndChat();
+   // upgradeNavIconsAndChat();
 
     // 1. Мгновенно поднимаем кэш, если он есть — сфера и звук стартуют за 0.05 сек!
     try {
