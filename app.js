@@ -558,6 +558,11 @@
       cardVideo.removeAttribute('src');
       cardVideo.load();
     }
+    const staleFullFrame = document.body.querySelector(':scope > div > #card-video-player')?.parentElement;
+    if (staleFullFrame) staleFullFrame.remove();
+    state.media.isVideoFull = false;
+
+     
     if (mixAudio) {
       mixAudio.pause();
       mixAudio.removeAttribute('src');
@@ -3339,42 +3344,61 @@
 
     const isFullscreenActive = () => Boolean(document.fullscreenElement || state.media.isVideoFull);
 
-    const applyFullscreenLayout = (active) => {
+        const applyFullscreenLayout = (active) => {
       state.media.isVideoFull = active;
       if (active) {
         if (!document.fullscreenElement) {
+          if (frame.parentNode !== document.body) {
+            document.body.appendChild(frame);
+          }
           frame.style.position = 'fixed';
-          frame.style.inset = '0';
-          frame.style.zIndex = '9999';
+          frame.style.top = '0';
+          frame.style.left = '0';
+          frame.style.width = '100vw';
+          frame.style.height = '100dvh';
+          frame.style.zIndex = '99999';
           frame.style.borderRadius = '0';
           frame.style.border = 'none';
         }
         fsBtn.textContent = '✕ Свернуть';
+        fsBtn.style.top = 'max(14px, env(safe-area-inset-top, 14px))';
         fsBadge.style.display = 'block';
+        fsBadge.style.top = 'max(14px, env(safe-area-inset-top, 14px))';
         controls.style.position = 'absolute';
-        controls.style.bottom = '54px';
+        controls.style.bottom = 'max(68px, calc(env(safe-area-inset-bottom, 12px) + 56px))';
         controls.style.left = '50%';
         controls.style.transform = 'translateX(-50%)';
         controls.style.width = 'min(92%, 440px)';
-        controls.style.zIndex = '8';
+        controls.style.zIndex = '20';
         if (controls.parentNode !== frame) frame.appendChild(controls);
       } else {
+        if (frame.parentNode !== playerStage && document.body.contains(playerStage)) {
+          playerStage.insertBefore(frame, playerStage.firstChild);
+        }
         frame.style.position = 'relative';
-        frame.style.inset = 'auto';
+        frame.style.top = 'auto';
+        frame.style.left = 'auto';
+        frame.style.width = '100%';
+        frame.style.height = 'auto';
         frame.style.zIndex = 'auto';
         frame.style.borderRadius = '16px';
         frame.style.border = '1.5px solid ' + borderRgba;
         fsBtn.textContent = '⛶ Полный экран';
+        fsBtn.style.top = '10px';
         fsBadge.style.display = 'none';
+        fsBadge.style.top = '10px';
         controls.style.position = 'static';
         controls.style.bottom = 'auto';
         controls.style.left = 'auto';
         controls.style.transform = 'none';
         controls.style.width = '100%';
         controls.style.zIndex = 'auto';
-        if (controls.parentNode !== playerStage) playerStage.appendChild(controls);
+        if (controls.parentNode !== playerStage && document.body.contains(playerStage)) {
+          playerStage.appendChild(controls);
+        }
       }
     };
+
 
     const loadVideoTrack = (nextNum) => {
       const target = ((nextNum - 1 + totalCount) % totalCount) + 1;
