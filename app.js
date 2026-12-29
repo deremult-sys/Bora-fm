@@ -11,6 +11,30 @@
   const AUDIO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH;
   const MEDIA_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-media' + SLASH;
     const VIDEO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-video' + SLASH;
+     const VIDEO2_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-video2' + SLASH;
+  const SERIES_CATALOG = [
+    {
+      key: 'graf-gek-1',
+      title: 'Граф Гек • Часть 1',
+      genre: 'Приключения',
+      count: 14,
+      duration: '13:53',
+      desc: 'Криминальная сага о преданном гитаристе Геке: подстава на сцене, питерские улицы, портовые разборки и путь к мести.',
+      border: '#C084FC',
+      bg: 'rgba(192, 132, 252, 0.22)'
+    },
+    {
+      key: 'roger-ackroyd',
+      title: 'Убийство Роджера Экройда',
+      genre: 'Детектив',
+      count: 15,
+      duration: '14:38',
+      desc: 'Детектив Агаты Кристи в 3D-анимации и авторской озвучке. Расследование в тихой английской деревне, где главный подозреваемый ведёт хронику.',
+      border: '#38BDF8',
+      bg: 'rgba(56, 189, 248, 0.22)'
+    }
+  ];
+
   const SHORTS_TOTAL_COUNT = 120;
   const CLIPS_TOTAL_COUNT = 14;
   const MULT_TOTAL_COUNT = 10;
@@ -217,7 +241,10 @@
       shortsIndex: 1,
     clipsIndex: 1,
    multIndex: 1,
-      bestIndex: 1
+          bestIndex: 1,
+      seriesKey: null,
+      seriesEp: 1
+
 
 
     },
@@ -3085,7 +3112,7 @@
         { key: 'clips',    title: 'Клипы',  sub: '14 клипов',     border: '#FF2E93', bg: 'rgba(255, 46, 147, 0.24)',  glow: 'rgba(255, 46, 147, 0.68)' },
        { key: 'cartoons', title: 'Мульт', sub: '10 серий', border: '#F5B041', bg: 'rgba(245, 176, 65, 0.26)', glow: 'rgba(245, 176, 65, 0.68)' },
 
-        { key: 'series',   title: 'Сериал', sub: 'Скоро',         border: '#C084FC', bg: 'rgba(192, 132, 252, 0.26)', glow: 'rgba(192, 132, 252, 0.68)' }
+        { key: 'series',   title: 'Сериал', sub: '2 сериала',         border: '#C084FC', bg: 'rgba(192, 132, 252, 0.26)', glow: 'rgba(192, 132, 252, 0.68)' }
       ];
 
       tiles.forEach((item, idx) => {
@@ -3118,12 +3145,60 @@
         btn.append(makeVideoSvg(item.key, item.border, item.glow), tSpan, sSpan);
         btn.addEventListener('click', () => {
           state.media.videoCategory = item.key;
+                     if (item.key === 'series') state.media.seriesKey = null;
+
           renderVideoSection();
         });
         grid.appendChild(btn);
       });
 
       stageContent.append(header, bestWrap, grid);
+      return;
+    }
+
+         if (state.media.videoCategory === 'series' && !state.media.seriesKey) {
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', '← Видео');
+      backBtn.addEventListener('click', () => {
+        state.media.videoCategory = null;
+        renderVideoSection();
+      });
+      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Видео • Сериал'));
+
+      const listWrap = el('div', '');
+      listWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;padding:6px 0 14px;';
+
+      SERIES_CATALOG.forEach(s => {
+        const card = el('button', '');
+        card.type = 'button';
+        card.style.cssText = 'width:100%;text-align:left;padding:14px;border-radius:18px;border:1.5px solid ' + s.border + ';background:radial-gradient(circle at 18% 20%, ' + s.bg + ', rgba(7,12,28,0.88));box-shadow:0 10px 26px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;';
+
+        const top = el('div', '');
+        top.style.cssText = 'display:flex;align-items:center;gap:12px;';
+        top.appendChild(makeVideoSvg('series', s.border, s.border));
+
+        const info = el('div', '');
+        info.style.cssText = 'display:flex;flex-direction:column;gap:3px;';
+        const tEl = el('div', '', s.title);
+        tEl.style.cssText = 'font-size:1.02rem;font-weight:800;color:#FFF;';
+        const mEl = el('div', '', s.genre + ' • ' + s.count + ' серий • ' + s.duration);
+        mEl.style.cssText = 'font-size:0.76rem;font-weight:700;color:' + s.border + ';';
+        info.append(tEl, mEl);
+        top.appendChild(info);
+
+        const dEl = el('div', '', s.desc);
+        dEl.style.cssText = 'font-size:0.82rem;line-height:1.42;color:rgba(232,238,245,0.88);';
+
+        card.append(top, dEl);
+        card.addEventListener('click', () => {
+          state.media.seriesKey = s.key;
+          state.media.seriesEp = 1;
+          renderVideoSection();
+        });
+        listWrap.appendChild(card);
+      });
+
+      stageContent.append(header, listWrap);
       return;
     }
 
@@ -3151,31 +3226,40 @@
     muteRadioForExternalMedia();
     stopCardMedia();
 
-            const cat = state.media.videoCategory;
+    const cat = state.media.videoCategory;
+    const isSeries = cat === 'series';
+    const activeSeries = isSeries ? (SERIES_CATALOG.find(s => s.key === state.media.seriesKey) || SERIES_CATALOG[0]) : null;
     const isBest = cat === 'best';
     const isClips = cat === 'clips';
     const isMult = cat === 'cartoons';
-    const totalCount = isBest ? BEST_TOTAL_COUNT : (isMult ? MULT_TOTAL_COUNT : (isClips ? CLIPS_TOTAL_COUNT : SHORTS_TOTAL_COUNT));
-    const indexKey = isBest ? 'bestIndex' : (isMult ? 'multIndex' : (isClips ? 'clipsIndex' : 'shortsIndex'));
-    const queryKey = isBest ? 'best' : (isMult ? 'mult' : (isClips ? 'clips' : 'shorts'));
-    const sectionLabel = isBest ? 'Best Music' : (isMult ? 'Мульт' : (isClips ? 'Клипы' : 'Шортс'));
-    const shareTitlePrefix = isBest ? 'BORA FM — Best Music № ' : (isMult ? 'BORA FM — Мультфильм, серия № ' : (isClips ? 'BORA FM — Клип № ' : 'BORA FM — Анекдот № '));
-    const accentHex = isBest ? '#39FF14' : (isMult ? '#F5B041' : (isClips ? '#FF2E93' : '#00F5FF'));
-    const borderRgba = isBest ? 'rgba(57,255,20,0.52)' : (isMult ? 'rgba(245,176,65,0.52)' : (isClips ? 'rgba(255,46,147,0.48)' : 'rgba(0,245,255,0.42)'));
-    const getMediaUrl = (num) => (isBest ? VIDEO_BASE_URL + 'music-best/' + num + '.mp4' : (isMult ? VIDEO_BASE_URL + 'mult/' + num + '.mp4' : (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4')));
+    const totalCount = isSeries ? activeSeries.count : (isBest ? BEST_TOTAL_COUNT : (isMult ? MULT_TOTAL_COUNT : (isClips ? CLIPS_TOTAL_COUNT : SHORTS_TOTAL_COUNT)));
+    const indexKey = isSeries ? 'seriesEp' : (isBest ? 'bestIndex' : (isMult ? 'multIndex' : (isClips ? 'clipsIndex' : 'shortsIndex')));
+    const queryKey = isSeries ? 'series' : (isBest ? 'best' : (isMult ? 'mult' : (isClips ? 'clips' : 'shorts')));
+    const sectionLabel = isSeries ? activeSeries.title : (isBest ? 'Best Music' : (isMult ? 'Мульт' : (isClips ? 'Клипы' : 'Шортс')));
+    const shareTitlePrefix = isSeries ? ('BORA FM — ' + activeSeries.title + ', серия № ') : (isBest ? 'BORA FM — Best Music № ' : (isMult ? 'BORA FM — Мультфильм, серия № ' : (isClips ? 'BORA FM — Клип № ' : 'BORA FM — Анекдот № ')));
+    const accentHex = isSeries ? activeSeries.border : (isBest ? '#39FF14' : (isMult ? '#F5B041' : (isClips ? '#FF2E93' : '#00F5FF')));
+    const borderRgba = isSeries ? activeSeries.border : (isBest ? 'rgba(57,255,20,0.52)' : (isMult ? 'rgba(245,176,65,0.52)' : (isClips ? 'rgba(255,46,147,0.48)' : 'rgba(0,245,255,0.42)')));
+    const getMediaUrl = (num) => isSeries
+      ? (VIDEO2_BASE_URL + activeSeries.key + SLASH + num + '.mp4')
+      : (isBest ? VIDEO_BASE_URL + 'music-best/' + num + '.mp4' : (isMult ? VIDEO_BASE_URL + 'mult/' + num + '.mp4' : (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4')));
 
-    
     const curNum = Math.min(totalCount, Math.max(1, Number(state.media[indexKey]) || 1));
     state.media[indexKey] = curNum;
 
     const header = el('div', 'playlist-header');
     header.style.marginBottom = '4px';
-    const backBtn = el('button', 'playlist-back-btn', '← Видео');
+    const backBtn = el('button', 'playlist-back-btn', isSeries ? '← Сериалы' : '← Видео');
     backBtn.addEventListener('click', () => {
       stopCardMedia();
-      state.media.videoCategory = null;
+      if (isSeries) {
+        state.media.seriesKey = null;
+      } else {
+        state.media.videoCategory = null;
+      }
       renderVideoSection();
     });
+
+     
     const crumb = el('span', 'playlist-breadcrumb', sectionLabel + ' • № ' + curNum + ' / ' + totalCount);
     header.append(backBtn, crumb);
 
@@ -3275,7 +3359,8 @@
       video.play().catch(() => {});
       try {
         if (window.history && window.history.replaceState) {
-          window.history.replaceState(null, '', '?' + queryKey + '=' + target);
+          window.history.replaceState(null, '', isSeries ? ('?series=' + encodeURIComponent(activeSeries.key) + '&ep=' + target) : ('?' + queryKey + '=' + target));
+
         }
       } catch (_) {}
     };
@@ -3353,6 +3438,16 @@
     randBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const activeIdx = Number(state.media[indexKey]) || 1;
+             if (isSeries) {
+        const other = SERIES_CATALOG.filter(s => s.key !== activeSeries.key);
+        if (other.length) {
+          state.media.seriesKey = other[Math.floor(Math.random() * other.length)].key;
+          state.media.seriesEp = 1;
+          renderVideoSection();
+          return;
+        }
+      }
+
       if (isMult) {
         const multStarts = [1, 4, 8];
         const curStart = activeIdx >= 8 ? 8 : (activeIdx >= 4 ? 4 : 1);
@@ -3371,7 +3466,8 @@
     shareBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const activeIdx = Number(state.media[indexKey]) || 1;
-      const currentShareUrl = window.location.origin + window.location.pathname + '?' + queryKey + '=' + activeIdx;
+      const currentShareUrl = window.location.origin + window.location.pathname + (isSeries ? ('?series=' + encodeURIComponent(activeSeries.key) + '&ep=' + activeIdx) : ('?' + queryKey + '=' + activeIdx));
+
       if (navigator.share) {
         try {
           await navigator.share({
@@ -6494,7 +6590,23 @@ const descBox = el('div', 'song-card-desc', cleanFact);
 
     const openInitialRoute = () => {
       const params = new URLSearchParams(window.location.search);
-             const shortsParam = Number(params.get('shorts') || 0);
+             
+             const seriesParam = (params.get('series') || '').trim().toLowerCase();
+      if (seriesParam) {
+        const sObj = SERIES_CATALOG.find(s => s.key === seriesParam);
+        if (sObj) {
+          state.media.mode = 'video';
+          state.media.videoCategory = 'series';
+          state.media.seriesKey = sObj.key;
+          state.media.seriesEp = Math.min(sObj.count, Math.max(1, Number(params.get('ep') || 1)));
+          state.activeView = 'media';
+          setActiveNavHighlight();
+          renderVideoSection();
+          return;
+        }
+      }
+
+       const shortsParam = Number(params.get('shorts') || 0);
       if (shortsParam >= 1 && shortsParam <= SHORTS_TOTAL_COUNT) {
         state.media.mode = 'video';
         state.media.videoCategory = 'shorts';
