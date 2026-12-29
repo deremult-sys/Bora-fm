@@ -10,7 +10,10 @@
   const AUDIO_USER = 'deremult-sys';
   const AUDIO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH;
   const MEDIA_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-media' + SLASH;
-  const TG_HANDLE = 'feyksy';
+    const VIDEO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-video' + SLASH;
+  const SHORTS_TOTAL_COUNT = 120;
+
+   const TG_HANDLE = 'feyksy';
   const TG_URL = 'https:' + SLASH + SLASH + 't.me' + SLASH + TG_HANDLE;
 
   const CATEGORY_FILES = [
@@ -203,7 +206,11 @@
       index: 0,
       isLoading: false,
       error: null,
-      slideshowTimer: null
+      slideshowTimer: null,
+           
+      videoCategory: null,
+      shortsIndex: 1
+
     },
     mix: {
       sectionKey: null,
@@ -2964,6 +2971,291 @@
     }
     renderMediaView();
   }
+  function renderVideoSection() {
+    clearStage();
+    state.currentTheme = 'cosmos';
+
+    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+    const makeVideoSvg = (key, border, glow) => {
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 64 64');
+      svg.setAttribute('style', 'width:50px;height:50px;overflow:visible;filter:drop-shadow(0 0 10px ' + glow + ') drop-shadow(0 0 2px #FFFFFF);');
+      const n = (tag, attrs) => {
+        const node = document.createElementNS(svgNS, tag);
+        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+        return node;
+      };
+      if (key === 'shorts') {
+        svg.append(
+          n('rect', { x: '20', y: '9', width: '24', height: '46', rx: '6', fill: 'rgba(0,245,255,0.2)', stroke: border, 'stroke-width': '2.3' }),
+          n('polygon', { points: '29,26 39,32 29,38', fill: '#FFFFFF', stroke: border, 'stroke-width': '1.4', 'stroke-linejoin': 'round' }),
+          n('path', { d: 'M48 13 L49.5 16.5 L53 18 L49.5 19.5 L48 23 L46.5 19.5 L43 18 L46.5 16.5 Z', fill: '#FFE599' })
+        );
+      } else if (key === 'clips') {
+        svg.append(
+          n('circle', { cx: '26', cy: '44', r: '9', fill: 'rgba(255,46,147,0.26)', stroke: border, 'stroke-width': '2.3' }),
+          n('path', { d: 'M35 44 V15 L49 19 V26 L35 22', fill: 'rgba(255,46,147,0.24)', stroke: border, 'stroke-width': '2.3', 'stroke-linejoin': 'round' }),
+          n('polygon', { points: '24,40 30,44 24,48', fill: '#FFFFFF' })
+        );
+      } else if (key === 'cartoons') {
+        svg.append(
+          n('rect', { x: '13', y: '25', width: '38', height: '26', rx: '5', fill: 'rgba(245,176,65,0.22)', stroke: border, 'stroke-width': '2.2' }),
+          n('path', { d: 'M13 25 L49 15 L51 21 L15 31 Z', fill: 'rgba(255,209,102,0.3)', stroke: border, 'stroke-width': '2' }),
+          n('path', { d: 'M32 32 L33.8 36 L38 36.5 L34.8 39.2 L35.8 43.2 L32 41 L28.2 43.2 L29.2 39.2 L26 36.5 L30.2 36 Z', fill: '#FFF3B0' })
+        );
+      } else {
+        svg.append(
+          n('rect', { x: '19', y: '13', width: '32', height: '30', rx: '5', fill: 'rgba(192,132,252,0.12)', stroke: border, 'stroke-width': '1.6', opacity: '0.65' }),
+          n('rect', { x: '13', y: '19', width: '32', height: '32', rx: '6', fill: 'rgba(192,132,252,0.24)', stroke: border, 'stroke-width': '2.3' }),
+          n('polygon', { points: '26,29 36,35 26,41', fill: '#FFFFFF', stroke: border, 'stroke-width': '1.4', 'stroke-linejoin': 'round' })
+        );
+      }
+      return svg;
+    };
+
+    if (!state.media.videoCategory) {
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', '← Медиа');
+      backBtn.addEventListener('click', () => {
+        state.media.mode = null;
+        renderMediaView();
+      });
+      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Медиа • Видео'));
+
+      const grid = el('div', '');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(134px, 156px));gap:12px 14px;justify-content:center;align-items:center;margin:auto 0;padding:8px 0;';
+
+      const tiles = [
+        { key: 'shorts',   title: 'Шортс',  sub: '120 анекдотов', border: '#00F5FF', bg: 'rgba(0, 245, 255, 0.24)',   glow: 'rgba(0, 245, 255, 0.65)' },
+        { key: 'clips',    title: 'Клипы',  sub: 'Скоро',         border: '#FF2E93', bg: 'rgba(255, 46, 147, 0.24)',  glow: 'rgba(255, 46, 147, 0.68)' },
+        { key: 'cartoons', title: 'Мульт',  sub: 'Скоро',         border: '#F5B041', bg: 'rgba(245, 176, 65, 0.26)',  glow: 'rgba(245, 176, 65, 0.68)' },
+        { key: 'series',   title: 'Сериал', sub: 'Скоро',         border: '#C084FC', bg: 'rgba(192, 132, 252, 0.26)', glow: 'rgba(192, 132, 252, 0.68)' }
+      ];
+
+      tiles.forEach((item, idx) => {
+        const btn = el('button', 'mix-artifact-btn');
+        btn.type = 'button';
+        const delay = (idx * 0.28).toFixed(2);
+        btn.style.cssText = [
+          'width:100%',
+          'padding:13px 10px',
+          'border-radius:20px',
+          'border:1.5px solid ' + item.border,
+          'background:radial-gradient(circle at 50% 25%, ' + item.bg + ', rgba(7,12,28,0.84))',
+          'box-shadow:0 10px 26px rgba(0,0,0,0.55), inset 0 0 16px ' + item.bg,
+          'color:#F4F7FB',
+          'font-family:inherit',
+          'cursor:pointer',
+          'display:flex',
+          'flex-direction:column',
+          'align-items:center',
+          'justify-content:center',
+          'gap:5px',
+          'animation:boraArtifactFloat 3.4s ease-in-out ' + delay + 's infinite'
+        ].join(';');
+
+        const tSpan = el('span', '', item.title);
+        tSpan.style.cssText = 'font-size:0.98rem;font-weight:800;letter-spacing:0.03em;';
+        const sSpan = el('span', '', item.sub);
+        sSpan.style.cssText = 'font-size:0.72rem;opacity:0.85;';
+
+        btn.append(makeVideoSvg(item.key, item.border, item.glow), tSpan, sSpan);
+        btn.addEventListener('click', () => {
+          state.media.videoCategory = item.key;
+          renderVideoSection();
+        });
+        grid.appendChild(btn);
+      });
+
+      stageContent.append(header, grid);
+      return;
+    }
+
+    if (state.media.videoCategory !== 'shorts') {
+      const titles = { clips: 'Клипы', cartoons: 'Мульт', series: 'Сериал' };
+      const secTitle = titles[state.media.videoCategory] || 'Видео';
+      const header = el('div', 'playlist-header');
+      const backBtn = el('button', 'playlist-back-btn', '← Видео');
+      backBtn.addEventListener('click', () => {
+        state.media.videoCategory = null;
+        renderVideoSection();
+      });
+      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Видео • ' + secTitle));
+
+      const stub = el('div', 'stub-box');
+      stub.append(
+        el('h2', '', secTitle + ' BORA FM'),
+        el('p', '', 'Раздел готовится к эфиру. Совсем скоро здесь появятся новые выпуски.')
+      );
+      stageContent.append(header, stub);
+      return;
+    }
+
+    muteRadioForExternalMedia();
+    stopCardMedia();
+
+    const curNum = Math.min(SHORTS_TOTAL_COUNT, Math.max(1, Number(state.media.shortsIndex) || 1));
+    state.media.shortsIndex = curNum;
+
+    const header = el('div', 'playlist-header');
+    header.style.marginBottom = '4px';
+    const backBtn = el('button', 'playlist-back-btn', '← Видео');
+    backBtn.addEventListener('click', () => {
+      stopCardMedia();
+      state.media.videoCategory = null;
+      renderVideoSection();
+    });
+    const crumb = el('span', 'playlist-breadcrumb', 'Шортс • № ' + curNum + ' / ' + SHORTS_TOTAL_COUNT);
+    header.append(backBtn, crumb);
+
+    const playerStage = el('div', '');
+    playerStage.style.cssText = 'position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;';
+
+    const frame = el('div', '');
+    frame.style.cssText = 'position:relative;width:100%;flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#02040A;border:1.5px solid rgba(0,245,255,0.42);box-shadow:0 12px 34px rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;';
+
+    const video = document.createElement('video');
+    video.id = 'card-video-player';
+    video.src = VIDEO_BASE_URL + curNum + '.mp4';
+    video.controls = true;
+    video.autoplay = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.preload = 'auto';
+    video.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;display:block;';
+    video.addEventListener('play', muteRadioForExternalMedia);
+
+    const errOverlay = el('div', '');
+    errOverlay.style.cssText = 'display:none;position:absolute;inset:0;background:rgba(5,8,20,0.92);flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;z-index:4;';
+    errOverlay.append(
+      el('div', '', 'Ролик № ' + curNum + ' ещё загружается в архив'),
+      el('div', 'staff-node-meta', 'Нажмите «🎲 Микс» или вернитесь к ролику № 1')
+    );
+    const toFirstBtn = el('button', 'admin-btn', 'К ролику № 1');
+    toFirstBtn.addEventListener('click', () => {
+      state.media.shortsIndex = 1;
+      renderVideoSection();
+    });
+    errOverlay.appendChild(toFirstBtn);
+
+    video.addEventListener('error', () => {
+      errOverlay.style.display = 'flex';
+    });
+
+    let isPseudoFull = false;
+    const fsBtn = el('button', '', '⛶ Полный экран');
+    fsBtn.type = 'button';
+    fsBtn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:6;padding:6px 10px;border-radius:10px;border:1px solid rgba(0,245,255,0.65);background:rgba(5,10,24,0.78);backdrop-filter:blur(8px);color:#E0F7FF;font-size:11px;font-weight:700;cursor:pointer;';
+
+    const togglePseudoFullscreen = (enable) => {
+      isPseudoFull = enable;
+      if (enable) {
+        frame.style.position = 'fixed';
+        frame.style.inset = '0';
+        frame.style.zIndex = '9999';
+        frame.style.borderRadius = '0';
+        frame.style.border = 'none';
+        fsBtn.textContent = '✕ Свернуть';
+      } else {
+        frame.style.position = 'relative';
+        frame.style.inset = 'auto';
+        frame.style.zIndex = 'auto';
+        frame.style.borderRadius = '16px';
+        frame.style.border = '1.5px solid rgba(0,245,255,0.42)';
+        fsBtn.textContent = '⛶ Полный экран';
+      }
+    };
+
+    fsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isPseudoFull) {
+        togglePseudoFullscreen(false);
+        return;
+      }
+      if (frame.requestFullscreen) {
+        frame.requestFullscreen().catch(() => togglePseudoFullscreen(true));
+      } else if (video.webkitEnterFullscreen) {
+        try { video.webkitEnterFullscreen(); } catch (_) { togglePseudoFullscreen(true); }
+      } else {
+        togglePseudoFullscreen(true);
+      }
+    });
+
+    const stepShorts = (delta) => {
+      const next = ((curNum - 1 + delta + SHORTS_TOTAL_COUNT) % SHORTS_TOTAL_COUNT) + 1;
+      state.media.shortsIndex = next;
+      if (isPseudoFull) togglePseudoFullscreen(false);
+      renderVideoSection();
+    };
+
+    let touchY = 0;
+    frame.addEventListener('touchstart', (e) => {
+      touchY = e.changedTouches[0].screenY;
+    }, { passive: true });
+    frame.addEventListener('touchend', (e) => {
+      const dy = e.changedTouches[0].screenY - touchY;
+      if (Math.abs(dy) > 48) {
+        stepShorts(dy < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    frame.append(video, fsBtn, errOverlay);
+
+    const shareUrl = window.location.origin + window.location.pathname + '?shorts=' + curNum;
+    try {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', '?shorts=' + curNum);
+      }
+    } catch (_) {}
+
+    const controls = el('div', '');
+    controls.style.cssText = 'display:grid;grid-template-columns:repeat(4, 1fr);gap:6px;width:100%;flex-shrink:0;';
+
+    const btnStyle = 'padding:9px 4px;border-radius:12px;border:1px solid rgba(0,245,255,0.35);background:rgba(7,12,28,0.86);color:#F4F7FB;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center;';
+
+    const prevBtn = el('button', '', '← Пред.');
+    prevBtn.style.cssText = btnStyle;
+    prevBtn.addEventListener('click', () => stepShorts(-1));
+
+    const randBtn = el('button', '', '🎲 Микс');
+    randBtn.style.cssText = btnStyle;
+    randBtn.addEventListener('click', () => {
+      const rnd = Math.floor(Math.random() * SHORTS_TOTAL_COUNT) + 1;
+      state.media.shortsIndex = rnd === curNum ? (curNum % SHORTS_TOTAL_COUNT) + 1 : rnd;
+      renderVideoSection();
+    });
+
+    const shareBtn = el('button', '', 'Поделиться');
+    shareBtn.style.cssText = btnStyle + 'border-color:#FFD166;color:#FFE599;';
+    shareBtn.addEventListener('click', async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'BORA FM — Анекдот № ' + curNum,
+            text: 'Посмотри короткий анекдот на BORA FM:',
+            url: shareUrl
+          });
+          return;
+        } catch (_) {}
+      }
+      try {
+        await navigator.clipboard?.writeText(shareUrl);
+      } catch (_) {}
+      shareBtn.textContent = 'Скопировано ✓';
+      setTimeout(() => { shareBtn.textContent = 'Поделиться'; }, 2000);
+    });
+
+    const nextBtn = el('button', '', 'След. →');
+    nextBtn.style.cssText = btnStyle;
+    nextBtn.addEventListener('click', () => stepShorts(1));
+
+    controls.append(prevBtn, randBtn, shareBtn, nextBtn);
+    playerStage.append(frame, controls);
+    stageContent.append(header, playerStage);
+    video.play().catch(() => {});
+  }
 
   function renderMediaView() {
     clearStage();
@@ -3051,7 +3343,7 @@
       const photoSub = items.length ? `${items.length} экспонатов` : 'Архив Bora FM';
       grid.append(
         makeMediaTile('photo', 'Фото', photoSub, '#00F5FF', 'rgba(0,245,255,0.24)', 'rgba(0,245,255,0.65)', '0'),
-        makeMediaTile('video', 'Видео', 'Скоро', '#C084FC', 'rgba(192,132,252,0.26)', 'rgba(192,132,252,0.68)', '0.32')
+        makeMediaTile('video', 'Видео', 'Кинозал Bora FM', '#C084FC', 'rgba(192,132,252,0.26)', 'rgba(192,132,252,0.68)', '0.32')
       );
 
       hub.append(crumb, grid);
@@ -3059,23 +3351,11 @@
       return;
     }
 
-    if (state.media.mode === 'video') {
-      const header = el('div', 'playlist-header');
-      const backBtn = el('button', 'playlist-back-btn', '← Медиа');
-      backBtn.addEventListener('click', () => {
-        state.media.mode = null;
-        renderMediaView();
-      });
-      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Медиа • Видео'));
-
-      const stub = el('div', 'stub-box');
-      stub.append(
-        el('h2', '', 'Видеоархив BORA FM'),
-        el('p', '', 'Раздел наполняется. Скоро здесь появятся видеовыпуски, визуализации эпох и клипы.')
-      );
-      stageContent.append(header, stub);
+       if (state.media.mode === 'video') {
+      renderVideoSection();
       return;
     }
+
 
     const wrap = el('div', 'media-view');
     wrap.style.cssText = 'display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:8px;';
@@ -6047,6 +6327,17 @@ const descBox = el('div', 'song-card-desc', cleanFact);
 
     const openInitialRoute = () => {
       const params = new URLSearchParams(window.location.search);
+             const shortsParam = Number(params.get('shorts') || 0);
+      if (shortsParam >= 1 && shortsParam <= SHORTS_TOTAL_COUNT) {
+        state.media.mode = 'video';
+        state.media.videoCategory = 'shorts';
+        state.media.shortsIndex = shortsParam;
+        state.activeView = 'media';
+        setActiveNavHighlight();
+        renderVideoSection();
+        return;
+      }
+
              const mixParam = (params.get('mix') || '').trim().toLowerCase();
       if (mixParam) {
         const mixSec = MIX_SECTIONS.find(s => s.key === mixParam);
