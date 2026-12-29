@@ -307,8 +307,16 @@
     return node;
   }
 
-  function clearStage() {
-    if (stageContent) stageContent.textContent = '';
+    function setStageLock(locked) {
+    if (!stageContent) return;
+    stageContent.classList.toggle('no-scroll', !!locked);
+    if (locked) stageContent.scrollTop = 0;
+  }
+
+  function clearStage(locked = false) {
+    if (!stageContent) return;
+    stageContent.textContent = '';
+    setStageLock(locked);
   }
 
   function parseDurationSec(durStr) {
@@ -754,6 +762,10 @@
     } else if (viewName === 'sound') {
       muteRadioForExternalMedia();
       clearStage();
+          setStageLock(true);
+
+    
+
       state.currentTheme = 'cosmos';
       if (window.BoraSoundSphere && window.BoraSoundSphere.mount) {
         window.BoraSoundSphere.mount(stageContent);
@@ -1317,6 +1329,8 @@
 
   function renderStaffEras() {
     clearStage();
+     
+
     state.currentTheme = 'sky';
 
     if (!document.getElementById('bora-mix-levitate-style')) {
@@ -1940,6 +1954,7 @@
 
   function renderTrackCard() {
     clearStage();
+     setStageLock(true);
     const track = state.selectedTrack;
     if (!track) {
       state.playlistStep = state.selectedExtraKey ? 'extra_tracks' : 'tracks';
@@ -2746,6 +2761,8 @@
  
   function renderGamesHub() {
     clearStage();
+     setStageLock(true);
+
     if (window.BoraGameLuca && window.BoraGameLuca.stop) window.BoraGameLuca.stop();
     if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
     if (window.BoraGameBam && window.BoraGameBam.stop) window.BoraGameBam.stop();
@@ -3253,6 +3270,8 @@
 
      
     muteRadioForExternalMedia();
+     setStageLock(true);
+
     stopCardMedia();
 
        const cat = state.media.videoCategory;
