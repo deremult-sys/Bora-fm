@@ -1527,10 +1527,34 @@
  
      
            function mountEraElementScene(canvas, track, audioEl) {
-    if (track.extraKey === 'sport' && window.BoraSportVisuals && window.BoraSportVisuals.mount) {
+       if (track.extraKey === 'sport' && window.BoraSportVisuals && window.BoraSportVisuals.mount) {
       window.BoraSportVisuals.mount(canvas, track, audioEl);
       return;
     }
+    if (track.extraKey === 'gilgamesh' && window.BoraGilgameshVisuals && window.BoraGilgameshVisuals.mount) {
+      window.BoraGilgameshVisuals.mount(canvas, track, audioEl);
+      return;
+    }
+    if (!track.extraKey) {
+      if (track.categoryKey === 'nature' && window.BoraEra1Visuals && window.BoraEra1Visuals.mount) {
+        window.BoraEra1Visuals.mount(canvas, track, audioEl);
+        return;
+      }
+      const y = track.sortDate || 0;
+      if (y < 500 && window.BoraEra2Visuals && window.BoraEra2Visuals.mount) {
+        window.BoraEra2Visuals.mount(canvas, track, audioEl);
+        return;
+      }
+      if (y >= 500 && y < 1850 && window.BoraEra3Visuals && window.BoraEra3Visuals.mount) {
+        window.BoraEra3Visuals.mount(canvas, track, audioEl);
+        return;
+      }
+      if (y >= 1850 && window.BoraEra4Visuals && window.BoraEra4Visuals.mount) {
+        window.BoraEra4Visuals.mount(canvas, track, audioEl);
+        return;
+      }
+    }
+
     const ctx = canvas.getContext('2d');
     const mode = getTrackElementType(track);
     let w = 320;
