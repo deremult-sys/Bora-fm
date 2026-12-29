@@ -3113,8 +3113,7 @@
     const borderRgba = isMult ? 'rgba(245,176,65,0.52)' : (isClips ? 'rgba(255,46,147,0.48)' : 'rgba(0,245,255,0.42)');
     const getMediaUrl = (num) => (isMult ? VIDEO_BASE_URL + 'mult/' + num + '.mp4' : (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4'));
 
-    const getMediaUrl = (num) => (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4');
-
+    
     const curNum = Math.min(totalCount, Math.max(1, Number(state.media[indexKey]) || 1));
     state.media[indexKey] = curNum;
 
