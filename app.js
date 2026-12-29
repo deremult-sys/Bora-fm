@@ -111,15 +111,17 @@
       border: '#FFD166',
       glow: 'rgba(255, 209, 102, 0.65)'
     },
-    {
+       {
       key: 'humor',
-      title: 'Юмор',
-      file: 'mix-humor.json',
+      title: '?',
+      sub: 'Скоро',
+      comingSoon: true,
       theme: 'humor',
       color: 'rgba(255, 77, 109, 0.28)',
       border: '#FF4D6D',
       glow: 'rgba(255, 77, 109, 0.68)'
     },
+
     {
       key: 'sad',
       title: 'Грусть',
@@ -4626,15 +4628,15 @@ function mountKotelMixScene(canvas, audioEl) {
         make('path', { d: 'M17 38 Q26 24 34 32 T46 24', fill: 'none', stroke: '#FFF3B0', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-dasharray': '3 3' }),
         make('path', { d: 'M44 21 L49 26 M49 21 L44 26', stroke: '#FF6B6B', 'stroke-width': '2.4', 'stroke-linecap': 'round' })
       );
-    } else if (key === 'humor') {
-      // Смеющийся открытый рот с неоновыми губами и улыбкой
-      svg.append(
-        make('path', { d: 'M12 28 Q22 20 32 25 Q42 20 52 28 Q46 49 32 49 Q18 49 12 28 Z', fill: 'rgba(255,77,109,0.24)', stroke: border, 'stroke-width': '2.5', 'stroke-linejoin': 'round' }),
-        make('path', { d: 'M16 30 Q32 34 48 30', fill: 'none', stroke: '#FFFFFF', 'stroke-width': '2.4', 'stroke-linecap': 'round' }),
-        make('path', { d: 'M23 43 Q32 38 41 43', fill: 'none', stroke: '#FFB3C1', 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
-        make('circle', { cx: '14', cy: '18', r: '2', fill: '#FFE599' }),
-        make('circle', { cx: '51', cy: '17', r: '1.8', fill: '#FFE599' })
-      );
+         } else if (key === 'humor') {
+        // Светящийся вопросительный знак для раздела в разработке
+        svg.append(
+          make('path', { d: 'M24 23 C24 16 40 16 40 24 C40 30 32 31 32 37', fill: 'none', stroke: '#FFFFFF', 'stroke-width': '3.6', 'stroke-linecap': 'round' }),
+          make('circle', { cx: '32', cy: '45', r: '2.6', fill: border, stroke: '#FFFFFF', 'stroke-width': '1.2' }),
+          make('circle', { cx: '16', cy: '18', r: '1.8', fill: '#FFE599' }),
+          make('circle', { cx: '48', cy: '17', r: '1.6', fill: '#FFE599' })
+        );
+
     } else if (key === 'sad') {
       // Выразительные грустные глаза со светящейся слезинкой
       svg.append(
@@ -4655,7 +4657,7 @@ function mountKotelMixScene(canvas, audioEl) {
         make('path', { d: 'M12 16 L15 19 M52 16 L49 19 M32 9 V13', stroke: '#FFFFFF', 'stroke-width': '2', 'stroke-linecap': 'round' })
       );
     } else if (key === 'books') {
-      // Раскрытая светящаяся книга с парящими искрами знаний
+      // Раскрытая светящаяся книга с парящими искрами знаний 
       svg.append(
         make('path', { d: 'M10 19 Q21 16 32 22 Q43 16 54 19 V47 Q43 44 32 50 Q21 44 10 47 Z', fill: 'rgba(52,211,153,0.2)', stroke: border, 'stroke-width': '2.3', 'stroke-linejoin': 'round' }),
         make('path', { d: 'M32 22 V50', stroke: '#FFFFFF', 'stroke-width': '2' }),
@@ -4739,21 +4741,39 @@ function mountKotelMixScene(canvas, audioEl) {
         const titleSpan = el('span', '', sec.title);
         titleSpan.style.cssText = 'font-size:0.98rem;font-weight:800;letter-spacing:0.03em;text-shadow:0 2px 8px rgba(0,0,0,0.8);';
 
-        const subText = sec.key === 'humor' ? 'Видео 2, аудио 15'
-          : (sec.key === 'books' ? '6 разборов'
-          : (sec.key === 'stories' ? '15 выпусков'
-          : (sec.key === 'sad' ? '6 треков'
-          : (sec.key === 'pereskaz' ? '8 сказов'
-          : (sec.key === 'kotel' ? 'Общий котёл' : '43 песен')))));
+          const subText = sec.key === 'humor' ? 'Скоро'
+        : (sec.key === 'books' ? '6 разборов'
+        : (sec.key === 'stories' ? '15 выпусков'
+        : (sec.key === 'sad' ? '6 треков'
+        : (sec.key === 'pereskaz' ? '8 сказов'
+        : (sec.key === 'kotel' ? 'Общий котёл' : '43 песен')))));
 
-        const subSpan = el('span', '', subText);
-        subSpan.style.cssText = 'font-size:0.7rem;font-weight:500;opacity:0.84;letter-spacing:0.03em;';
+      const subSpan = el('span', '', subText);
+      subSpan.style.cssText = 'font-size:0.7rem;font-weight:500;opacity:0.84;letter-spacing:0.03em;';
 
-        cardBtn.append(iconSvg, titleSpan, subSpan);
-        cardBtn.addEventListener('click', () => {
-          state.mix.selectedItemId = null;
-          openMixSection(sec);
-        });
+      cardBtn.append(iconSvg, titleSpan, subSpan);
+      cardBtn.addEventListener('click', () => {
+        if (sec.comingSoon) {
+          clearStage();
+          const header = el('div', 'playlist-header');
+          const backBtn = el('button', 'playlist-back-btn', '← Микс');
+          backBtn.addEventListener('click', () => {
+            state.mix.sectionKey = null;
+            renderMixView();
+          });
+          header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Скоро'));
+          const stub = el('div', 'stub-box');
+          stub.append(
+            el('h2', '', 'Новый раздел BORA FM'),
+            el('p', '', 'Раздел готовится к эфиру. Совсем скоро здесь появятся новые выпуски.')
+          );
+          stageContent.append(header, stub);
+          return;
+        }
+        state.mix.selectedItemId = null;
+        openMixSection(sec);
+      });
+
         grid.appendChild(cardBtn);
       });
 
