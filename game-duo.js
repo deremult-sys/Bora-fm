@@ -12,7 +12,8 @@
 
   const SLASH = String.fromCharCode(47);
   const AUDIO_USER = 'deremult-sys';
-  const GAME_MUSIC_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'game-luca.m4a';
+    const GAME_MUSIC_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'game2.m4a';
+
 
   const SYMBOLS_COSMOS = ['🪐', '🌍', '🌕', '☄️', '🌟', '☀️', '🌌', '🛰️', '🛸', '🔭', '✨', '💫'];
   const SYMBOLS_DINO = ['🦖', '🦕', '🌋', '🥚', '🦴', '🌿', '🦎', '🐊', '🪨', '🔥', '☄️', '🌴', '🐾', '🐚'];
