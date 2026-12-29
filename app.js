@@ -6646,16 +6646,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         renderVideoSection();
         return;
       }
-           const multParam = Number(params.get('mult') || 0);
-      if (multParam >= 1 && multParam <= MULT_TOTAL_COUNT) {
-        state.media.mode = 'video';
-        state.media.videoCategory = 'cartoons';
-        state.media.multIndex = multParam;
-        state.activeView = 'media';
-        setActiveNavHighlight();
-        renderVideoSection();
-        return;
-      }
+         
            const multParam = (params.get('mult') || '').trim().toLowerCase();
       if (multParam) {
         const mObj = MULT_CATALOG.find(m => m.key === multParam);
