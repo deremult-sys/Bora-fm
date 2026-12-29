@@ -14,6 +14,7 @@
   const SHORTS_TOTAL_COUNT = 120;
   const CLIPS_TOTAL_COUNT = 14;
   const MULT_TOTAL_COUNT = 10;
+  const BEST_TOTAL_COUNT = 10;
 
    const TG_HANDLE = 'feyksy';
   const TG_URL = 'https:' + SLASH + SLASH + 't.me' + SLASH + TG_HANDLE;
@@ -214,7 +215,10 @@
            
       videoCategory: null,
       shortsIndex: 1,
-    clipsIndex: 1
+    clipsIndex: 1,
+   multIndex: 1,
+      bestIndex: 1
+
 
     },
     mix: {
@@ -2990,7 +2994,16 @@
         Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
         return node;
       };
-      if (key === 'shorts') {
+
+      if (key === 'best') {
+        svg.append(
+          n('path', { d: 'M14 44 L18 22 L28 32 L32 18 L36 32 L46 22 L50 44 Z', fill: 'rgba(57,255,20,0.22)', stroke: border, 'stroke-width': '2.3', 'stroke-linejoin': 'round' }),
+          n('rect', { x: '14', y: '46', width: '36', height: '5', rx: '2.5', fill: border }),
+          n('circle', { cx: '32', cy: '13', r: '2.5', fill: '#FFE599' })
+        );
+      } else if (key === 'shorts') {
+
+       
         svg.append(
           n('rect', { x: '20', y: '9', width: '24', height: '46', rx: '6', fill: 'rgba(0,245,255,0.2)', stroke: border, 'stroke-width': '2.3' }),
           n('polygon', { points: '29,26 39,32 29,38', fill: '#FFFFFF', stroke: border, 'stroke-width': '1.4', 'stroke-linejoin': 'round' }),
@@ -3026,9 +3039,46 @@
         renderMediaView();
       });
       header.append(backBtn, el('span', 'playlist-breadcrumb', 'Медиа • Видео'));
+      const bestWrap = el('div', '');
+      bestWrap.style.cssText = 'display:flex;justify-content:center;width:100%;margin-top:auto;padding-top:6px;';
 
+      const bestBtn = el('button', 'mix-artifact-btn');
+      bestBtn.type = 'button';
+      bestBtn.style.cssText = [
+        'width:min(100%, 326px)',
+        'padding:11px 16px',
+        'border-radius:20px',
+        'border:1.5px solid #39FF14',
+        'background:radial-gradient(circle at 25% 50%, rgba(57,255,20,0.24), rgba(7,12,28,0.88))',
+        'box-shadow:0 10px 26px rgba(0,0,0,0.55), inset 0 0 18px rgba(57,255,20,0.22)',
+        'color:#F4F7FB',
+        'font-family:inherit',
+        'cursor:pointer',
+        'display:flex',
+        'align-items:center',
+        'justify-content:center',
+        'gap:14px',
+        'animation:boraArtifactFloat 3.4s ease-in-out 0s infinite'
+      ].join(';');
+
+      const bestTextCol = el('div', '');
+      bestTextCol.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:2px;';
+      const bestTitle = el('span', '', 'Best Music');
+      bestTitle.style.cssText = 'font-size:1.05rem;font-weight:800;letter-spacing:0.04em;color:#E8FFE4;text-shadow:0 0 10px rgba(57,255,20,0.55);';
+      const bestSub = el('span', '', '10 лучших клипов');
+      bestSub.style.cssText = 'font-size:0.74rem;opacity:0.88;color:#A7F3D0;';
+      bestTextCol.append(bestTitle, bestSub);
+
+      bestBtn.append(makeVideoSvg('best', '#39FF14', 'rgba(57,255,20,0.72)'), bestTextCol);
+      bestBtn.addEventListener('click', () => {
+        state.media.videoCategory = 'best';
+        renderVideoSection();
+      });
+      bestWrap.appendChild(bestBtn);
+
+       
       const grid = el('div', '');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(134px, 156px));gap:12px 14px;justify-content:center;align-items:center;margin:auto 0;padding:8px 0;';
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(134px, 156px));gap:12px 14px;justify-content:center;align-items:center;margin:12px 0 auto;;padding:8px 0;';
 
          const tiles = [
         { key: 'shorts',   title: 'Шортс',  sub: '120 анекдотов', border: '#00F5FF', bg: 'rgba(0, 245, 255, 0.24)',   glow: 'rgba(0, 245, 255, 0.65)' },
@@ -3073,11 +3123,11 @@
         grid.appendChild(btn);
       });
 
-      stageContent.append(header, grid);
+      stageContent.append(header, bestWrap, grid);
       return;
     }
 
-       if (state.media.videoCategory !== 'shorts' && state.media.videoCategory !== 'clips' && state.media.videoCategory !== 'cartoons') {
+           if (state.media.videoCategory !== 'shorts' && state.media.videoCategory !== 'clips' && state.media.videoCategory !== 'cartoons' && state.media.videoCategory !== 'best') {
 
       const titles = { cartoons: 'Мульт', series: 'Сериал' };
       const secTitle = titles[state.media.videoCategory] || 'Видео';
@@ -3101,17 +3151,18 @@
     muteRadioForExternalMedia();
     stopCardMedia();
 
-        const cat = state.media.videoCategory;
+            const cat = state.media.videoCategory;
+    const isBest = cat === 'best';
     const isClips = cat === 'clips';
     const isMult = cat === 'cartoons';
-    const totalCount = isMult ? MULT_TOTAL_COUNT : (isClips ? CLIPS_TOTAL_COUNT : SHORTS_TOTAL_COUNT);
-    const indexKey = isMult ? 'multIndex' : (isClips ? 'clipsIndex' : 'shortsIndex');
-    const queryKey = isMult ? 'mult' : (isClips ? 'clips' : 'shorts');
-    const sectionLabel = isMult ? 'Мульт' : (isClips ? 'Клипы' : 'Шортс');
-    const shareTitlePrefix = isMult ? 'BORA FM — Мультфильм, серия № ' : (isClips ? 'BORA FM — Клип № ' : 'BORA FM — Анекдот № ');
-    const accentHex = isMult ? '#F5B041' : (isClips ? '#FF2E93' : '#00F5FF');
-    const borderRgba = isMult ? 'rgba(245,176,65,0.52)' : (isClips ? 'rgba(255,46,147,0.48)' : 'rgba(0,245,255,0.42)');
-    const getMediaUrl = (num) => (isMult ? VIDEO_BASE_URL + 'mult/' + num + '.mp4' : (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4'));
+    const totalCount = isBest ? BEST_TOTAL_COUNT : (isMult ? MULT_TOTAL_COUNT : (isClips ? CLIPS_TOTAL_COUNT : SHORTS_TOTAL_COUNT));
+    const indexKey = isBest ? 'bestIndex' : (isMult ? 'multIndex' : (isClips ? 'clipsIndex' : 'shortsIndex'));
+    const queryKey = isBest ? 'best' : (isMult ? 'mult' : (isClips ? 'clips' : 'shorts'));
+    const sectionLabel = isBest ? 'Best Music' : (isMult ? 'Мульт' : (isClips ? 'Клипы' : 'Шортс'));
+    const shareTitlePrefix = isBest ? 'BORA FM — Best Music № ' : (isMult ? 'BORA FM — Мультфильм, серия № ' : (isClips ? 'BORA FM — Клип № ' : 'BORA FM — Анекдот № '));
+    const accentHex = isBest ? '#39FF14' : (isMult ? '#F5B041' : (isClips ? '#FF2E93' : '#00F5FF'));
+    const borderRgba = isBest ? 'rgba(57,255,20,0.52)' : (isMult ? 'rgba(245,176,65,0.52)' : (isClips ? 'rgba(255,46,147,0.48)' : 'rgba(0,245,255,0.42)'));
+    const getMediaUrl = (num) => (isBest ? VIDEO_BASE_URL + 'music-best/' + num + '.mp4' : (isMult ? VIDEO_BASE_URL + 'mult/' + num + '.mp4' : (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4')));
 
     
     const curNum = Math.min(totalCount, Math.max(1, Number(state.media[indexKey]) || 1));
@@ -6458,6 +6509,16 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         state.media.mode = 'video';
         state.media.videoCategory = 'cartoons';
         state.media.multIndex = multParam;
+        state.activeView = 'media';
+        setActiveNavHighlight();
+        renderVideoSection();
+        return;
+      }
+      const bestParam = Number(params.get('best') || 0);
+      if (bestParam >= 1 && bestParam <= BEST_TOTAL_COUNT) {
+        state.media.mode = 'video';
+        state.media.videoCategory = 'best';
+        state.media.bestIndex = bestParam;
         state.activeView = 'media';
         setActiveNavHighlight();
         renderVideoSection();
