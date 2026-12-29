@@ -430,7 +430,7 @@
       beam(ctx, 0, -14, 0, 14, PAL.white, 2.4);
       ctx.restore();
     }
- 
+ };
   Object.assign(SCENES, {
     // 19. Первые управляемые полёты на планере — Отто Лилиенталь (1891 г.)
     'transport:11': (ctx, w, h, cx, cy, t, e) => {
@@ -821,7 +821,7 @@
         beam(ctx, cx - 105, cy + 34 + wv * 12, cx + 105, cy + 34 + wv * 12, PAL.cyan, 1.8, [10, 6]);
       }
     }
-
+});
   Object.assign(SCENES, {
     // 37. Перелёт через Северный полюс в Америку — Валерий Чкалов (1937 г.)
     'transport:17': (ctx, w, h, cx, cy, t, e) => {
