@@ -373,6 +373,8 @@
       gameAudio = new Audio();
       gameAudio.loop = true;
       gameAudio.preload = 'auto';
+       gameAudio.volume = 0.35;
+
     }
     gameAudio.src = GAME_MUSIC_URL;
 
