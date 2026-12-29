@@ -3202,26 +3202,7 @@
       return;
     }
 
-           if (state.media.videoCategory !== 'shorts' && state.media.videoCategory !== 'clips' && state.media.videoCategory !== 'cartoons' && state.media.videoCategory !== 'best') {
-
-      const titles = { cartoons: 'Мульт', series: 'Сериал' };
-      const secTitle = titles[state.media.videoCategory] || 'Видео';
-      const header = el('div', 'playlist-header');
-      const backBtn = el('button', 'playlist-back-btn', '← Видео');
-      backBtn.addEventListener('click', () => {
-        state.media.videoCategory = null;
-        renderVideoSection();
-      });
-      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Видео • ' + secTitle));
-
-      const stub = el('div', 'stub-box');
-      stub.append(
-        el('h2', '', secTitle + ' BORA FM'),
-        el('p', '', 'Раздел готовится к эфиру. Совсем скоро здесь появятся новые выпуски.')
-      );
-      stageContent.append(header, stub);
-      return;
-    }
+       
 
     muteRadioForExternalMedia();
     stopCardMedia();
