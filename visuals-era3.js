@@ -401,7 +401,7 @@
       beam(ctx, cx, cy + 44, cx, colTop, PAL.gold, 8);
       orb(ctx, cx, cy - 42, 5, PAL.violet, false, 1.5);
     }
-  };
+ы
   Object.assign(SCENES, {
     // 18. Пролив между Азией и Америкой — Семён Дежнёв (1648 г.)
     'explorers:6': (ctx, w, h, cx, cy, t, e) => {
@@ -716,7 +716,7 @@
       beam(ctx, cx - 56, cy - 48, cx + 56, cy - 48, PAL.white, 2 + e * 2, [5, 4]);
       orb(ctx, cx, cy - 48, 6 + e * 4, PAL.cyan, true, 2);
     }
-  });
+
   Object.assign(SCENES, {
     // 35. Первый паровоз — Ричард Тревитик (1804 г.)
     'transport:4': (ctx, w, h, cx, cy, t, e) => {
