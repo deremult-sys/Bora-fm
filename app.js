@@ -12,6 +12,7 @@
   const MEDIA_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-media' + SLASH;
     const VIDEO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-video' + SLASH;
   const SHORTS_TOTAL_COUNT = 120;
+  const CLIPS_TOTAL_COUNT = 14;
 
    const TG_HANDLE = 'feyksy';
   const TG_URL = 'https:' + SLASH + SLASH + 't.me' + SLASH + TG_HANDLE;
@@ -209,7 +210,8 @@
       slideshowTimer: null,
            
       videoCategory: null,
-      shortsIndex: 1
+      shortsIndex: 1,
+    clipsIndex: 1
 
     },
     mix: {
@@ -3025,9 +3027,9 @@
       const grid = el('div', '');
       grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(134px, 156px));gap:12px 14px;justify-content:center;align-items:center;margin:auto 0;padding:8px 0;';
 
-      const tiles = [
+         const tiles = [
         { key: 'shorts',   title: 'Шортс',  sub: '120 анекдотов', border: '#00F5FF', bg: 'rgba(0, 245, 255, 0.24)',   glow: 'rgba(0, 245, 255, 0.65)' },
-        { key: 'clips',    title: 'Клипы',  sub: 'Скоро',         border: '#FF2E93', bg: 'rgba(255, 46, 147, 0.24)',  glow: 'rgba(255, 46, 147, 0.68)' },
+        { key: 'clips',    title: 'Клипы',  sub: '14 клипов',     border: '#FF2E93', bg: 'rgba(255, 46, 147, 0.24)',  glow: 'rgba(255, 46, 147, 0.68)' },
         { key: 'cartoons', title: 'Мульт',  sub: 'Скоро',         border: '#F5B041', bg: 'rgba(245, 176, 65, 0.26)',  glow: 'rgba(245, 176, 65, 0.68)' },
         { key: 'series',   title: 'Сериал', sub: 'Скоро',         border: '#C084FC', bg: 'rgba(192, 132, 252, 0.26)', glow: 'rgba(192, 132, 252, 0.68)' }
       ];
@@ -3071,8 +3073,8 @@
       return;
     }
 
-    if (state.media.videoCategory !== 'shorts') {
-      const titles = { clips: 'Клипы', cartoons: 'Мульт', series: 'Сериал' };
+    if (state.media.videoCategory !== 'shorts' && state.media.videoCategory !== 'clips') {
+      const titles = { cartoons: 'Мульт', series: 'Сериал' };
       const secTitle = titles[state.media.videoCategory] || 'Видео';
       const header = el('div', 'playlist-header');
       const backBtn = el('button', 'playlist-back-btn', '← Видео');
@@ -3094,8 +3096,18 @@
     muteRadioForExternalMedia();
     stopCardMedia();
 
-    const curNum = Math.min(SHORTS_TOTAL_COUNT, Math.max(1, Number(state.media.shortsIndex) || 1));
-    state.media.shortsIndex = curNum;
+    const isClips = state.media.videoCategory === 'clips';
+    const totalCount = isClips ? CLIPS_TOTAL_COUNT : SHORTS_TOTAL_COUNT;
+    const indexKey = isClips ? 'clipsIndex' : 'shortsIndex';
+    const queryKey = isClips ? 'clips' : 'shorts';
+    const sectionLabel = isClips ? 'Клипы' : 'Шортс';
+    const shareTitlePrefix = isClips ? 'BORA FM — Клип № ' : 'BORA FM — Анекдот № ';
+    const accentHex = isClips ? '#FF2E93' : '#00F5FF';
+    const borderRgba = isClips ? 'rgba(255,46,147,0.48)' : 'rgba(0,245,255,0.42)';
+    const getMediaUrl = (num) => (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4');
+
+    const curNum = Math.min(totalCount, Math.max(1, Number(state.media[indexKey]) || 1));
+    state.media[indexKey] = curNum;
 
     const header = el('div', 'playlist-header');
     header.style.marginBottom = '4px';
@@ -3105,18 +3117,18 @@
       state.media.videoCategory = null;
       renderVideoSection();
     });
-    const crumb = el('span', 'playlist-breadcrumb', 'Шортс • № ' + curNum + ' / ' + SHORTS_TOTAL_COUNT);
+    const crumb = el('span', 'playlist-breadcrumb', sectionLabel + ' • № ' + curNum + ' / ' + totalCount);
     header.append(backBtn, crumb);
 
     const playerStage = el('div', '');
     playerStage.style.cssText = 'position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;';
 
     const frame = el('div', '');
-    frame.style.cssText = 'position:relative;width:100%;flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#02040A;border:1.5px solid rgba(0,245,255,0.42);box-shadow:0 12px 34px rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;';
+    frame.style.cssText = 'position:relative;width:100%;flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#02040A;border:1.5px solid ' + borderRgba + ';box-shadow:0 12px 34px rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;';
 
-       const video = document.createElement('video');
+    const video = document.createElement('video');
     video.id = 'card-video-player';
-    video.src = VIDEO_BASE_URL + curNum + '.mp4';
+    video.src = getMediaUrl(curNum);
     video.controls = true;
     video.autoplay = true;
     video.loop = false;
@@ -3130,12 +3142,12 @@
     const errOverlay = el('div', '');
     errOverlay.style.cssText = 'display:none;position:absolute;inset:0;background:rgba(5,8,20,0.92);flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;z-index:4;';
     errOverlay.append(
-      el('div', '', 'Ролик № ' + curNum + ' ещё загружается в архив'),
-      el('div', 'staff-node-meta', 'Нажмите «🎲 Микс» или вернитесь к ролику № 1')
+      el('div', '', 'Видео № ' + curNum + ' ещё загружается в архив'),
+      el('div', 'staff-node-meta', 'Нажмите «🎲 Микс» или вернитесь к № 1')
     );
-    const toFirstBtn = el('button', 'admin-btn', 'К ролику № 1');
+    const toFirstBtn = el('button', 'admin-btn', 'К видео № 1');
     toFirstBtn.addEventListener('click', () => {
-      state.media.shortsIndex = 1;
+      state.media[indexKey] = 1;
       renderVideoSection();
     });
     errOverlay.appendChild(toFirstBtn);
@@ -3149,10 +3161,10 @@
 
     const fsBtn = el('button', '', '⛶ Полный экран');
     fsBtn.type = 'button';
-    fsBtn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:8;padding:6px 10px;border-radius:10px;border:1px solid rgba(0,245,255,0.65);background:rgba(5,10,24,0.78);backdrop-filter:blur(8px);color:#E0F7FF;font-size:11px;font-weight:700;cursor:pointer;';
+    fsBtn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:8;padding:6px 10px;border-radius:10px;border:1px solid ' + accentHex + ';background:rgba(5,10,24,0.78);backdrop-filter:blur(8px);color:#F4F7FB;font-size:11px;font-weight:700;cursor:pointer;';
 
-    const fsBadge = el('div', '', '№ ' + curNum + ' / ' + SHORTS_TOTAL_COUNT);
-    fsBadge.style.cssText = 'display:none;position:absolute;top:10px;left:10px;z-index:8;padding:6px 10px;border-radius:10px;border:1px solid rgba(0,245,255,0.45);background:rgba(5,10,24,0.72);backdrop-filter:blur(8px);color:#00F5FF;font-size:11px;font-weight:800;pointer-events:none;';
+    const fsBadge = el('div', '', '№ ' + curNum + ' / ' + totalCount);
+    fsBadge.style.cssText = 'display:none;position:absolute;top:10px;left:10px;z-index:8;padding:6px 10px;border-radius:10px;border:1px solid ' + borderRgba + ';background:rgba(5,10,24,0.72);backdrop-filter:blur(8px);color:' + accentHex + ';font-size:11px;font-weight:800;pointer-events:none;';
 
     const isFullscreenActive = () => Boolean(document.fullscreenElement || state.media.isVideoFull);
 
@@ -3180,7 +3192,7 @@
         frame.style.inset = 'auto';
         frame.style.zIndex = 'auto';
         frame.style.borderRadius = '16px';
-        frame.style.border = '1.5px solid rgba(0,245,255,0.42)';
+        frame.style.border = '1.5px solid ' + borderRgba;
         fsBtn.textContent = '⛶ Полный экран';
         fsBadge.style.display = 'none';
         controls.style.position = 'static';
@@ -3193,29 +3205,28 @@
       }
     };
 
-    const loadShortsTrack = (nextNum) => {
-      const target = ((nextNum - 1 + SHORTS_TOTAL_COUNT) % SHORTS_TOTAL_COUNT) + 1;
-      state.media.shortsIndex = target;
+    const loadVideoTrack = (nextNum) => {
+      const target = ((nextNum - 1 + totalCount) % totalCount) + 1;
+      state.media[indexKey] = target;
       errOverlay.style.display = 'none';
-      crumb.textContent = 'Шортс • № ' + target + ' / ' + SHORTS_TOTAL_COUNT;
-      fsBadge.textContent = '№ ' + target + ' / ' + SHORTS_TOTAL_COUNT;
-      video.src = VIDEO_BASE_URL + target + '.mp4';
+      crumb.textContent = sectionLabel + ' • № ' + target + ' / ' + totalCount;
+      fsBadge.textContent = '№ ' + target + ' / ' + totalCount;
+      video.src = getMediaUrl(target);
       video.load();
       video.play().catch(() => {});
       try {
         if (window.history && window.history.replaceState) {
-          window.history.replaceState(null, '', '?shorts=' + target);
+          window.history.replaceState(null, '', '?' + queryKey + '=' + target);
         }
       } catch (_) {}
     };
 
-    const stepShorts = (delta) => {
-      loadShortsTrack((Number(state.media.shortsIndex) || 1) + delta);
+    const stepVideo = (delta) => {
+      loadVideoTrack((Number(state.media[indexKey]) || 1) + delta);
     };
 
-    // Автоматический переход на следующий ролик, когда текущий доиграл до конца
     video.addEventListener('ended', () => {
-      stepShorts(1);
+      stepVideo(1);
     });
 
     const onFsChange = () => {
@@ -3244,7 +3255,6 @@
       }
     });
 
-    // Свайп вверх / вниз и стрелки клавиатуры работают и в обычном, и в полном режиме
     let touchY = 0;
     frame.addEventListener('touchstart', (e) => {
       touchY = e.changedTouches[0].screenY;
@@ -3252,7 +3262,7 @@
     frame.addEventListener('touchend', (e) => {
       const dy = e.changedTouches[0].screenY - touchY;
       if (Math.abs(dy) > 48) {
-        stepShorts(dy < 0 ? 1 : -1);
+        stepVideo(dy < 0 ? 1 : -1);
       }
     }, { passive: true });
 
@@ -3263,42 +3273,42 @@
       }
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
         e.preventDefault();
-        stepShorts(1);
+        stepVideo(1);
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
         e.preventDefault();
-        stepShorts(-1);
+        stepVideo(-1);
       }
     };
     document.addEventListener('keydown', onKeyNav);
 
     frame.append(video, fsBadge, fsBtn, errOverlay);
 
-    const btnStyle = 'padding:9px 4px;border-radius:12px;border:1px solid rgba(0,245,255,0.45);background:rgba(7,12,28,0.84);backdrop-filter:blur(8px);color:#F4F7FB;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center;';
+    const btnStyle = 'padding:9px 4px;border-radius:12px;border:1px solid ' + borderRgba + ';background:rgba(7,12,28,0.84);backdrop-filter:blur(8px);color:#F4F7FB;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center;';
 
     const prevBtn = el('button', '', '← Пред.');
     prevBtn.style.cssText = btnStyle;
-    prevBtn.addEventListener('click', (e) => { e.stopPropagation(); stepShorts(-1); });
+    prevBtn.addEventListener('click', (e) => { e.stopPropagation(); stepVideo(-1); });
 
     const randBtn = el('button', '', '🎲 Микс');
     randBtn.style.cssText = btnStyle;
     randBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const activeIdx = Number(state.media.shortsIndex) || 1;
-      const rnd = Math.floor(Math.random() * SHORTS_TOTAL_COUNT) + 1;
-      loadShortsTrack(rnd === activeIdx ? activeIdx + 1 : rnd);
+      const activeIdx = Number(state.media[indexKey]) || 1;
+      const rnd = Math.floor(Math.random() * totalCount) + 1;
+      loadVideoTrack(rnd === activeIdx ? activeIdx + 1 : rnd);
     });
 
     const shareBtn = el('button', '', 'Поделиться');
     shareBtn.style.cssText = btnStyle + 'border-color:#FFD166;color:#FFE599;';
     shareBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      const activeIdx = Number(state.media.shortsIndex) || 1;
-      const currentShareUrl = window.location.origin + window.location.pathname + '?shorts=' + activeIdx;
+      const activeIdx = Number(state.media[indexKey]) || 1;
+      const currentShareUrl = window.location.origin + window.location.pathname + '?' + queryKey + '=' + activeIdx;
       if (navigator.share) {
         try {
           await navigator.share({
-            title: 'BORA FM — Анекдот № ' + activeIdx,
-            text: 'Посмотри короткий анекдот на BORA FM:',
+            title: shareTitlePrefix + activeIdx,
+            text: 'Посмотри видео на BORA FM:',
             url: currentShareUrl
           });
           return;
@@ -3313,7 +3323,7 @@
 
     const nextBtn = el('button', '', 'След. →');
     nextBtn.style.cssText = btnStyle;
-    nextBtn.addEventListener('click', (e) => { e.stopPropagation(); stepShorts(1); });
+    nextBtn.addEventListener('click', (e) => { e.stopPropagation(); stepVideo(1); });
 
     controls.append(prevBtn, randBtn, shareBtn, nextBtn);
     playerStage.append(frame, controls);
@@ -3325,7 +3335,8 @@
 
     video.play().catch(() => {});
   }
-
+  
+ 
 
   function renderMediaView() {
     clearStage();
@@ -6402,6 +6413,16 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         state.media.mode = 'video';
         state.media.videoCategory = 'shorts';
         state.media.shortsIndex = shortsParam;
+        state.activeView = 'media';
+        setActiveNavHighlight();
+        renderVideoSection();
+        return;
+      }
+      const clipsParam = Number(params.get('clips') || 0);
+      if (clipsParam >= 1 && clipsParam <= CLIPS_TOTAL_COUNT) {
+        state.media.mode = 'video';
+        state.media.videoCategory = 'clips';
+        state.media.clipsIndex = clipsParam;
         state.activeView = 'media';
         setActiveNavHighlight();
         renderVideoSection();
