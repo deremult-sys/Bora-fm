@@ -3114,12 +3114,12 @@
     const frame = el('div', '');
     frame.style.cssText = 'position:relative;width:100%;flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#02040A;border:1.5px solid rgba(0,245,255,0.42);box-shadow:0 12px 34px rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;';
 
-    const video = document.createElement('video');
+       const video = document.createElement('video');
     video.id = 'card-video-player';
     video.src = VIDEO_BASE_URL + curNum + '.mp4';
     video.controls = true;
     video.autoplay = true;
-    video.loop = true;
+    video.loop = false;
     video.playsInline = true;
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
@@ -3144,20 +3144,37 @@
       errOverlay.style.display = 'flex';
     });
 
-    let isPseudoFull = false;
+    const controls = el('div', '');
+    controls.style.cssText = 'display:grid;grid-template-columns:repeat(4, 1fr);gap:6px;width:100%;flex-shrink:0;';
+
     const fsBtn = el('button', '', '⛶ Полный экран');
     fsBtn.type = 'button';
-    fsBtn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:6;padding:6px 10px;border-radius:10px;border:1px solid rgba(0,245,255,0.65);background:rgba(5,10,24,0.78);backdrop-filter:blur(8px);color:#E0F7FF;font-size:11px;font-weight:700;cursor:pointer;';
+    fsBtn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:8;padding:6px 10px;border-radius:10px;border:1px solid rgba(0,245,255,0.65);background:rgba(5,10,24,0.78);backdrop-filter:blur(8px);color:#E0F7FF;font-size:11px;font-weight:700;cursor:pointer;';
 
-    const togglePseudoFullscreen = (enable) => {
-      isPseudoFull = enable;
-      if (enable) {
-        frame.style.position = 'fixed';
-        frame.style.inset = '0';
-        frame.style.zIndex = '9999';
-        frame.style.borderRadius = '0';
-        frame.style.border = 'none';
+    const fsBadge = el('div', '', '№ ' + curNum + ' / ' + SHORTS_TOTAL_COUNT);
+    fsBadge.style.cssText = 'display:none;position:absolute;top:10px;left:10px;z-index:8;padding:6px 10px;border-radius:10px;border:1px solid rgba(0,245,255,0.45);background:rgba(5,10,24,0.72);backdrop-filter:blur(8px);color:#00F5FF;font-size:11px;font-weight:800;pointer-events:none;';
+
+    const isFullscreenActive = () => Boolean(document.fullscreenElement || state.media.isVideoFull);
+
+    const applyFullscreenLayout = (active) => {
+      state.media.isVideoFull = active;
+      if (active) {
+        if (!document.fullscreenElement) {
+          frame.style.position = 'fixed';
+          frame.style.inset = '0';
+          frame.style.zIndex = '9999';
+          frame.style.borderRadius = '0';
+          frame.style.border = 'none';
+        }
         fsBtn.textContent = '✕ Свернуть';
+        fsBadge.style.display = 'block';
+        controls.style.position = 'absolute';
+        controls.style.bottom = '54px';
+        controls.style.left = '50%';
+        controls.style.transform = 'translateX(-50%)';
+        controls.style.width = 'min(92%, 440px)';
+        controls.style.zIndex = '8';
+        if (controls.parentNode !== frame) frame.appendChild(controls);
       } else {
         frame.style.position = 'relative';
         frame.style.inset = 'auto';
@@ -3165,31 +3182,69 @@
         frame.style.borderRadius = '16px';
         frame.style.border = '1.5px solid rgba(0,245,255,0.42)';
         fsBtn.textContent = '⛶ Полный экран';
+        fsBadge.style.display = 'none';
+        controls.style.position = 'static';
+        controls.style.bottom = 'auto';
+        controls.style.left = 'auto';
+        controls.style.transform = 'none';
+        controls.style.width = '100%';
+        controls.style.zIndex = 'auto';
+        if (controls.parentNode !== playerStage) playerStage.appendChild(controls);
       }
     };
+
+    const loadShortsTrack = (nextNum) => {
+      const target = ((nextNum - 1 + SHORTS_TOTAL_COUNT) % SHORTS_TOTAL_COUNT) + 1;
+      state.media.shortsIndex = target;
+      errOverlay.style.display = 'none';
+      crumb.textContent = 'Шортс • № ' + target + ' / ' + SHORTS_TOTAL_COUNT;
+      fsBadge.textContent = '№ ' + target + ' / ' + SHORTS_TOTAL_COUNT;
+      video.src = VIDEO_BASE_URL + target + '.mp4';
+      video.load();
+      video.play().catch(() => {});
+      try {
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', '?shorts=' + target);
+        }
+      } catch (_) {}
+    };
+
+    const stepShorts = (delta) => {
+      loadShortsTrack((Number(state.media.shortsIndex) || 1) + delta);
+    };
+
+    // Автоматический переход на следующий ролик, когда текущий доиграл до конца
+    video.addEventListener('ended', () => {
+      stepShorts(1);
+    });
+
+    const onFsChange = () => {
+      if (!document.body.contains(frame)) {
+        document.removeEventListener('fullscreenchange', onFsChange);
+        return;
+      }
+      applyFullscreenLayout(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
 
     fsBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (isPseudoFull) {
-        togglePseudoFullscreen(false);
+      if (isFullscreenActive()) {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => applyFullscreenLayout(false));
+        } else {
+          applyFullscreenLayout(false);
+        }
         return;
       }
       if (frame.requestFullscreen) {
-        frame.requestFullscreen().catch(() => togglePseudoFullscreen(true));
-      } else if (video.webkitEnterFullscreen) {
-        try { video.webkitEnterFullscreen(); } catch (_) { togglePseudoFullscreen(true); }
+        frame.requestFullscreen().then(() => applyFullscreenLayout(true)).catch(() => applyFullscreenLayout(true));
       } else {
-        togglePseudoFullscreen(true);
+        applyFullscreenLayout(true);
       }
     });
 
-    const stepShorts = (delta) => {
-      const next = ((curNum - 1 + delta + SHORTS_TOTAL_COUNT) % SHORTS_TOTAL_COUNT) + 1;
-      state.media.shortsIndex = next;
-      if (isPseudoFull) togglePseudoFullscreen(false);
-      renderVideoSection();
-    };
-
+    // Свайп вверх / вниз и стрелки клавиатуры работают и в обычном, и в полном режиме
     let touchY = 0;
     frame.addEventListener('touchstart', (e) => {
       touchY = e.changedTouches[0].screenY;
@@ -3201,47 +3256,56 @@
       }
     }, { passive: true });
 
-    frame.append(video, fsBtn, errOverlay);
-
-    const shareUrl = window.location.origin + window.location.pathname + '?shorts=' + curNum;
-    try {
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState(null, '', '?shorts=' + curNum);
+    const onKeyNav = (e) => {
+      if (!document.body.contains(frame)) {
+        document.removeEventListener('keydown', onKeyNav);
+        return;
       }
-    } catch (_) {}
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepShorts(1);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepShorts(-1);
+      }
+    };
+    document.addEventListener('keydown', onKeyNav);
 
-    const controls = el('div', '');
-    controls.style.cssText = 'display:grid;grid-template-columns:repeat(4, 1fr);gap:6px;width:100%;flex-shrink:0;';
+    frame.append(video, fsBadge, fsBtn, errOverlay);
 
-    const btnStyle = 'padding:9px 4px;border-radius:12px;border:1px solid rgba(0,245,255,0.35);background:rgba(7,12,28,0.86);color:#F4F7FB;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center;';
+    const btnStyle = 'padding:9px 4px;border-radius:12px;border:1px solid rgba(0,245,255,0.45);background:rgba(7,12,28,0.84);backdrop-filter:blur(8px);color:#F4F7FB;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center;';
 
     const prevBtn = el('button', '', '← Пред.');
     prevBtn.style.cssText = btnStyle;
-    prevBtn.addEventListener('click', () => stepShorts(-1));
+    prevBtn.addEventListener('click', (e) => { e.stopPropagation(); stepShorts(-1); });
 
     const randBtn = el('button', '', '🎲 Микс');
     randBtn.style.cssText = btnStyle;
-    randBtn.addEventListener('click', () => {
+    randBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const activeIdx = Number(state.media.shortsIndex) || 1;
       const rnd = Math.floor(Math.random() * SHORTS_TOTAL_COUNT) + 1;
-      state.media.shortsIndex = rnd === curNum ? (curNum % SHORTS_TOTAL_COUNT) + 1 : rnd;
-      renderVideoSection();
+      loadShortsTrack(rnd === activeIdx ? activeIdx + 1 : rnd);
     });
 
     const shareBtn = el('button', '', 'Поделиться');
     shareBtn.style.cssText = btnStyle + 'border-color:#FFD166;color:#FFE599;';
-    shareBtn.addEventListener('click', async () => {
+    shareBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const activeIdx = Number(state.media.shortsIndex) || 1;
+      const currentShareUrl = window.location.origin + window.location.pathname + '?shorts=' + activeIdx;
       if (navigator.share) {
         try {
           await navigator.share({
-            title: 'BORA FM — Анекдот № ' + curNum,
+            title: 'BORA FM — Анекдот № ' + activeIdx,
             text: 'Посмотри короткий анекдот на BORA FM:',
-            url: shareUrl
+            url: currentShareUrl
           });
           return;
         } catch (_) {}
       }
       try {
-        await navigator.clipboard?.writeText(shareUrl);
+        await navigator.clipboard?.writeText(currentShareUrl);
       } catch (_) {}
       shareBtn.textContent = 'Скопировано ✓';
       setTimeout(() => { shareBtn.textContent = 'Поделиться'; }, 2000);
@@ -3249,13 +3313,19 @@
 
     const nextBtn = el('button', '', 'След. →');
     nextBtn.style.cssText = btnStyle;
-    nextBtn.addEventListener('click', () => stepShorts(1));
+    nextBtn.addEventListener('click', (e) => { e.stopPropagation(); stepShorts(1); });
 
     controls.append(prevBtn, randBtn, shareBtn, nextBtn);
     playerStage.append(frame, controls);
     stageContent.append(header, playerStage);
+
+    if (state.media.isVideoFull) {
+      applyFullscreenLayout(true);
+    }
+
     video.play().catch(() => {});
   }
+
 
   function renderMediaView() {
     clearStage();
