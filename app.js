@@ -601,8 +601,9 @@
   }
 
   function setActiveNavHighlight() {
-    navRadioBtn.classList.toggle('active', state.activeView === 'radio');
-    navPlaylistBtn.classList.toggle('active', state.activeView === 'playlist');
+      if (navRadioBtn) navRadioBtn.classList.toggle('active', state.activeView === 'radio');
+  if (navPlaylistBtn) navPlaylistBtn.classList.toggle('active', state.activeView === 'playlist');
+
          const navChatBtn = document.getElementById('nav-chat');
     if (navChatBtn) navChatBtn.classList.toggle('active', state.activeView === 'chat');
 
