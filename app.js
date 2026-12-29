@@ -3297,14 +3297,23 @@
     prevBtn.style.cssText = btnStyle;
     prevBtn.addEventListener('click', (e) => { e.stopPropagation(); stepVideo(-1); });
 
-    const randBtn = el('button', '', '🎲 Микс');
+        const randBtn = el('button', '', '🎲 Микс');
     randBtn.style.cssText = btnStyle;
     randBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const activeIdx = Number(state.media[indexKey]) || 1;
+      if (isMult) {
+        const multStarts = [1, 4, 8];
+        const curStart = activeIdx >= 8 ? 8 : (activeIdx >= 4 ? 4 : 1);
+        const otherStarts = multStarts.filter(s => s !== curStart);
+        const nextStart = otherStarts[Math.floor(Math.random() * otherStarts.length)] || 1;
+        loadVideoTrack(nextStart);
+        return;
+      }
       const rnd = Math.floor(Math.random() * totalCount) + 1;
       loadVideoTrack(rnd === activeIdx ? activeIdx + 1 : rnd);
     });
+
 
     const shareBtn = el('button', '', 'Поделиться');
     shareBtn.style.cssText = btnStyle + 'border-color:#FFD166;color:#FFE599;';
