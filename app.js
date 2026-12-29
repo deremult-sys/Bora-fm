@@ -5976,12 +5976,15 @@ const descBox = el('div', 'song-card-desc', cleanFact);
 
 
 
+      if (navPlaylistBtn) {
     navPlaylistBtn.addEventListener('click', () => {
       stopCardMedia();
       state.selectedExtraKey = null;
       state.playlistStep = 'eras';
       switchView('playlist');
     });
+  }
+
 
     dockBtns.forEach(btn => {
       btn.addEventListener('click', () => {
