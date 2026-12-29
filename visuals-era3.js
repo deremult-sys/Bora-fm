@@ -401,7 +401,7 @@
       beam(ctx, cx, cy + 44, cx, colTop, PAL.gold, 8);
       orb(ctx, cx, cy - 42, 5, PAL.violet, false, 1.5);
     }
-};Ы
+};
   Object.assign(SCENES, {
     // 18. Пролив между Азией и Америкой — Семён Дежнёв (1648 г.)
     'explorers:6': (ctx, w, h, cx, cy, t, e) => {
