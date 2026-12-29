@@ -13,6 +13,7 @@
     const VIDEO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-video' + SLASH;
   const SHORTS_TOTAL_COUNT = 120;
   const CLIPS_TOTAL_COUNT = 14;
+  const MULT_TOTAL_COUNT = 10;
 
    const TG_HANDLE = 'feyksy';
   const TG_URL = 'https:' + SLASH + SLASH + 't.me' + SLASH + TG_HANDLE;
@@ -3032,7 +3033,8 @@
          const tiles = [
         { key: 'shorts',   title: 'Шортс',  sub: '120 анекдотов', border: '#00F5FF', bg: 'rgba(0, 245, 255, 0.24)',   glow: 'rgba(0, 245, 255, 0.65)' },
         { key: 'clips',    title: 'Клипы',  sub: '14 клипов',     border: '#FF2E93', bg: 'rgba(255, 46, 147, 0.24)',  glow: 'rgba(255, 46, 147, 0.68)' },
-        { key: 'cartoons', title: 'Мульт',  sub: 'Скоро',         border: '#F5B041', bg: 'rgba(245, 176, 65, 0.26)',  glow: 'rgba(245, 176, 65, 0.68)' },
+       { key: 'cartoons', title: 'Мульт', sub: '10 серий', border: '#F5B041', bg: 'rgba(245, 176, 65, 0.26)', glow: 'rgba(245, 176, 65, 0.68)' },
+
         { key: 'series',   title: 'Сериал', sub: 'Скоро',         border: '#C084FC', bg: 'rgba(192, 132, 252, 0.26)', glow: 'rgba(192, 132, 252, 0.68)' }
       ];
 
@@ -3075,7 +3077,8 @@
       return;
     }
 
-    if (state.media.videoCategory !== 'shorts' && state.media.videoCategory !== 'clips') {
+       if (state.media.videoCategory !== 'shorts' && state.media.videoCategory !== 'clips' && state.media.videoCategory !== 'cartoons') {
+
       const titles = { cartoons: 'Мульт', series: 'Сериал' };
       const secTitle = titles[state.media.videoCategory] || 'Видео';
       const header = el('div', 'playlist-header');
@@ -3098,14 +3101,18 @@
     muteRadioForExternalMedia();
     stopCardMedia();
 
-    const isClips = state.media.videoCategory === 'clips';
-    const totalCount = isClips ? CLIPS_TOTAL_COUNT : SHORTS_TOTAL_COUNT;
-    const indexKey = isClips ? 'clipsIndex' : 'shortsIndex';
-    const queryKey = isClips ? 'clips' : 'shorts';
-    const sectionLabel = isClips ? 'Клипы' : 'Шортс';
-    const shareTitlePrefix = isClips ? 'BORA FM — Клип № ' : 'BORA FM — Анекдот № ';
-    const accentHex = isClips ? '#FF2E93' : '#00F5FF';
-    const borderRgba = isClips ? 'rgba(255,46,147,0.48)' : 'rgba(0,245,255,0.42)';
+        const cat = state.media.videoCategory;
+    const isClips = cat === 'clips';
+    const isMult = cat === 'cartoons';
+    const totalCount = isMult ? MULT_TOTAL_COUNT : (isClips ? CLIPS_TOTAL_COUNT : SHORTS_TOTAL_COUNT);
+    const indexKey = isMult ? 'multIndex' : (isClips ? 'clipsIndex' : 'shortsIndex');
+    const queryKey = isMult ? 'mult' : (isClips ? 'clips' : 'shorts');
+    const sectionLabel = isMult ? 'Мульт' : (isClips ? 'Клипы' : 'Шортс');
+    const shareTitlePrefix = isMult ? 'BORA FM — Мультфильм, серия № ' : (isClips ? 'BORA FM — Клип № ' : 'BORA FM — Анекдот № ');
+    const accentHex = isMult ? '#F5B041' : (isClips ? '#FF2E93' : '#00F5FF');
+    const borderRgba = isMult ? 'rgba(245,176,65,0.52)' : (isClips ? 'rgba(255,46,147,0.48)' : 'rgba(0,245,255,0.42)');
+    const getMediaUrl = (num) => (isMult ? VIDEO_BASE_URL + 'mult/' + num + '.mp4' : (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4'));
+
     const getMediaUrl = (num) => (isClips ? VIDEO_BASE_URL + 'clips/' + num + '.mp4' : VIDEO_BASE_URL + num + '.mp4');
 
     const curNum = Math.min(totalCount, Math.max(1, Number(state.media[indexKey]) || 1));
@@ -6438,16 +6445,18 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         renderVideoSection();
         return;
       }
-      const clipsParam = Number(params.get('clips') || 0);
-      if (clipsParam >= 1 && clipsParam <= CLIPS_TOTAL_COUNT) {
+           const multParam = Number(params.get('mult') || 0);
+      if (multParam >= 1 && multParam <= MULT_TOTAL_COUNT) {
         state.media.mode = 'video';
-        state.media.videoCategory = 'clips';
-        state.media.clipsIndex = clipsParam;
+        state.media.videoCategory = 'cartoons';
+        state.media.multIndex = multParam;
         state.activeView = 'media';
         setActiveNavHighlight();
         renderVideoSection();
         return;
       }
+
+      
 
              const mixParam = (params.get('mix') || '').trim().toLowerCase();
       if (mixParam) {
