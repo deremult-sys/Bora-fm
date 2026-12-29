@@ -5963,6 +5963,7 @@ const descBox = el('div', 'song-card-desc', cleanFact);
   async function init() {
     initInfinityCanvases();
 
+      if (navRadioBtn) {
     navRadioBtn.addEventListener('click', () => {
       stopCardMedia();
       if (state.activeView === 'radio') {
@@ -5971,6 +5972,9 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         switchView('radio');
       }
     });
+  }
+
+
 
     navPlaylistBtn.addEventListener('click', () => {
       stopCardMedia();
