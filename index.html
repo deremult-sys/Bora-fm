@@ -10,9 +10,11 @@
   <link rel="stylesheet" href="style.css?v=20261229">
 </head>
 <body>
+  <canvas id="outer-bg-canvas"></canvas>
+
   <div id="app">
     <header class="top-bar">
-      <button id="theme-toggle-btn" class="top-action-btn" title="Переключить тему" aria-label="Переключить тему">
+      <button id="theme-toggle-btn" class="top-action-btn" title="Онлайн-эфир" aria-label="Эфир">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="4"/>
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
@@ -56,10 +58,13 @@
       </div>
     </header>
 
-    <main id="screen-container" class="screen-container"></main>
+    <main class="center-stage">
+      <canvas id="infinity-canvas"></canvas>
+      <div id="screen-container" class="screen-container"></div>
+    </main>
 
     <nav class="bottom-dock" aria-label="Навигация">
-      <button class="dock-btn active" data-tab="znai">
+      <button class="dock-btn active" data-tab="know">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M12 4v16M7 7h10M8 7l-2.5 5h5L8 7zm8 0l-2.5 5h5L16 7zM9 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
