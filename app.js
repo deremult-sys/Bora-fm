@@ -585,6 +585,10 @@
     if (window.BoraGameBam && window.BoraGameBam.stop) {
       window.BoraGameBam.stop();
     }
+     if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) {
+  window.BoraEpochsGame.unmount();
+}
+
     if (window.BoraSoundSphere && window.BoraSoundSphere.stop) {
       window.BoraSoundSphere.stop();
     }
@@ -712,6 +716,8 @@
          if (viewName !== 'games') {
       if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
       if (window.BoraGameBam && window.BoraGameBam.stop) window.BoraGameBam.stop();
+                  if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) window.BoraEpochsGame.unmount();
+
     }
 
     if (viewName !== 'media' && state.media.slideshowTimer) {
@@ -2766,6 +2772,8 @@
     if (window.BoraGameLuca && window.BoraGameLuca.stop) window.BoraGameLuca.stop();
     if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
     if (window.BoraGameBam && window.BoraGameBam.stop) window.BoraGameBam.stop();
+         if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) window.BoraEpochsGame.unmount();
+
 
     const hub = el('div', '');
     hub.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:6px 4px;';
@@ -2921,7 +2929,8 @@
       const nameEl = el('div', '', title);
       nameEl.style.cssText = `font-size:20px;font-weight:900;letter-spacing:0.12em;color:${accentColor};text-shadow:0 0 12px ${accentColor};margin-top:4px;`;
 
-      const subEl = el('div', '', mode === 'soon' ? 'Скоро • 4-я игра' : `Рекорд: ${bestVal}`);
+           const subEl = el('div', '', mode === 'lucy' ? 'Стеклянный город' : `Рекорд: ${bestVal}`);
+
       subEl.style.cssText = 'font-size:10.5px;font-weight:700;color:rgba(232,238,245,0.8);margin-top:2px;';
 
       tile.append(canvas, nameEl, subEl);
@@ -2955,9 +2964,17 @@
       if (window.BoraGameBam) window.BoraGameBam.mount(stageContent, renderGamesHub);
     });
 
-    const tileSoon = makeGameTile('НОВАЯ', 'soon', 0, '#C084FC', null);
+    const tileLucy = makeGameTile('ЛЮСИ', 'lucy', 0, '#F5B041', () => {
+      clearStage();
+      setStageLock(true);
+      if (window.BoraEpochsGame) {
+        window.BoraEpochsGame.mount(stageContent, { onExit: renderGamesHub });
+      }
+    });
 
-    grid.append(tileEvo, tileDuo, tileBam, tileSoon);
+    grid.append(tileEvo, tileDuo, tileBam, tileLucy);
+
+     
     hub.append(topTitle, grid);
     stageContent.appendChild(hub);
   }
