@@ -614,6 +614,8 @@
         eraBanner.textContent = `${nextLvl.name} • ${nextLvl.era}`;
         eraBanner.style.color = nextLvl.color;
         mass += 3;
+         playSfx('levelup');
+
         spawnParticles(cw * 0.5, ch * 0.5, nextLvl.color, 26);
         addFloatText(cw * 0.5, ch * 0.45, `${nextLvl.name}!`, nextLvl.color);
       } else if (!endlessMode) {
@@ -813,6 +815,8 @@
       invulnTimer = 110;
       const loss = Math.max(1, Math.floor(mass * 0.15));
       mass -= loss;
+       playSfx('hurt');
+
       spawnParticles(hitX, hitY, '#EC7063', 18);
 
       if (mass <= 1) {
@@ -941,6 +945,8 @@
             if (m.type === 'shield') shieldTimer = 540;
             if (m.type === 'magnet') magnetTimer = 480;
             if (m.type === 'dash') dashTimer = 420;
+             playSfx('powerup');
+
             spawnParticles(m.x, m.y, m.color, 20);
             addFloatText(m.x, m.y - 10, `${m.label.toUpperCase()}!`, m.color);
             break;
@@ -1007,6 +1013,8 @@
           const gainedPts = f.value * 12 * mult;
           mass += f.value;
           score += gainedPts;
+           playSfx(f.isGolden || mult > 1 ? 'gold' : 'eat');
+
 
           if (comboStreak === 5) {
             addFloatText(eatenBy.x, eatenBy.y - 22, 'КОМБО ×2!', '#FFD166');
@@ -1107,7 +1115,11 @@
             p.vy = (dy / d) * 6.5;
 
             if (mass >= boss.reqMass) {
+              
+
               boss.hp -= 1;
+               playSfx('break');
+
               boss.hitFlash = 14;
               score += 60;
               spawnParticles(boss.x, boss.y, '#F5B041', 24);
