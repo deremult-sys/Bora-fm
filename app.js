@@ -2925,6 +2925,12 @@
 
       const canvas = document.createElement('canvas');
       canvas.style.cssText = 'width:100%;height:96px;display:block;border-radius:12px;';
+      if (mode === 'lucy') {
+        canvas.style.backgroundImage = "radial-gradient(circle at 50% 35%, rgba(245,176,65,0.35), rgba(15,12,28,0.92)), url('epoch1/hero_cover.png')";
+        canvas.style.backgroundSize = 'contain';
+        canvas.style.backgroundRepeat = 'no-repeat';
+        canvas.style.backgroundPosition = 'center';
+      }
 
       const nameEl = el('div', '', title);
       nameEl.style.cssText = `font-size:20px;font-weight:900;letter-spacing:0.12em;color:${accentColor};text-shadow:0 0 12px ${accentColor};margin-top:4px;`;
