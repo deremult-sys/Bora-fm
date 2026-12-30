@@ -2939,7 +2939,50 @@
 
       subEl.style.cssText = 'font-size:10.5px;font-weight:700;color:rgba(232,238,245,0.8);margin-top:2px;';
 
-      tile.append(canvas, nameEl, subEl);
+      const shareBtn = el('button', '', '↗');
+      shareBtn.type = 'button';
+      shareBtn.title = 'Поделиться игрой';
+      shareBtn.style.cssText = [
+        'position:absolute',
+        'top:8px',
+        'right:8px',
+        'width:28px',
+        'height:28px',
+        'border-radius:50%',
+        'border:1px solid rgba(255,255,255,0.24)',
+        'background:rgba(10,12,22,0.72)',
+        'color:#fff',
+        'font-size:13px',
+        'font-weight:800',
+        'display:flex',
+        'align-items:center',
+        'justify-content:center',
+        'cursor:pointer',
+        'z-index:3'
+      ].join(';');
+
+      shareBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const url = window.location.origin + window.location.pathname + '?game=' + encodeURIComponent(mode);
+        const shareData = {
+          title: 'BORA FM · ' + title,
+          text: 'Зацени игру «' + title + '» на BORA FM!',
+          url: url
+        };
+        if (navigator.share) {
+          navigator.share(shareData).catch(() => {});
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            const old = subEl.textContent;
+            subEl.textContent = 'Ссылка скопирована!';
+            setTimeout(() => { subEl.textContent = old; }, 1600);
+          }).catch(() => {});
+        }
+      });
+
+      tile.append(shareBtn, canvas, nameEl, subEl);
+
+       
       mountTileLiveArt(canvas, mode, accentColor);
 
       if (onLaunch) {
@@ -2991,6 +3034,18 @@
     const stub = el('div', 'stub-box');
     stub.append(el('h2', '', title), el('p', '', desc));
     stageContent.appendChild(stub);
+         try {
+      const params = new URLSearchParams(window.location.search);
+      const autoGame = params.get('game');
+      if (autoGame) {
+        window.history.replaceState({}, '', window.location.pathname);
+        if (autoGame === 'evo' && tileEvo) tileEvo.click();
+        else if (autoGame === 'duo' && tileDuo) tileDuo.click();
+        else if (autoGame === 'bam' && tileBam) tileBam.click();
+        else if (autoGame === 'lucy' && tileLucy) tileLucy.click();
+      }
+    } catch (_) {}
+
   }
 
   /* ========================================================================
