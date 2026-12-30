@@ -3043,8 +3043,25 @@
 
     // 5-я игра сверху — вытянутый овал «ЧИНУШ»
     const CHIN_GAME_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-games' + SLASH;
-    const tileChin = makeGameTile('ЧИНУШ', 'chin', 0, '#FF4D6D', () => {
-      window.open(CHIN_GAME_URL, '_blank', 'noopener');
+        const tileChin = makeGameTile('ЧИНУШ', 'chin', 0, '#FF4D6D', () => {
+      clearStage();
+      setStageLock(true);
+      const wrap = el('div', '');
+      wrap.style.cssText = 'position:relative;width:100%;height:100%;display:flex;flex-direction:column;';
+
+      const backBtn = el('button', 'playlist-back-btn', '← Игры');
+      backBtn.style.cssText = 'position:absolute;top:10px;left:10px;z-index:20;background:rgba(10,14,28,0.82);backdrop-filter:blur(8px);';
+      backBtn.addEventListener('click', renderGamesHub);
+
+      const frame = document.createElement('iframe');
+      frame.src = CHIN_GAME_URL;
+      frame.allow = 'autoplay; fullscreen';
+      frame.style.cssText = 'width:100%;height:100%;border:none;border-radius:16px;background:#000;';
+
+      wrap.append(backBtn, frame);
+      stageContent.appendChild(wrap);
+    });
+
     });
     tileChin.style.borderRadius = '999px';
     tileChin.style.flexDirection = 'row';
