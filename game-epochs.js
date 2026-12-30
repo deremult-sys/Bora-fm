@@ -1145,7 +1145,7 @@
         const st = d.stalactite;
         if (st.active) {
           const sx = st.x * W;
-          const sy = st.y
+         
           const sy = st.y * H;
           ctx.save();
           ctx.beginPath();
