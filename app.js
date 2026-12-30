@@ -2877,6 +2877,24 @@
             ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
             ctx.fill();
           }
+                } else if (mode === 'chin') {
+          const orbitR = 24 + Math.sin(t * 2) * 3;
+          ctx.strokeStyle = '#FF4D6D';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.ellipse(w * 0.5, h * 0.5, orbitR * 1.6, orbitR * 0.65, Math.sin(t * 0.6) * 0.15, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = '22px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🪐', w * 0.5, h * 0.5 + Math.sin(t * 2.5) * 3);
+          ctx.font = '15px sans-serif';
+          ctx.fillText('📄', w * 0.25, h * 0.45 + Math.cos(t * 3) * 5);
+          ctx.fillText('🥩', w * 0.75, h * 0.55 + Math.sin(t * 3) * 5);
+
         } else {
           const r = 22 + Math.sin(t * 2.5) * 4;
           ctx.strokeStyle = accent;
@@ -3021,11 +3039,32 @@
       }
     });
 
-    grid.append(tileEvo, tileDuo, tileBam, tileLucy);
+        grid.append(tileEvo, tileDuo, tileBam, tileLucy);
 
-     
-    hub.append(topTitle, grid);
+    // 5-я игра сверху — вытянутый овал «ЧИНУШ»
+    const CHIN_GAME_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-games' + SLASH;
+    const tileChin = makeGameTile('ЧИНУШ', 'chin', 0, '#FF4D6D', () => {
+      window.open(CHIN_GAME_URL, '_blank', 'noopener');
+    });
+    tileChin.style.borderRadius = '999px';
+    tileChin.style.flexDirection = 'row';
+    tileChin.style.justifyContent = 'space-between';
+    tileChin.style.padding = '8px 20px';
+    tileChin.style.width = '100%';
+    tileChin.style.minHeight = '76px';
+
+    const chinCanvas = tileChin.querySelector('canvas');
+    if (chinCanvas) chinCanvas.style.cssText = 'width:110px;height:58px;display:block;border-radius:999px;flex-shrink:0;';
+
+    const chinTitle = tileChin.querySelectorAll('div')[0];
+    if (chinTitle) chinTitle.style.marginTop = '0';
+
+    const chinSub = tileChin.querySelectorAll('div')[1];
+    if (chinSub) chinSub.textContent = 'Планета Бюрократия';
+
+    hub.append(topTitle, tileChin, grid);
     stageContent.appendChild(hub);
+
   }
    
 
