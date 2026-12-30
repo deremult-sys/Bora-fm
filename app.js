@@ -3060,7 +3060,7 @@
 
       wrap.append(backBtn, frame);
       stageContent.appendChild(wrap);
-    });
+
 
     });
     tileChin.style.borderRadius = '999px';
