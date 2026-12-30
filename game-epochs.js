@@ -69,14 +69,14 @@
       introVideo: null,
       outroVideo: null,
       music: 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'game3.m4a',
-      rooms: [
-        { bg: 'cave_bg1.jpg', mob: 'mob1.png', hit: 'mob1_hit.png', label: 'ПАУК', speed: 1.35, vidOut: 'vid_mob1_out.mp4', vidRun: 'vid_run1.mp4' },
-        { bg: 'cave_bg2.jpg', mob: 'mob2.png', hit: 'mob2_hit.png', label: 'КОБРА', speed: 1.65, vidOut: 'vid_mob2_out.mp4', vidRun: 'vid_run2.mp4' },
-        { bg: 'cave_bg3.jpg', mob: 'mob3.png', hit: 'mob3_hit.png', label: 'СКОРПИОН', speed: 1.9, vidOut: 'vid_mob3_out.mp4', vidRun: 'vid_run3.mp4' },
-        { bg: 'cave_bg4.jpg', mob: 'mob4.png', hit: 'mob4_hit.png', label: 'ЖУК-НОСОРОГ', speed: 1.5, vidOut: 'vid_mob4_out.mp4', vidRun: 'vid_run4.mp4' },
-        { bg: 'cave_bg5.jpg', mob: 'mob5.png', hit: 'mob5_hit.png', label: 'ПЕЩЕРНАЯ КРЫСА', speed: 2.2, vidOut: 'vid_mob5_out.mp4', vidRun: 'vid_run5.mp4' }
+            rooms: [
+        { bg: 'cave_bg1.jpg', mob: 'mob1.png', hit: 'mob1_hit.png', label: 'ПАУК', hp: 8, speed: 1.45, vidOut: 'vid_mob5_out.mp4', vidRun: 'vid_run5.mp4' },
+        { bg: 'cave_bg2.jpg', mob: 'mob2.png', hit: 'mob2_hit.png', label: 'КОБРА', hp: 9, speed: 1.75, vidOut: 'vid_mob2_out.mp4', vidRun: 'vid_run2.mp4' },
+        { bg: 'cave_bg3.jpg', mob: 'mob3.png', hit: 'mob3_hit.png', label: 'СКОРПИОН', hp: 10, speed: 2.0, vidOut: 'vid_mob3_out.mp4', vidRun: 'vid_run3.mp4' },
+        { bg: 'cave_bg4.jpg', mob: 'mob4.png', hit: 'mob4_hit.png', label: 'ЖУК-НОСОРОГ', hp: 11, speed: 1.65, vidOut: 'vid_mob4_out.mp4', vidRun: 'vid_run4.mp4' },
+        { bg: 'cave_bg5.jpg', mob: 'mob5.png', hit: 'mob5_hit.png', label: 'ПЕЩЕРНАЯ КРЫСА', hp: 12, speed: 2.3, vidOut: 'vid_mob1_out.mp4', vidRun: 'vid_run1.mp4' }
       ]
-    }
+ }
   ];
 
   const HERO_FILES = {
@@ -242,12 +242,33 @@
     }
 
     containerEl.innerHTML = `
-      <div class="ep-wrap" style="position:relative;width:100%;height:100%;overflow:hidden;background:#0d0b14;user-select:none;-webkit-user-select:none;touch-action:none;">
+           <div class="ep-wrap" style="position:relative;width:100%;height:100%;overflow:hidden;background:#0d0b14;user-select:none;-webkit-user-select:none;touch-action:none;">
         <canvas id="ep-canvas" style="display:block;width:100%;height:100%;"></canvas>
-        <div style="position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:5;">
-          <button id="ep-back" style="pointer-events:auto;background:rgba(15,18,28,0.75);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:6px 12px;font-size:13px;font-weight:700;">← Игры</button>
-          <div id="ep-hud" style="background:rgba(15,18,28,0.75);border:1px solid rgba(245,176,65,0.35);border-radius:12px;padding:5px 12px;color:#f5b041;font-size:11px;font-weight:800;text-align:center;">ЭПОХА I</div>
-          <button id="ep-mute" style="pointer-events:auto;background:rgba(15,18,28,0.75);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:6px 10px;font-size:14px;">🔊</button>
+        <div style="position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:5;gap:6px;">
+          <button id="ep-back" style="pointer-events:auto;background:rgba(15,18,28,0.78);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:6px 10px;font-size:12px;font-weight:700;">← Игры</button>
+          <div id="ep-hud" style="flex:1;background:rgba(15,18,28,0.78);border:1px solid rgba(245,176,65,0.35);border-radius:12px;padding:5px 8px;color:#f5b041;font-size:11px;font-weight:800;text-align:center;">ЭПОХА I</div>
+          <button id="ep-pause" style="pointer-events:auto;background:rgba(15,18,28,0.78);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:6px 10px;font-size:13px;">⏸</button>
+          <button id="ep-mute" style="pointer-events:auto;background:rgba(15,18,28,0.78);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:6px 10px;font-size:13px;">🔊</button>
+        </div>
+
+        <div id="ep-video-layer" style="display:none;position:absolute;inset:0;background:#000;z-index:15;flex-direction:column;align-items:center;justify-content:center;">
+          <video id="ep-video" playsinline webkit-playsinline style="width:100%;height:100%;object-fit:cover;"></video>
+          <button id="ep-skip-vid" style="position:absolute;bottom:24px;right:18px;background:rgba(15,18,28,0.72);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:12px;padding:8px 16px;font-size:13px;font-weight:700;">Пропустить ⏭</button>
+        </div>
+
+        <div id="ep-pause-overlay" style="display:none;position:absolute;inset:0;background:rgba(10,10,18,0.86);flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:12;">
+          <div style="color:#f5b041;font-size:26px;font-weight:900;margin-bottom:10px;">ПАУЗА</div>
+          <div style="color:#cbd5e1;font-size:13px;margin-bottom:20px;">Игра приостановлена</div>
+          <button id="ep-resume-btn" style="background:linear-gradient(135deg,#f5b041,#e67e22);color:#111;border:none;border-radius:16px;padding:13px 34px;font-size:16px;font-weight:900;margin-bottom:10px;">ПРОДОЛЖИТЬ</button>
+          <button id="ep-menu-btn" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:14px;padding:10px 24px;font-size:13px;font-weight:700;">Выбор уровня</button>
+        </div>
+
+        <div id="ep-wip-overlay" style="display:none;position:absolute;inset:0;background:radial-gradient(circle at 50% 35%, rgba(35,28,55,0.92), rgba(10,10,18,0.97));flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:13;">
+          <img src="${HERO_FILES.win}" style="width:140px;height:140px;object-fit:contain;margin-bottom:10px;" />
+          <div style="color:#4ade80;font-size:12px;font-weight:800;letter-spacing:1.4px;margin-bottom:4px;">ПОБЕДА В ПЕЩЕРНОМ ЛАБИРИНТЕ!</div>
+          <div style="color:#fff;font-size:22px;font-weight:900;margin-bottom:10px;">СЛЕДУЮЩИЕ УРОВНИ В ПРОЦЕССЕ</div>
+          <div id="ep-wip-score" style="color:#f5b041;font-size:15px;font-weight:800;margin-bottom:18px;">Счёт: 0</div>
+          <button id="ep-wip-menu" style="background:linear-gradient(135deg,#f5b041,#e67e22);color:#111;border:none;border-radius:16px;padding:13px 30px;font-size:15px;font-weight:900;">К ВЫБОРУ УРОВНЕЙ</button>
         </div>
 
         <div id="ep-video-layer" style="display:none;position:absolute;inset:0;background:#000;z-index:15;flex-direction:column;align-items:center;justify-content:center;">
@@ -274,11 +295,15 @@
       </div>
     `;
 
-    canvas = containerEl.querySelector('#ep-canvas');
+        canvas = containerEl.querySelector('#ep-canvas');
     ctx = canvas.getContext('2d');
     const hudEl = containerEl.querySelector('#ep-hud');
     const overlay = containerEl.querySelector('#ep-start-overlay');
     const muteBtn = containerEl.querySelector('#ep-mute');
+    const pauseBtn = containerEl.querySelector('#ep-pause');
+    const pauseOverlay = containerEl.querySelector('#ep-pause-overlay');
+    const wipOverlay = containerEl.querySelector('#ep-wip-overlay');
+    const wipScoreEl = containerEl.querySelector('#ep-wip-score');
     const lvlListEl = containerEl.querySelector('#ep-lvl-list');
     const videoLayer = containerEl.querySelector('#ep-video-layer');
     const videoEl = containerEl.querySelector('#ep-video');
@@ -312,7 +337,6 @@
       const p = videoEl.play();
       if (p && p.catch) {
         p.catch(() => {
-          // Если автовоспроизведение со звуком заблокировано iOS, пробуем без звука
           videoEl.muted = true;
           videoEl.play().catch(() => finishVideoSequence());
         });
@@ -347,6 +371,38 @@
     }
     bindLevelButtons();
 
+    function setPaused(val) {
+      state.pausedByUser = val;
+      pauseOverlay.style.display = val ? 'flex' : 'none';
+      pauseBtn.textContent = val ? '▶' : '⏸';
+      if (gameAudio) {
+        if (val) gameAudio.pause();
+        else if (isMusicOn && !state.pausedForVideo) gameAudio.play().catch(() => {});
+      }
+    }
+
+    pauseBtn.onclick = () => {
+      if (!state.running || state.pausedForVideo) return;
+      setPaused(!state.pausedByUser);
+    };
+    containerEl.querySelector('#ep-resume-btn').onclick = () => setPaused(false);
+    containerEl.querySelector('#ep-menu-btn').onclick = () => {
+      setPaused(false);
+      state.running = false;
+      stopMusic();
+      lvlListEl.innerHTML = buildLevelButtonsHTML();
+      bindLevelButtons();
+      overlay.style.display = 'flex';
+    };
+    containerEl.querySelector('#ep-wip-menu').onclick = () => {
+      wipOverlay.style.display = 'none';
+      state.running = false;
+      stopMusic();
+      lvlListEl.innerHTML = buildLevelButtonsHTML();
+      bindLevelButtons();
+      overlay.style.display = 'flex';
+    };
+
     containerEl.querySelector('#ep-back').onclick = () => {
       unmount();
       onExit();
@@ -357,7 +413,7 @@
       muteBtn.textContent = isMusicOn ? '🔊' : '🔇';
       videoEl.muted = !isMusicOn;
       if (gameAudio) {
-        if (isMusicOn) gameAudio.play().catch(() => {});
+        if (isMusicOn && !state.pausedByUser) gameAudio.play().catch(() => {});
         else gameAudio.pause();
       }
     };
@@ -379,6 +435,7 @@
     const state = {
       running: false,
       pausedForVideo: false,
+      pausedByUser: false,
       epochIdx: 0,
       stage: 1,
       hits: 0,
@@ -420,10 +477,13 @@
       },
       dungeon: {
         roomIdx: 0,
-        mobHp: 3,
+        mobMaxHp: 8,
+        mobHp: 8,
         mobX: 0.5,
         mobDir: 1,
         mobHurtTimer: 0,
+        shootCooldown: 170,
+        stalactiteRespawn: 0,
         stalactite: { active: true, x: 0.5, y: 0.14, falling: false, vy: 0 }
       },
       projectiles: [],
@@ -461,20 +521,23 @@
     function setupDungeonRoom(rIdx) {
       const ep = EPOCHS[state.epochIdx];
       state.dungeon.roomIdx = rIdx % ep.rooms.length;
-      state.dungeon.mobHp = 3;
+      const room = ep.rooms[state.dungeon.roomIdx];
+      state.dungeon.mobMaxHp = room.hp || 8;
+      state.dungeon.mobHp = state.dungeon.mobMaxHp;
       state.dungeon.mobX = 0.5;
       state.dungeon.mobDir = Math.random() < 0.5 ? 1 : -1;
       state.dungeon.mobHurtTimer = 0;
+      state.dungeon.shootCooldown = 165;
+      state.dungeon.stalactiteRespawn = 0;
       const stX = 0.28 + Math.random() * 0.44;
       state.dungeon.stalactite = { active: true, x: stX, y: 0.14, falling: false, vy: 0 };
       state.projectiles = [];
       state.enemyShots = [];
-      const room = ep.rooms[state.dungeon.roomIdx];
       addPopup(0.5, 0.36, `ЗАЛ ${state.dungeon.roomIdx + 1}/5: ${room.label}`, '#f5b041');
     }
 
     function throwStone(aimDx, aimDy, isCombo) {
-      if (state.pausedForVideo) return;
+      if (state.pausedForVideo || state.pausedByUser) return;
       const h = state.hero;
       if (h.stunTimer > 0) return;
       if (isCombo && h.stones < 2) isCombo = false;
@@ -516,7 +579,7 @@
 
     canvas.addEventListener('touchstart', e => {
       e.preventDefault();
-      if (!state.running || state.pausedForVideo) return;
+      if (!state.running || state.pausedForVideo || state.pausedByUser) return;
       const rect = canvas.getBoundingClientRect();
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
@@ -586,7 +649,7 @@
 
     let mouseDown = false;
     canvas.addEventListener('mousedown', e => {
-      if (!state.running || state.pausedForVideo) return;
+      if (!state.running || state.pausedForVideo || state.pausedByUser) return;
       mouseDown = true;
       const rect = canvas.getBoundingClientRect();
       const tx = e.clientX - rect.left;
@@ -667,25 +730,27 @@
 
       if (d.mobHp <= 0) {
         state.projectiles = [];
+        state.enemyShots = [];
         state.hero.winAnim = 40;
         playSfx('stageup');
         stopMusic();
         const vidOutUrl = ep.dir + '/' + room.vidOut;
         const vidRunUrl = ep.dir + '/' + room.vidRun;
         playVideoSequence([vidOutUrl, vidRunUrl], () => {
-          startMusic(ep.music);
           if (d.roomIdx + 1 < ep.rooms.length) {
+            startMusic(ep.music);
             setupDungeonRoom(d.roomIdx + 1);
           } else {
-            addPopup(0.5, 0.35, 'ЛАБИРИНТ ПРОЙДЕН!', '#4ade80');
-            startEpoch(0, false);
+            state.running = false;
+            wipScoreEl.textContent = `Набрано очков: ${state.score}`;
+            wipOverlay.style.display = 'flex';
           }
         });
       }
     }
 
     function update() {
-      if (!state.running || state.pausedForVideo) return;
+      if (!state.running || state.pausedForVideo || state.pausedByUser) return;
       const ep = EPOCHS[state.epochIdx];
       const h = state.hero;
 
@@ -731,7 +796,22 @@
         if (d.mobX > 0.74) { d.mobX = 0.74; d.mobDir = -1; }
         if (d.mobX < 0.26) { d.mobX = 0.26; d.mobDir = 1; }
 
-        // Падение сбитого сталактита
+        if (!d.stalactite.active) {
+          d.stalactiteRespawn++;
+          if (d.stalactiteRespawn >= 360) {
+            d.stalactiteRespawn = 0;
+            d.stalactite = { active: true, x: 0.24 + Math.random() * 0.52, y: 0.14, falling: false, vy: 0 };
+            addPopup(d.stalactite.x, 0.18, 'НОВЫЙ СТАЛАКТИТ!', '#7dd3fc');
+          }
+        }
+
+        d.shootCooldown--;
+        if (d.shootCooldown <= 0 && d.mobHurtTimer <= 0) {
+          d.shootCooldown = Math.max(115, 210 - d.roomIdx * 20);
+          const dx = (h.x - d.mobX) * 0.013;
+          state.enemyShots.push({ x: d.mobX, y: 0.48, vx: dx, vy: 0.0072 });
+        }
+
         const st = d.stalactite;
         if (st.active && st.falling) {
           st.vy += 0.0014;
@@ -740,8 +820,8 @@
             st.active = false;
             st.falling = false;
             addParticles(st.x, 0.46, '#94a3b8', 22);
-            if (Math.abs(st.x - d.mobX) < 0.16) {
-              damageDungeonMob(3, 'ОБВАЛ! ×3 УРОН!');
+            if (Math.abs(st.x - d.mobX) < 0.17) {
+              damageDungeonMob(3, 'ОБВАЛ! -3 УРОНА!');
             } else {
               playSfx('block');
               addPopup(st.x, 0.44, 'МИМО!', '#cbd5e1');
@@ -749,22 +829,19 @@
           }
         }
 
-        // Полёт камней Люси в пещере
         for (let i = state.projectiles.length - 1; i >= 0; i--) {
           const p = state.projectiles[i];
           p.x += p.vx;
           p.y += p.vy;
           p.scale = Math.max(0.38, 0.38 + (p.y - 0.15) * 0.95);
 
-          // 1. Попадание в существо (по центру y ~ 0.47)
           if (p.y <= 0.51 && p.y >= 0.41 && Math.abs(p.x - d.mobX) < 0.11) {
             const dmg = p.combo ? 2 : 1;
             state.projectiles.splice(i, 1);
-            damageDungeonMob(dmg, p.combo ? 'СУПЕР-УДАР! -2' : `ПОПАЛ! (${Math.max(0, d.mobHp - dmg)}/3)`);
+            damageDungeonMob(dmg, p.combo ? 'СУПЕР-УДАР! -2' : `ПОПАЛ! (${Math.max(0, d.mobHp - dmg)}/${d.mobMaxHp})`);
             continue;
           }
 
-          // 2. Попадание в сталактит на потолке (y <= 0.19)
           if (st.active && !st.falling && p.y <= 0.20 && Math.abs(p.x - st.x) < 0.09) {
             st.falling = true;
             st.vy = 0.006;
@@ -780,6 +857,22 @@
           }
         }
 
+        for (let i = state.enemyShots.length - 1; i >= 0; i--) {
+          const s = state.enemyShots[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          if (Math.abs(s.x - h.x) < 0.08 && Math.abs(s.y - h.y) < 0.06) {
+            h.stunTimer = 65;
+            state.shake = 7;
+            playSfx('hurt');
+            addParticles(h.x, h.y, '#ef4444', 14);
+            addPopup(h.x, h.y - 0.08, 'ОГЛУШЁН!', '#f87171');
+            state.enemyShots.splice(i, 1);
+            continue;
+          }
+          if (s.y > 1.05) state.enemyShots.splice(i, 1);
+        }
+
         for (let i = state.particles.length - 1; i >= 0; i--) {
           const pt = state.particles[i];
           pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.14; pt.life--;
@@ -790,7 +883,7 @@
           if (state.popups[i].life <= 0) state.popups.splice(i, 1);
         }
 
-        hudEl.textContent = `ПЕЩЕРА ${d.roomIdx + 1}/5 · ${room.label} (${d.mobHp}/3 ❤️)`;
+        hudEl.textContent = `ПЕЩЕРА ${d.roomIdx + 1}/5 · ${room.label} (${d.mobHp}/${d.mobMaxHp})`;
         return;
       }
 
@@ -978,7 +1071,6 @@
           ctx.fillRect(0, 0, W, H);
         }
 
-        // Сталактит на потолке (мишень для мгновенного обвала)
         const st = d.stalactite;
         if (st.active) {
           const sx = st.x * W;
@@ -997,7 +1089,6 @@
           ctx.restore();
         }
 
-        // Пещерный монстр (стойка или кадр шока при попадании)
         const mFile = d.mobHurtTimer > 0 ? room.hit : room.mob;
         const mImg = getImg(ep.dir + '/' + mFile);
         if (mImg && mImg.complete) {
@@ -1010,13 +1101,15 @@
           ctx.restore();
         }
 
-        // Полоска здоровья монстра (3 сердечка/камня)
-        for (let i = 0; i < 3; i++) {
-          ctx.beginPath();
-          ctx.arc(d.mobX * W + (i - 1) * 18, 0.31 * H, 6, 0, Math.PI * 2);
-          ctx.fillStyle = i < d.mobHp ? '#ef4444' : 'rgba(255,255,255,0.2)';
-          ctx.fill();
-        }
+        // Полоска здоровья монстра
+        const barW = 86;
+        const barH = 8;
+        const bx = d.mobX * W - barW * 0.5;
+        const by = 0.29 * H;
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(bx - 2, by - 2, barW + 4, barH + 4);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(bx, by, barW * (d.mobHp / d.mobMaxHp), barH);
       } else {
         const bgImg = getImg(ep.dir + '/bg_' + state.stage + '.jpg');
         if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
@@ -1053,19 +1146,19 @@
           ctx.drawImage(kImg, -kw * 0.5, -kw * 0.65, kw, kw);
           ctx.restore();
         }
-
-        state.enemyShots.forEach(s => {
-          ctx.beginPath();
-          ctx.arc(s.x * W, s.y * H, 10, 0, Math.PI * 2);
-          ctx.fillStyle = '#ef4444';
-          ctx.fill();
-          ctx.strokeStyle = '#fde047';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        });
       }
 
-      // Летящие камни Люси (общие для всех режимов)
+      // Ответные снаряды вратаря и пещерных монстров
+      state.enemyShots.forEach(s => {
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, 10, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
       state.projectiles.forEach(p => {
         const r = (p.combo ? 16 : 11) * p.scale;
         ctx.beginPath();
@@ -1079,7 +1172,6 @@
         ctx.fill();
       });
 
-      // Люси на переднем плане (все 16 3D-кадров)
       const h = state.hero;
       let hFile = HERO_FILES.idle;
       if (h.stunTimer > 0) {
@@ -1145,8 +1237,6 @@
         ctx.beginPath();
         ctx.arc(st.cx, st.cy, 18, 0, Math.PI * 2);
         ctx.fillStyle = idx === 0
-
-                ctx.fillStyle = idx === 0
           ? 'rgba(56,189,248,0.55)'
           : (st.pulledDown ? 'rgba(249,115,22,0.8)' : 'rgba(245,176,65,0.65)');
         ctx.fill();
@@ -1195,6 +1285,3 @@
 
   window.BoraEpochsGame = { mount, unmount };
 })();
-
-
-        
