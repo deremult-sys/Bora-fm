@@ -3,10 +3,30 @@
 
   const SLASH = '/';
   const AUDIO_USER = 'deremult-sys';
+  const STORAGE_KEY = 'bora_epochs_unlocked_v1';
+
+  function getUnlockedLevel() {
+    try {
+      const v = parseInt(localStorage.getItem(STORAGE_KEY) || '1', 10);
+      return isNaN(v) || v < 1 ? 1 : v;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  function unlockLevel(lvl) {
+    try {
+      const cur = getUnlockedLevel();
+      if (lvl > cur) localStorage.setItem(STORAGE_KEY, String(lvl));
+    } catch (_) {}
+  }
+
   const EPOCHS = [
     {
       id: 1,
+      mode: 'build',
       name: 'ЭПОХА I · ПОЛЯНА ЛЮСИ',
+      shortName: '1. Поляна Люси',
       dir: 'epoch1',
       music: 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'game1.m4a',
       stageHits: [8, 10, 12],
@@ -21,7 +41,9 @@
     },
     {
       id: 2,
+      mode: 'build',
       name: 'ЭПОХА II · ДРЕВНИЙ ЕГИПЕТ',
+      shortName: '2. Древний Египет',
       dir: 'epoch2',
       music: 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'game2.m4a',
       stageHits: [11, 13, 15],
@@ -39,8 +61,15 @@
   const HERO_FILES = {
     cover: 'epoch1/hero_cover.png',
     idle: 'epoch1/hero_idle.png',
+    taunt: 'epoch1/hero_taunt.png',
+    win: 'epoch1/hero_win.png',
+    stun: 'epoch1/hero_stun.png',
     run: ['epoch1/hero_run1.png', 'epoch1/hero_run2.png', 'epoch1/hero_run3.png', 'epoch1/hero_run4.png'],
-    throw: 'epoch1/hero_throw.png'
+    leanL: ['epoch1/hero_lean_l1.png', 'epoch1/hero_lean_l2.png'],
+    leanR: ['epoch1/hero_lean_r1.png', 'epoch1/hero_lean_r2.png'],
+    throwR: 'epoch1/hero_throw.png',
+    throwL: 'epoch1/hero_throw_l.png',
+    combo: 'epoch1/hero_combo.png'
   };
 
   let containerEl = null;
@@ -62,7 +91,12 @@
   }
 
   function preloadAssets() {
-    [HERO_FILES.cover, HERO_FILES.idle, HERO_FILES.throw, ...HERO_FILES.run].forEach(getImg);
+    [
+      HERO_FILES.cover, HERO_FILES.idle, HERO_FILES.taunt, HERO_FILES.win, HERO_FILES.stun,
+      HERO_FILES.throwR, HERO_FILES.throwL, HERO_FILES.combo,
+      ...HERO_FILES.run, ...HERO_FILES.leanL, ...HERO_FILES.leanR
+    ].forEach(getImg);
+
     EPOCHS.forEach(ep => {
       for (let i = 0; i < 4; i++) getImg(ep.dir + '/bg_' + i + '.jpg');
       [...ep.keeperAnim, ep.keeperDive, ep.keeperHit, ...ep.birdAnim, ep.birdHit].forEach(f => {
@@ -161,6 +195,22 @@
     preloadAssets();
 
     const onExit = (options && options.onExit) || function () {};
+    let selectedEpochIdx = 0;
+
+    function buildLevelButtonsHTML() {
+      const unlocked = getUnlockedLevel();
+      return EPOCHS.map((ep, idx) => {
+        const isOpen = ep.id <= unlocked;
+        const active = idx === selectedEpochIdx;
+        const bg = !isOpen
+          ? 'rgba(255,255,255,0.06)'
+          : (active ? 'linear-gradient(135deg,#f5b041,#e67e22)' : 'rgba(255,255,255,0.14)');
+        const color = !isOpen ? '#64748b' : (active ? '#111' : '#fff');
+        const border = active ? '2px solid #fde047' : '1px solid rgba(255,255,255,0.18)';
+        const label = isOpen ? ep.shortName : `🔒 ${ep.shortName}`;
+        return `<button class="ep-lvl-btn" data-idx="${idx}" data-open="${isOpen ? '1' : '0'}" style="background:${bg};color:${color};border:${border};border-radius:12px;padding:7px 12px;font-size:12px;font-weight:800;cursor:${isOpen ? 'pointer' : 'default'};">${label}</button>`;
+      }).join('');
+    }
 
     containerEl.innerHTML = `
       <div class="ep-wrap" style="position:relative;width:100%;height:100%;overflow:hidden;background:#0d0b14;user-select:none;-webkit-user-select:none;touch-action:none;">
@@ -170,17 +220,21 @@
           <div id="ep-hud" style="background:rgba(15,18,28,0.75);border:1px solid rgba(245,176,65,0.35);border-radius:12px;padding:5px 12px;color:#f5b041;font-size:12px;font-weight:800;text-align:center;">ЭПОХА I</div>
           <button id="ep-mute" style="pointer-events:auto;background:rgba(15,18,28,0.75);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:6px 10px;font-size:14px;">🔊</button>
         </div>
-        <div id="ep-start-overlay" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 35%, rgba(35,28,55,0.88), rgba(10,10,18,0.96));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:10;">
-          <img src="${HERO_FILES.cover}" style="width:150px;height:150px;object-fit:contain;margin-bottom:10px;filter:drop-shadow(0 10px 24px rgba(245,176,65,0.4));" />
-          <div style="color:#f5b041;font-size:12px;font-weight:800;letter-spacing:1.5px;margin-bottom:4px;">BORA FM · ГАЛАКТИКА ЭПОХ</div>
-          <div style="color:#fff;font-size:24px;font-weight:900;margin-bottom:10px;">ЛЮСИ: СТЕКЛЯННЫЙ ГОРОД</div>
-          <div style="color:#cbd5e1;font-size:13px;line-height:1.45;max-width:300px;margin-bottom:18px;">
+        <div id="ep-start-overlay" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 35%, rgba(35,28,55,0.88), rgba(10,10,18,0.96));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;z-index:10;">
+          <img src="${HERO_FILES.cover}" style="width:136px;height:136px;object-fit:contain;margin-bottom:8px;" />
+          <div style="color:#f5b041;font-size:11px;font-weight:800;letter-spacing:1.5px;margin-bottom:4px;">BORA FM · ГАЛАКТИКА ЭПОХ</div>
+          <div style="color:#fff;font-size:22px;font-weight:900;margin-bottom:8px;">ЛЮСИ: СТЕКЛЯННЫЙ ГОРОД</div>
+          <div style="color:#cbd5e1;font-size:12px;line-height:1.42;max-width:300px;margin-bottom:12px;">
             <b>Левый стик</b> — бег и уклонение.<br>
-            <b>Правый стик</b> — прицел и бросок камня.<br>
-            <b>Комбо:</b> потяни правый стик <b>вниз → вверх</b> для огненного супер-броска!<br>
-            Разбивай стекло эпох и сбивай наглых летунов в небе для <b>×3 резонанса</b>.
+            <b>Правый стик</b> — прицел и бросок (левая/правая рука).<br>
+            <b>Комбо:</b> правый стик <b>вниз → вверх</b> для огненного супер-броска!<br>
+            Сбивай летунов в небе для <b>×3 резонанса</b>.
           </div>
-          <button id="ep-play-btn" style="background:linear-gradient(135deg,#f5b041,#e67e22);color:#111;border:none;border-radius:16px;padding:14px 34px;font-size:16px;font-weight:900;box-shadow:0 8px 24px rgba(245,176,65,0.4);">В БОЙ!</button>
+          <div style="color:#94a3b8;font-size:11px;font-weight:700;margin-bottom:6px;">ВЫБОР ОТКРЫТОГО УРОВНЯ:</div>
+          <div id="ep-lvl-list" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:320px;margin-bottom:16px;">
+            ${buildLevelButtonsHTML()}
+          </div>
+          <button id="ep-play-btn" style="background:linear-gradient(135deg,#f5b041,#e67e22);color:#111;border:none;border-radius:16px;padding:13px 34px;font-size:16px;font-weight:900;">В БОЙ!</button>
         </div>
       </div>
     `;
@@ -190,6 +244,19 @@
     const hudEl = containerEl.querySelector('#ep-hud');
     const overlay = containerEl.querySelector('#ep-start-overlay');
     const muteBtn = containerEl.querySelector('#ep-mute');
+    const lvlListEl = containerEl.querySelector('#ep-lvl-list');
+
+    function bindLevelButtons() {
+      lvlListEl.querySelectorAll('.ep-lvl-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (btn.getAttribute('data-open') !== '1') return;
+          selectedEpochIdx = parseInt(btn.getAttribute('data-idx'), 10) || 0;
+          lvlListEl.innerHTML = buildLevelButtonsHTML();
+          bindLevelButtons();
+        };
+      });
+    }
+    bindLevelButtons();
 
     containerEl.querySelector('#ep-back').onclick = () => {
       unmount();
@@ -209,8 +276,7 @@
     function resize() {
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = rect.width || 360;
       H = rect.height || 640;
       canvas.width = W * dpr;
@@ -223,7 +289,7 @@
     const state = {
       running: false,
       epochIdx: 0,
-      stage: 1, // 1..3
+      stage: 1,
       hits: 0,
       score: 0,
       resonanceTimer: 0,
@@ -234,8 +300,12 @@
         y: 0.78,
         vx: 0,
         stones: 2,
+        nextHand: 'R',
         rechargeTimer: 0,
         throwAnim: 0,
+        throwType: 'R',
+        winAnim: 0,
+        idleTimer: 0,
         stunTimer: 0,
         animTime: 0
       },
@@ -277,8 +347,8 @@
           y: ny * H,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd - 1.5,
-          life: 28 + Math.random() * 18,
-          maxLife: 46,
+          life: 26 + Math.random() * 16,
+          maxLife: 42,
           size: 3 + Math.random() * 5,
           color
         });
@@ -297,14 +367,22 @@
 
       const used = isCombo ? 2 : 1;
       h.stones -= used;
-      h.throwAnim = 22;
+      h.throwAnim = 24;
+      h.idleTimer = 0;
+
+      if (isCombo) {
+        h.throwType = 'COMBO';
+      } else {
+        h.throwType = h.nextHand;
+        h.nextHand = h.nextHand === 'R' ? 'L' : 'R';
+      }
 
       const angle = Math.atan2(aimDy, aimDx);
       const vx = Math.cos(angle) * 0.011;
       const vy = Math.min(-0.013, Math.sin(angle) * 0.017);
 
       state.projectiles.push({
-        x: h.x,
+        x: h.x + (h.throwType === 'L' ? -0.03 : 0.03),
         y: h.y - 0.05,
         vx,
         vy,
@@ -314,7 +392,6 @@
 
       playSfx(isCombo ? 'combo' : 'throw');
 
-      // Вратарь реагирует прыжком
       if (state.keeper.hitTimer <= 0 && state.keeper.diveTimer <= 0 && Math.random() < 0.72) {
         state.keeper.diveTimer = 28;
         state.keeper.diveDir = (h.x + vx * 22) > state.keeper.x ? 1 : -1;
@@ -391,7 +468,6 @@
     canvas.addEventListener('touchend', endTouch);
     canvas.addEventListener('touchcancel', endTouch);
 
-    // Поддержка мыши для теста на ПК
     let mouseDown = false;
     canvas.addEventListener('mousedown', e => {
       if (!state.running) return;
@@ -436,6 +512,7 @@
       state.projectiles = [];
       state.enemyShots = [];
       const ep = EPOCHS[state.epochIdx];
+      unlockLevel(ep.id);
       startMusic(ep.music);
       addPopup(0.5, 0.42, ep.name, '#f5b041');
     }
@@ -443,7 +520,7 @@
     containerEl.querySelector('#ep-play-btn').onclick = () => {
       overlay.style.display = 'none';
       state.running = true;
-      startEpoch(0);
+      startEpoch(selectedEpochIdx);
     };
 
     function update() {
@@ -458,7 +535,6 @@
       if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - 0.035);
       if (state.shake > 0) state.shake = Math.max(0, state.shake - 0.5);
 
-      // Восстановление камней (макс 2)
       if (h.stones < 2) {
         h.rechargeTimer++;
         if (h.rechargeTimer >= 95) {
@@ -470,9 +546,9 @@
       }
 
       if (h.throwAnim > 0) h.throwAnim--;
+      if (h.winAnim > 0) h.winAnim--;
       if (h.stunTimer > 0) h.stunTimer--;
 
-      // Движение Люси левым стиком
       if (h.stunTimer <= 0) {
         const moveX = sticks.left.dx;
         const moveY = sticks.left.dy;
@@ -480,13 +556,14 @@
         h.x = Math.max(0.14, Math.min(0.86, h.x + h.vx));
         h.y = Math.max(0.68, Math.min(0.86, h.y + moveY * 0.0055));
         if (Math.abs(moveX) > 0.12 || Math.abs(moveY) > 0.12) {
-          h.animTime += 0.22;
+          h.animTime += 0.24;
+          h.idleTimer = 0;
         } else {
           h.animTime = 0;
+          h.idleTimer++;
         }
       }
 
-      // Движение Вратаря
       k.animTime += 0.12;
       if (k.hitTimer > 0) {
         k.hitTimer--;
@@ -499,7 +576,6 @@
         if (k.x < 0.26) { k.x = 0.26; k.dir = 1; }
       }
 
-            // Ответный бросок стража (только на эпохах, где включён canShoot)
       if (ep.canShoot) {
         k.shootCooldown--;
         if (k.shootCooldown <= 0 && k.hitTimer <= 0) {
@@ -509,9 +585,6 @@
         }
       }
 
-      
-
-      // Птица / Птеродактель на 2-м плане
       if (!b.active) {
         b.spawnTimer--;
         if (b.spawnTimer <= 0) {
@@ -541,18 +614,17 @@
         }
       }
 
-      // Полёт камней Люси
       for (let i = state.projectiles.length - 1; i >= 0; i--) {
         const p = state.projectiles[i];
         p.x += p.vx;
         p.y += p.vy;
         p.scale = Math.max(0.38, 0.38 + (p.y - 0.15) * 0.95);
 
-        // Проверка попадания в летуна
         if (b.active && b.hitTimer <= 0 && Math.abs(p.x - b.x) < 0.09 && Math.abs(p.y - b.y) < 0.07) {
           b.hitTimer = 55;
-          state.resonanceTimer = 600; // 10 сек x3 урон
+          state.resonanceTimer = 600;
           h.stones = 2;
+          h.winAnim = 36;
           state.score += 300;
           state.shake = 7;
           playSfx('bird');
@@ -562,12 +634,10 @@
           continue;
         }
 
-        // Проверка перехвата вратарём (на уровне y ~ 0.48)
         if (p.y <= 0.50 && p.y >= 0.43 && k.hitTimer <= 0) {
           const blockW = k.diveTimer > 0 ? 0.14 : 0.095;
           if (Math.abs(p.x - k.x) < blockW) {
             if (p.combo) {
-              // Комбо-бросок сбивает вратаря с ног!
               k.hitTimer = 75;
               k.diveTimer = 0;
               state.shake = 8;
@@ -584,7 +654,6 @@
           }
         }
 
-        // Попадание в Стеклянный город (y <= 0.33)
         if (p.y <= 0.33) {
           const mult = (state.resonanceTimer > 0 ? 3 : 1) * (p.combo ? 2 : 1);
           state.hits += mult;
@@ -599,13 +668,16 @@
           if (state.hits >= goalHits) {
             state.hits = 0;
             state.flashAlpha = 0.85;
+            h.winAnim = 48;
             playSfx('stageup');
             if (state.stage < 3) {
               state.stage++;
               addPopup(0.5, 0.32, 'ГОРОД ПРЕОБРАЗИЛСЯ! (' + state.stage + '/3)', '#fde047');
             } else {
-              addPopup(0.5, 0.32, 'ЭПОХА ЗАВЕРШЕНА!', '#4ade80');
-              startEpoch(state.epochIdx + 1);
+              const nextIdx = (state.epochIdx + 1) % EPOCHS.length;
+              unlockLevel(EPOCHS[nextIdx].id);
+              addPopup(0.5, 0.32, 'ЭПОХА ОТКРЫТА!', '#4ade80');
+              startEpoch(nextIdx);
             }
           }
           continue;
@@ -616,7 +688,6 @@
         }
       }
 
-      // Ответные снаряды стража
       for (let i = state.enemyShots.length - 1; i >= 0; i--) {
         const s = state.enemyShots[i];
         s.x += s.vx;
@@ -633,7 +704,6 @@
         if (s.y > 1.05) state.enemyShots.splice(i, 1);
       }
 
-      // Частицы и всплывающий текст
       for (let i = state.particles.length - 1; i >= 0; i--) {
         const pt = state.particles[i];
         pt.x += pt.vx;
@@ -661,7 +731,6 @@
         ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
       }
 
-      // 1. Фон эпохи и текущая стадия города (bg_1 -> bg_2 -> bg_3)
       const bgImg = getImg(ep.dir + '/bg_' + state.stage + '.jpg');
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         ctx.drawImage(bgImg, 0, 0, W, H);
@@ -670,7 +739,6 @@
         ctx.fillRect(0, 0, W, H);
       }
 
-      // 2. Птица / Птеродактель на 2-м плане
       const b = state.bird;
       if (b.active) {
         const bFile = b.hitTimer > 0 ? ep.birdHit : ep.birdAnim[Math.floor(b.animTime) % ep.birdAnim.length];
@@ -685,7 +753,6 @@
         }
       }
 
-      // 3. Вратарь в центральном круге
       const k = state.keeper;
       let kFile = ep.keeperAnim[Math.floor(k.animTime) % ep.keeperAnim.length];
       if (k.hitTimer > 0) kFile = ep.keeperHit;
@@ -700,7 +767,6 @@
         ctx.restore();
       }
 
-      // 4. Ответные снаряды вратаря
       state.enemyShots.forEach(s => {
         ctx.beginPath();
         ctx.arc(s.x * W, s.y * H, 10, 0, Math.PI * 2);
@@ -711,37 +777,54 @@
         ctx.stroke();
       });
 
-        // 5. Летящие камни Люси
-    state.projectiles.forEach(p => {
-      const r = (p.combo ? 16 : 11) * p.scale;
-      ctx.beginPath();
-      ctx.arc(p.x * W, p.y * H, r * 1.65, 0, Math.PI * 2);
-      ctx.fillStyle = p.combo ? 'rgba(239, 68, 68, 0.32)' : 'rgba(253, 224, 71, 0.28)';
-      ctx.fill();
+      state.projectiles.forEach(p => {
+        const r = (p.combo ? 16 : 11) * p.scale;
+        ctx.beginPath();
+        ctx.arc(p.x * W, p.y * H, r * 1.65, 0, Math.PI * 2);
+        ctx.fillStyle = p.combo ? 'rgba(239, 68, 68, 0.32)' : 'rgba(253, 224, 71, 0.28)';
+        ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(p.x * W, p.y * H, r, 0, Math.PI * 2);
-      ctx.fillStyle = p.combo ? '#f97316' : '#f5b041';
-      ctx.fill();
-    });
+        ctx.beginPath();
+        ctx.arc(p.x * W, p.y * H, r, 0, Math.PI * 2);
+        ctx.fillStyle = p.combo ? '#f97316' : '#f5b041';
+        ctx.fill();
+      });
 
-
-      // 6. Люси на переднем плане
+      // 6. Полная 16-кадровая 3D-анимация Люси
       const h = state.hero;
       let hFile = HERO_FILES.idle;
-      if (h.throwAnim > 0) hFile = HERO_FILES.throw;
-      else if (h.animTime > 0) hFile = HERO_FILES.run[Math.floor(h.animTime) % HERO_FILES.run.length];
+      if (h.stunTimer > 0) {
+        hFile = HERO_FILES.stun;
+      } else if (h.throwAnim > 0) {
+        if (h.throwType === 'COMBO') hFile = HERO_FILES.combo;
+        else if (h.throwType === 'L') hFile = HERO_FILES.throwL;
+        else hFile = HERO_FILES.throwR;
+      } else if (h.winAnim > 0) {
+        hFile = HERO_FILES.win;
+      } else if (h.animTime > 0) {
+        if (sticks.left.dx < -0.35) {
+          hFile = HERO_FILES.leanL[Math.floor(h.animTime) % HERO_FILES.leanL.length];
+        } else if (sticks.left.dx > 0.35) {
+          hFile = HERO_FILES.leanR[Math.floor(h.animTime) % HERO_FILES.leanR.length];
+        } else {
+          hFile = HERO_FILES.run[Math.floor(h.animTime) % HERO_FILES.run.length];
+        }
+      } else if (h.idleTimer > 160 && Math.floor(h.idleTimer / 45) % 3 === 0) {
+        hFile = HERO_FILES.taunt;
+      }
+
       const hImg = getImg(hFile);
-      if (hImg && hImg.complete) {
-        const hw = W * 0.34;
-        const jumpOffset = h.throwAnim > 0 ? -Math.sin((h.throwAnim / 22) * Math.PI) * 24 : 0;
+      if (hImg && hImg.complete && hImg.naturalWidth > 0) {
+        const hw = W * 0.35;
+        let jumpOffset = 0;
+        if (h.throwAnim > 0) jumpOffset = -Math.sin((h.throwAnim / 24) * Math.PI) * 26;
+        else if (h.winAnim > 0) jumpOffset = -Math.abs(Math.sin((h.winAnim / 12) * Math.PI)) * 18;
         ctx.save();
-        if (h.stunTimer > 0 && Math.floor(h.stunTimer / 4) % 2 === 0) ctx.globalAlpha = 0.45;
+        if (h.stunTimer > 0 && Math.floor(h.stunTimer / 4) % 2 === 0) ctx.globalAlpha = 0.55;
         ctx.drawImage(hImg, h.x * W - hw * 0.5, h.y * H - hw * 0.65 + jumpOffset, hw, hw);
         ctx.restore();
       }
 
-      // Индикатор 2 камней под Люси
       for (let i = 0; i < 2; i++) {
         ctx.beginPath();
         ctx.arc(h.x * W + (i === 0 ? -16 : 16), h.y * H + W * 0.13, 6, 0, Math.PI * 2);
@@ -749,7 +832,6 @@
         ctx.fill();
       }
 
-      // 7. Линия прицела правого стика
       if (sticks.right.id !== null && (Math.abs(sticks.right.dx) > 0.1 || Math.abs(sticks.right.dy) > 0.1)) {
         ctx.save();
         ctx.strokeStyle = sticks.right.pulledDown ? '#f97316' : 'rgba(245,176,65,0.75)';
@@ -762,7 +844,6 @@
         ctx.restore();
       }
 
-      // 8. Отрисовка двух виртуальных стиков при касании
       [sticks.left, sticks.right].forEach((st, idx) => {
         if (st.id === null) return;
         ctx.save();
@@ -779,7 +860,6 @@
         ctx.restore();
       });
 
-      // 9. Частицы и всплывающие очки
       state.particles.forEach(pt => {
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         ctx.fillStyle = pt.color;
@@ -787,7 +867,7 @@
       });
       ctx.globalAlpha = 1;
 
-            state.popups.forEach(pp => {
+      state.popups.forEach(pp => {
         ctx.font = '900 15px -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
@@ -797,8 +877,6 @@
         ctx.fillText(pp.text, pp.x, pp.y);
       });
 
-
-      // Вспышка при перестройке города
       if (state.flashAlpha > 0) {
         ctx.fillStyle = `rgba(253, 224, 71, ${state.flashAlpha})`;
         ctx.fillRect(0, 0, W, H);
