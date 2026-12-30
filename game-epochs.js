@@ -70,11 +70,11 @@
       outroVideo: null,
       music: 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'lucy_3.m4a',
       rooms: [
-        { bg: 'cave_bg1.jpg', mob: 'mob1.png', hit: 'mob1_hit.png', label: 'ПАУК', hp: 8, speed: 1.45, vidOut: 'vid_mob5_out.mp4', vidRun: 'vid_run5.mp4' },
+        { bg: 'cave_bg1.jpg', mob: 'mob1.png', hit: 'mob1_hit.png', label: 'ПАУК', hp: 8, speed: 1.45, vidOut: 'vid_mob1_out.mp4', vidRun: 'vid_run5.mp4' },
         { bg: 'cave_bg2.jpg', mob: 'mob2.png', hit: 'mob2_hit.png', label: 'КОБРА', hp: 9, speed: 1.75, vidOut: 'vid_mob2_out.mp4', vidRun: 'vid_run2.mp4' },
         { bg: 'cave_bg3.jpg', mob: 'mob3.png', hit: 'mob3_hit.png', label: 'СКОРПИОН', hp: 10, speed: 2.0, vidOut: 'vid_mob3_out.mp4', vidRun: 'vid_run3.mp4' },
         { bg: 'cave_bg4.jpg', mob: 'mob4.png', hit: 'mob4_hit.png', label: 'ЖУК-НОСОРОГ', hp: 11, speed: 1.65, vidOut: 'vid_mob4_out.mp4', vidRun: 'vid_run4.mp4' },
-        { bg: 'cave_bg5.jpg', mob: 'mob5.png', hit: 'mob5_hit.png', label: 'ПЕЩЕРНАЯ КРЫСА', hp: 12, speed: 2.3, vidOut: 'vid_mob1_out.mp4', vidRun: 'vid_run1.mp4' }
+        { bg: 'cave_bg5.jpg', mob: 'mob5.png', hit: 'mob5_hit.png', label: 'ПЕЩЕРНАЯ КРЫСА', hp: 12, speed: 2.3, vidOut: 'vid_mob5_out.mp4', vidRun: 'vid_run1.mp4' }
       ]
     }
   ];
