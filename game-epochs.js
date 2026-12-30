@@ -326,8 +326,9 @@
       if (playBtn) playBtn.textContent = 'В БОЙ!';
     });
 
-    let videoQueue = [];
+        let videoQueue = [];
     let onVideoQueueDone = null;
+    let isClosingVideo = false;
 
     function playVideoSequence(urls, doneCb) {
       const list = (urls || []).filter(Boolean);
@@ -335,6 +336,7 @@
         if (doneCb) doneCb();
         return;
       }
+      isClosingVideo = false;
       videoQueue = list.slice();
       onVideoQueueDone = doneCb || function () {};
       state.pausedForVideo = true;
@@ -343,38 +345,60 @@
     }
 
     function playNextVideoInQueue() {
+      if (isClosingVideo) return;
       if (!videoQueue.length) {
         finishVideoSequence();
         return;
       }
       const nextUrl = videoQueue.shift();
-      videoEl.src = nextUrl;
       videoEl.muted = !isMusicOn;
-      videoEl.currentTime = 0;
+      videoEl.preload = 'auto';
+      videoEl.src = nextUrl;
+      videoEl.load();
+
       const p = videoEl.play();
       if (p && p.catch) {
         p.catch(() => {
           videoEl.muted = true;
-          videoEl.play().catch(() => finishVideoSequence());
+          videoEl.play().catch(() => {
+            addPopup(0.5, 0.5, 'НЕТ ДОСТУПА К ВИДЕО: ' + nextUrl, '#f87171');
+            playNextVideoInQueue();
+          });
         });
       }
     }
 
     function finishVideoSequence() {
+      if (isClosingVideo) return;
+      isClosingVideo = true;
       videoQueue = [];
+      videoEl.onended = null;
+      videoEl.onerror = null;
       videoEl.pause();
       videoEl.removeAttribute('src');
       videoEl.load();
       videoLayer.style.display = 'none';
       state.pausedForVideo = false;
+
+      videoEl.onended = () => playNextVideoInQueue();
+      videoEl.onerror = () => {
+        if (!isClosingVideo) playNextVideoInQueue();
+      };
+
       const cb = onVideoQueueDone;
       onVideoQueueDone = null;
       if (cb) cb();
     }
 
     videoEl.onended = () => playNextVideoInQueue();
-    videoEl.onerror = () => playNextVideoInQueue();
+    videoEl.onerror = () => {
+      if (!isClosingVideo) {
+        addPopup(0.5, 0.5, 'ФАЙЛ НЕ НАЙДЕН: ' + (videoEl.getAttribute('src') || ''), '#f87171');
+        playNextVideoInQueue();
+      }
+    };
     skipVidBtn.onclick = () => finishVideoSequence();
+
 
     function bindLevelButtons() {
       lvlListEl.querySelectorAll('.ep-lvl-btn').forEach(btn => {
