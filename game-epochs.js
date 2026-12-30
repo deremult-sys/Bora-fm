@@ -10,6 +10,7 @@
       dir: 'epoch1',
       music: 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'game1.m4a',
       stageHits: [8, 10, 12],
+      canShoot: false,
       keeperSpeed: 1.55,
       keeperSize: 1.0,
       keeperAnim: ['keeper_idle.png', 'keeper_idle.png'],
@@ -24,6 +25,7 @@
       dir: 'epoch2',
       music: 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH + 'game2.m4a',
       stageHits: [11, 13, 15],
+      canShoot: true,
       keeperSpeed: 2.05,
       keeperSize: 1.05,
       keeperAnim: ['keeper_idle.png', 'keeper_run.png'],
@@ -207,7 +209,8 @@
     function resize() {
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
       W = rect.width || 360;
       H = rect.height || 640;
       canvas.width = W * dpr;
@@ -496,13 +499,17 @@
         if (k.x < 0.26) { k.x = 0.26; k.dir = 1; }
       }
 
-      // Ответный бросок стража
-      k.shootCooldown--;
-      if (k.shootCooldown <= 0 && k.hitTimer <= 0) {
-        k.shootCooldown = Math.max(150, 290 - state.epochIdx * 40 - state.stage * 20);
-        const dx = (h.x - k.x) * 0.012;
-        state.enemyShots.push({ x: k.x, y: 0.49, vx: dx, vy: 0.0065 });
+            // Ответный бросок стража (только на эпохах, где включён canShoot)
+      if (ep.canShoot) {
+        k.shootCooldown--;
+        if (k.shootCooldown <= 0 && k.hitTimer <= 0) {
+          k.shootCooldown = Math.max(150, 290 - state.epochIdx * 40 - state.stage * 20);
+          const dx = (h.x - k.x) * 0.012;
+          state.enemyShots.push({ x: k.x, y: 0.49, vx: dx, vy: 0.0065 });
+        }
       }
+
+      
 
       // Птица / Птеродактель на 2-м плане
       if (!b.active) {
@@ -704,18 +711,20 @@
         ctx.stroke();
       });
 
-      // 5. Летящие камни Люси
-      state.projectiles.forEach(p => {
-        const r = (p.combo ? 16 : 11) * p.scale;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(p.x * W, p.y * H, r, 0, Math.PI * 2);
-        ctx.fillStyle = p.combo ? '#f97316' : '#f5b041';
-        ctx.shadowColor = p.combo ? '#ef4444' : '#fde047';
-        ctx.shadowBlur = 14;
-        ctx.fill();
-        ctx.restore();
-      });
+        // 5. Летящие камни Люси
+    state.projectiles.forEach(p => {
+      const r = (p.combo ? 16 : 11) * p.scale;
+      ctx.beginPath();
+      ctx.arc(p.x * W, p.y * H, r * 1.65, 0, Math.PI * 2);
+      ctx.fillStyle = p.combo ? 'rgba(239, 68, 68, 0.32)' : 'rgba(253, 224, 71, 0.28)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(p.x * W, p.y * H, r, 0, Math.PI * 2);
+      ctx.fillStyle = p.combo ? '#f97316' : '#f5b041';
+      ctx.fill();
+    });
+
 
       // 6. Люси на переднем плане
       const h = state.hero;
@@ -778,15 +787,16 @@
       });
       ctx.globalAlpha = 1;
 
-      state.popups.forEach(pp => {
+            state.popups.forEach(pp => {
         ctx.font = '900 15px -apple-system, sans-serif';
         ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.strokeText(pp.text, pp.x, pp.y);
         ctx.fillStyle = pp.color;
-        ctx.shadowColor = '#000';
-        ctx.shadowBlur = 6;
         ctx.fillText(pp.text, pp.x, pp.y);
-        ctx.shadowBlur = 0;
       });
+
 
       // Вспышка при перестройке города
       if (state.flashAlpha > 0) {
