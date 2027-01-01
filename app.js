@@ -682,7 +682,7 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
     });
 
     if (radioAudio.paused && !isRadioLoading) {
-    
+    isRadioLoading = true;
       radioAudio.play().then(() => {
         isRadioLoading = false;
       }).catch(() => {
