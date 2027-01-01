@@ -641,40 +641,49 @@
   /* ========================================================================
      НЕПРЕРЫВНЫЙ ЭФИР В НАУШНИКАХ НА IPHONE (СИНХРОННЫЙ PLAY ПРИ СМЕНЕ ТРЕКА)
      ======================================================================== */
+ const LIVE_STREAM_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH + 'live';
+const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH + 'status-json.xsl';
+
+  let realIcecastTitle = '';
+
+  async function pollIcecastMetadata() {
+    try {
+      const res = await fetch(LIVE_STATUS_URL, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const sources = data?.icestats?.source;
+      const list = Array.isArray(sources) ? sources : (sources ? [sources] : []);
+      const liveSrc = list.find(s => (s.listenurl || '').endsWith('/live')) || list[0];
+      if (liveSrc && liveSrc.title) {
+        realIcecastTitle = liveSrc.title.replace(/^Bora FM\s*-\s*/i, '').trim();
+        updateRadioUI();
+      }
+    } catch (_) {}
+  }
+
+  setInterval(pollIcecastMetadata, 8000);
+  pollIcecastMetadata();
+
   function playRadioAtCurrentTime(live) {
-    if (!live || state.isMuted) return;
+    if (state.isMuted) return;
 
     radioAudio.removeAttribute('crossorigin');
-    const targetUrl = live.track.fullAudioUrl;
-    updateMediaSessionMetadata(live.track);
+    const streamUrl = LIVE_STREAM_URL + '?t=' + Math.floor(Date.now() / 60000);
 
-    const applySeek = () => {
-      const freshLive = getLiveBroadcastState() || live;
-      try {
-        if (isFinite(radioAudio.duration) && freshLive.elapsedSec < radioAudio.duration) {
-          radioAudio.currentTime = freshLive.elapsedSec;
-        }
-      } catch (_) {}
-      isRadioLoading = false;
-    };
-
-    if (radioAudio.src !== targetUrl) {
+    if (radioAudio.src !== streamUrl && radioAudio.paused) {
       isRadioLoading = true;
-      radioAudio.src = targetUrl;
-      radioAudio.addEventListener('loadedmetadata', applySeek, { once: true });
-      // На iOS вызываем play() синхронно сразу после смены src, не дожидаясь canplay
-      radioAudio.play().catch(() => {
+      radioAudio.src = streamUrl;
+    }
+
+    updateMediaSessionMetadata({
+      title: realIcecastTitle || (live?.track?.title) || 'Прямой эфир 24/7',
+      category: 'Самые первые в истории'
+    });
+
+    if (radioAudio.paused) {
+      radioAudio.play().then(() => {
         isRadioLoading = false;
-      });
-    } else if (radioAudio.readyState >= 1) {
-      applySeek();
-      if (radioAudio.paused) {
-        radioAudio.play().catch(() => {});
-      }
-    } else if (!isRadioLoading) {
-      isRadioLoading = true;
-      radioAudio.addEventListener('loadedmetadata', applySeek, { once: true });
-      radioAudio.play().catch(() => {
+      }).catch(() => {
         isRadioLoading = false;
       });
     }
@@ -683,74 +692,42 @@
   radioAudio.addEventListener('error', () => {
     isRadioLoading = false;
     if (state.isMuted) return;
-
-    const live = getLiveBroadcastState();
-    if (!live) return;
-
-    state.skipOffsetSec += (live.remainingSec + 1);
-    const nextLive = getLiveBroadcastState();
-    if (nextLive) {
-      updateRadioUI();
-      playRadioAtCurrentTime(nextLive);
-    }
-  });
-
-  radioAudio.addEventListener('ended', () => {
-    isRadioLoading = false;
-    if (state.isMuted) return;
-    const live = getLiveBroadcastState();
-    if (live && live.remainingSec > 0 && live.remainingSec < 30) {
-      state.skipOffsetSec += (live.remainingSec + 0.5);
-    }
-    const nextLive = getLiveBroadcastState();
-    if (nextLive) {
-      state.currentLiveTrack = nextLive.track;
-      playRadioAtCurrentTime(nextLive);
-      updateRadioUI();
-    }
+    setTimeout(() => {
+      if (!state.isMuted) {
+        radioAudio.src = LIVE_STREAM_URL + '?retry=' + Date.now();
+        radioAudio.play().catch(() => {});
+      }
+    }, 3000);
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && !state.isMuted) {
-      syncRadioStream(true);
+    if (!document.hidden && !state.isMuted && radioAudio.paused) {
+      playRadioAtCurrentTime(getLiveBroadcastState());
       updateRadioUI();
     }
   });
 
-  function syncRadioStream(forceSeek = false) {
+  function syncRadioStream() {
     const live = getLiveBroadcastState();
-    if (!live) return;
-
-    const prevId = state.currentLiveTrack ? state.currentLiveTrack.audioUrl : '';
-    const currId = live.track.audioUrl;
-
-    state.currentLiveTrack = live.track;
-
-    if (state.activeView === 'radio') {
-      state.currentTheme = live.track.theme || 'cosmos';
+    if (live) {
+      state.currentLiveTrack = live.track;
+      if (state.activeView === 'radio') {
+        state.currentTheme = live.track.theme || 'cosmos';
+      }
     }
-
     if (state.isMuted) {
       if (!radioAudio.paused) radioAudio.pause();
       return;
     }
-
-    if (isRadioLoading && !forceSeek) return;
-
-    if (prevId !== currId || forceSeek) {
+    if (radioAudio.paused && !isRadioLoading) {
       playRadioAtCurrentTime(live);
-    } else if (radioAudio.readyState >= 2 && Math.abs(radioAudio.currentTime - live.elapsedSec) > 4) {
-      playRadioAtCurrentTime(live);
-    } else if (radioAudio.paused && !radioAudio.seeking) {
-      radioAudio.play().catch(() => {});
     }
   }
 
-   function toggleRadioMute() {
+  function toggleRadioMute() {
     stopCardMedia();
     if (!state.isMuted && radioAudio.paused) {
-      const live = getLiveBroadcastState();
-      playRadioAtCurrentTime(live);
+      playRadioAtCurrentTime(getLiveBroadcastState());
       updateRadioUI();
       return;
     }
@@ -759,15 +736,17 @@
     if (state.isMuted) {
       isRadioLoading = false;
       radioAudio.pause();
+      radioAudio.removeAttribute('src');
+      radioAudio.load();
       if ('mediaSession' in navigator) {
         try { navigator.mediaSession.playbackState = 'paused'; } catch (_) {}
       }
     } else {
-      const live = getLiveBroadcastState();
-      playRadioAtCurrentTime(live);
+      playRadioAtCurrentTime(getLiveBroadcastState());
     }
     updateRadioUI();
   }
+
 
 
   function setActiveNavHighlight() {
@@ -1338,7 +1317,8 @@
     if (dot) dot.className = `live-dot ${state.isMuted ? 'muted' : ''}`;
     if (statusText) statusText.textContent = state.isMuted ? 'Эфир без звука • Нажмите' : 'Прямой эфир 24/7';
     if (catEl) catEl.textContent = `${live.track.category} • ${live.track.year || ''}`;
-    if (titleEl) titleEl.textContent = live.track.title;
+   if (titleEl) titleEl.textContent = realIcecastTitle || live.track.title;
+
     if (fillEl) fillEl.style.width = `${live.progressPct.toFixed(1)}%`;
     if (elapsedEl) elapsedEl.textContent = formatTime(live.elapsedSec);
     if (totalEl) totalEl.textContent = live.track.duration;
