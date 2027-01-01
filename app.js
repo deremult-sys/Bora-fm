@@ -246,7 +246,7 @@
     extraTracks: {},
     allTracks: [],
     broadcastOrder: [],
-    isMuted: false,
+    isMuted: true,
     activeView: 'radio',
     playlistStep: 'eras',
     selectedEraKey: null,
@@ -641,10 +641,11 @@
   /* ========================================================================
      НЕПРЕРЫВНЫЙ ЭФИР В НАУШНИКАХ НА IPHONE (СИНХРОННЫЙ PLAY ПРИ СМЕНЕ ТРЕКА)
      ======================================================================== */
- const LIVE_STREAM_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH + 'live';
-const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH + 'status-json.xsl';
+  const LIVE_STREAM_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH + 'live';
+  const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH + 'status-json.xsl';
 
   let realIcecastTitle = '';
+  let streamErrorMsg = '';
 
   async function pollIcecastMetadata() {
     try {
@@ -656,6 +657,7 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
       const liveSrc = list.find(s => (s.listenurl || '').endsWith('/live')) || list[0];
       if (liveSrc && liveSrc.title) {
         realIcecastTitle = liveSrc.title.replace(/^Bora FM\s*-\s*/i, '').trim();
+        streamErrorMsg = '';
         updateRadioUI();
       }
     } catch (_) {}
@@ -664,15 +666,13 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
   setInterval(pollIcecastMetadata, 8000);
   pollIcecastMetadata();
 
-    
-     function playRadioAtCurrentTime(live) {
+  function playRadioAtCurrentTime(live) {
     if (state.isMuted) return;
 
     radioAudio.removeAttribute('crossorigin');
-    const streamUrl = LIVE_STREAM_URL + '?t=' + Math.floor(Date.now() / 60000);
 
     if (!radioAudio.src || !radioAudio.src.startsWith(LIVE_STREAM_URL)) {
-      radioAudio.src = streamUrl;
+      radioAudio.src = LIVE_STREAM_URL;
       radioAudio.load();
     }
 
@@ -682,38 +682,44 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
     });
 
     if (radioAudio.paused && !isRadioLoading) {
-    isRadioLoading = true;
+      isRadioLoading = true;
+      streamErrorMsg = 'Подключение к потоку...';
+      updateRadioUI();
+
       radioAudio.play().then(() => {
         isRadioLoading = false;
+        streamErrorMsg = '';
+        updateRadioUI();
       }).catch(() => {
         isRadioLoading = false;
+        state.isMuted = true;
+        streamErrorMsg = 'Нажмите, чтобы включить звук';
+        updateRadioUI();
       });
     }
   }
 
   radioAudio.addEventListener('playing', () => {
     isRadioLoading = false;
+    streamErrorMsg = '';
     updateRadioUI();
   });
 
   radioAudio.addEventListener('error', () => {
     isRadioLoading = false;
     if (state.isMuted) return;
+    streamErrorMsg = 'Поток недоступен • Повтор...';
+    updateRadioUI();
+
     setTimeout(() => {
       if (!state.isMuted) {
-        radioAudio.src = LIVE_STREAM_URL + '?retry=' + Date.now();
+        radioAudio.src = LIVE_STREAM_URL + '?r=' + Date.now();
         radioAudio.load();
         radioAudio.play().catch(() => {});
       }
     }, 3000);
   });
 
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && !state.isMuted && radioAudio.paused && !isRadioLoading) {
-      playRadioAtCurrentTime(getLiveBroadcastState());
-      updateRadioUI();
-    }
-  });
 
   function syncRadioStream() {
     const live = getLiveBroadcastState();
@@ -1267,7 +1273,8 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
 
     const dot = el('span', `live-dot ${state.isMuted ? 'muted' : ''}`);
     dot.id = 'live-dot';
-    const statusText = el('span', '', state.isMuted ? 'Эфир без звука • Нажмите' : 'Прямой эфир 24/7');
+   const statusText = el('span', '', streamErrorMsg || (state.isMuted ? 'Нажмите, чтобы включить эфир' : 'Прямой эфир 24/7'));
+
     statusText.id = 'live-status-text';
     badge.append(dot, statusText);
 
@@ -1324,7 +1331,8 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
     const totalEl = document.getElementById('live-time-total');
 
     if (dot) dot.className = `live-dot ${state.isMuted ? 'muted' : ''}`;
-    if (statusText) statusText.textContent = state.isMuted ? 'Эфир без звука • Нажмите' : 'Прямой эфир 24/7';
+    if (statusText) statusText.textContent = streamErrorMsg || (state.isMuted ? 'Нажмите, чтобы включить эфир' : 'Прямой эфир 24/7');
+
     if (catEl) catEl.textContent = `${live.track.category} • ${live.track.year || ''}`;
    if (titleEl) titleEl.textContent = realIcecastTitle || live.track.title;
 
@@ -5059,7 +5067,7 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
       localStorage.setItem('bora_broadcast_order', JSON.stringify(interleaved.map(t => t.audioUrl)));
       updateOutputText();
       syncRadioStream(true);
-      updateRadioUI();
+      ;
     });
 
     btnReset.addEventListener('click', () => {
