@@ -664,14 +664,14 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
   setInterval(pollIcecastMetadata, 8000);
   pollIcecastMetadata();
 
-    function playRadioAtCurrentTime(live) {
+    
+     function playRadioAtCurrentTime(live) {
     if (state.isMuted) return;
 
     radioAudio.removeAttribute('crossorigin');
     const streamUrl = LIVE_STREAM_URL + '?t=' + Math.floor(Date.now() / 60000);
 
     if (!radioAudio.src || !radioAudio.src.startsWith(LIVE_STREAM_URL)) {
-      isRadioLoading = true;
       radioAudio.src = streamUrl;
       radioAudio.load();
     }
@@ -681,7 +681,8 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
       category: 'Самые первые в истории'
     });
 
-    if (radioAudio.paused) {
+    if (radioAudio.paused && !isRadioLoading) {
+    
       radioAudio.play().then(() => {
         isRadioLoading = false;
       }).catch(() => {
@@ -690,7 +691,10 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
     }
   }
 
-
+  radioAudio.addEventListener('playing', () => {
+    isRadioLoading = false;
+    updateRadioUI();
+  });
 
   radioAudio.addEventListener('error', () => {
     isRadioLoading = false;
@@ -698,13 +702,14 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
     setTimeout(() => {
       if (!state.isMuted) {
         radioAudio.src = LIVE_STREAM_URL + '?retry=' + Date.now();
+        radioAudio.load();
         radioAudio.play().catch(() => {});
       }
     }, 3000);
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && !state.isMuted && radioAudio.paused) {
+    if (!document.hidden && !state.isMuted && radioAudio.paused && !isRadioLoading) {
       playRadioAtCurrentTime(getLiveBroadcastState());
       updateRadioUI();
     }
@@ -719,7 +724,9 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
       }
     }
     if (state.isMuted) {
-      if (!radioAudio.paused) radioAudio.pause();
+      if (radioAudio.paused && !isRadioLoading) {
+   isRadioLoading = true;
+
       return;
     }
     if (radioAudio.paused && !isRadioLoading) {
@@ -730,6 +737,7 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
   function toggleRadioMute() {
     stopCardMedia();
     if (!state.isMuted && radioAudio.paused) {
+      isRadioLoading = false;
       playRadioAtCurrentTime(getLiveBroadcastState());
       updateRadioUI();
       return;
@@ -745,11 +753,11 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
         try { navigator.mediaSession.playbackState = 'paused'; } catch (_) {}
       }
     } else {
+      isRadioLoading = false;
       playRadioAtCurrentTime(getLiveBroadcastState());
     }
     updateRadioUI();
   }
-
 
 
   function setActiveNavHighlight() {
