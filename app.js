@@ -1,6 +1,6 @@
 /* ==========================================================================
    BORA FM — Главная логика (app.js)
-   Собственный бесплатный 24/7 онлайн-эфир на JS + 3D-сцена бесконечности
+   Собственный бесплатный 24/7 онлайн-эфир на JS + бесшовный 3D-космос
    ========================================================================== */
 
 (() => {
@@ -10,11 +10,10 @@
   const AUDIO_USER = 'deremult-sys';
   const AUDIO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-audio' + SLASH;
   const MEDIA_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-media' + SLASH;
-    const VIDEO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-video' + SLASH;
-   
+  const VIDEO_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-video' + SLASH;
   const VIDEO2_BASE_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-video2' + SLASH;
- 
-   const SERIES_CATALOG = [
+
+  const SERIES_CATALOG = [
     {
       key: 'graf-gek-1',
       title: 'Граф Гек • Часть 1',
@@ -36,6 +35,7 @@
       bg: 'rgba(56, 189, 248, 0.22)'
     }
   ];
+
   const MULT_CATALOG = [
     {
       key: 'na-derevne',
@@ -74,7 +74,7 @@
   const MULT_TOTAL_COUNT = 10;
   const BEST_TOTAL_COUNT = 10;
 
-   const TG_HANDLE = 'feyksy';
+  const TG_HANDLE = 'feyksy';
   const TG_URL = 'https:' + SLASH + SLASH + 't.me' + SLASH + TG_HANDLE;
 
   const CATEGORY_FILES = [
@@ -126,7 +126,7 @@
       theme: 'horizon',
       desc: 'Музыкальный цикл по мотивам шумеро-аккадского эпоса о царе Урука — в процессе записи и подготовки.'
     },
-        {
+    {
       key: 'sport',
       title: 'Спорт',
       subtitle: 'Первые рекорды и правила игр • 776 г. до н. э. — 1965 г.',
@@ -134,7 +134,6 @@
       theme: 'earth',
       desc: 'Истории первых чемпионов, легендарных стартов и рождения главных видов спорта.'
     },
-
     {
       key: 'piter',
       title: 'Питер',
@@ -161,7 +160,7 @@
     }
   ];
 
-    const MIX_SECTIONS = [
+  const MIX_SECTIONS = [
     {
       key: 'stories',
       title: 'Истории',
@@ -171,7 +170,7 @@
       border: '#FFD166',
       glow: 'rgba(255, 209, 102, 0.65)'
     },
-       {
+    {
       key: 'humor',
       title: '?',
       sub: 'Скоро',
@@ -181,7 +180,6 @@
       border: '#FF4D6D',
       glow: 'rgba(255, 77, 109, 0.68)'
     },
-
     {
       key: 'sad',
       title: 'Грусть',
@@ -219,7 +217,6 @@
       glow: 'rgba(0, 245, 212, 0.68)'
     },
     {
-      
       key: 'kotel',
       title: 'Микс',
       file: 'miks.json',
@@ -228,12 +225,9 @@
       border: '#FB923C',
       glow: 'rgba(251, 146, 60, 0.72)'
     }
-
-   
   ];
 
-
- const EXACT_FILE_OVERRIDES = {
+  const EXACT_FILE_OVERRIDES = {
     45: '45-religion.m4a',
     90: '090-henry-bessemer-converter.m4a',
     97: '097-johannes-gutenberg-printing-press.m4a',
@@ -246,6 +240,7 @@
     141: '141-chak-leger.m4a',
     147: '147-zhak-lv-kusto.m4a'
   };
+
   const state = {
     categories: [],
     extraTracks: {},
@@ -263,6 +258,8 @@
     skipOffsetSec: 0,
     adminClicks: 0,
     adminClickTimer: null,
+    warpBoost: 0,
+    isWarping: false,
     media: {
       sectionKey: 'hammurabi',
       cache: {},
@@ -270,20 +267,15 @@
       isLoading: false,
       error: null,
       slideshowTimer: null,
-           
       videoCategory: null,
       shortsIndex: 1,
-    clipsIndex: 1,
-   multIndex: 1,
-          bestIndex: 1,
+      clipsIndex: 1,
+      multIndex: 1,
+      bestIndex: 1,
       seriesKey: null,
       seriesEp: 1,
-             multKey: null,
+      multKey: null,
       multEp: 1
-
-
-
-
     },
     mix: {
       sectionKey: null,
@@ -293,7 +285,7 @@
 
   let isRadioLoading = false;
 
-    const stageContent = document.getElementById('stage-content') || document.getElementById('screen-container');
+  const stageContent = document.getElementById('stage-content') || document.getElementById('screen-container');
   const navRadioBtn = document.getElementById('nav-radio') || document.getElementById('theme-toggle-btn');
   const navPlaylistBtn = document.getElementById('nav-playlist') || document.getElementById('playlist-open-btn');
   const dockBtns = Array.from(document.querySelectorAll('.dock-btn'));
@@ -307,7 +299,7 @@
     return node;
   }
 
-    function setStageLock(locked) {
+  function setStageLock(locked) {
     if (!stageContent) return;
     stageContent.classList.toggle('no-scroll', !!locked);
     if (locked) stageContent.scrollTop = 0;
@@ -317,6 +309,55 @@
     if (!stageContent) return;
     stageContent.textContent = '';
     setStageLock(locked);
+  }
+
+  /* ========================================================================
+     1.5-СЕКУНДНЫЙ 3D-ПОДЛЁТ КАМЕРЫ К ПЛАНЕТЕ ИЛИ ПАПКЕ
+     ======================================================================== */
+  function flyIntoTarget(targetEl, onArrive) {
+    if (state.isWarping) return;
+    if (!stageContent || !targetEl || typeof targetEl.getBoundingClientRect !== 'function') {
+      if (onArrive) onArrive();
+      return;
+    }
+
+    state.isWarping = true;
+    state.warpBoost = 1;
+
+    const stageRect = stageContent.getBoundingClientRect();
+    const targetRect = targetEl.getBoundingClientRect();
+
+    const targetCx = targetRect.left + targetRect.width * 0.5;
+    const targetCy = targetRect.top + targetRect.height * 0.5;
+    const stageCx = stageRect.left + stageRect.width * 0.5;
+    const stageCy = stageRect.top + stageRect.height * 0.5;
+
+    const originX = Math.max(0, Math.min(100, ((targetCx - stageRect.left) / Math.max(1, stageRect.width)) * 100));
+    const originY = Math.max(0, Math.min(100, ((targetCy - stageRect.top) / Math.max(1, stageRect.height)) * 100));
+    const dx = (stageCx - targetCx) * 0.85;
+    const dy = (stageCy - targetCy) * 0.85;
+
+    stageContent.style.pointerEvents = 'none';
+    stageContent.style.transformOrigin = `${originX.toFixed(1)}% ${originY.toFixed(1)}%`;
+    stageContent.style.willChange = 'transform, opacity, filter';
+    stageContent.style.transition = 'transform 1.35s cubic-bezier(0.22, 0.85, 0.32, 1), opacity 0.45s ease 0.95s, filter 1.2s ease';
+
+    requestAnimationFrame(() => {
+      stageContent.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(4.2)`;
+      stageContent.style.filter = 'brightness(1.45)';
+      stageContent.style.opacity = '0';
+    });
+
+    setTimeout(() => {
+      stageContent.style.transition = 'none';
+      stageContent.style.transform = 'none';
+      stageContent.style.filter = 'none';
+      stageContent.style.opacity = '1';
+      stageContent.style.willChange = 'auto';
+      stageContent.style.pointerEvents = 'auto';
+      state.isWarping = false;
+      if (onArrive) onArrive();
+    }, 1450);
   }
 
   function parseDurationSec(durStr) {
@@ -378,14 +419,13 @@
     }
   }
 
-     const CATALOG_CACHE_KEY = 'bora_catalog_cache_v2';
+  const CATALOG_CACHE_KEY = 'bora_catalog_cache_v2';
 
   function buildDefaultBroadcastOrder(allEpochTracks, extraMap) {
     const sportTracks = extraMap.sport || [];
     const gilgameshTracks = extraMap.gilgamesh || [];
     const mixPool = [...allEpochTracks, ...sportTracks];
 
-    // Детерминированное перемешивание (одинаковый полный микс для всех слушателей)
     let seed = 20260917;
     const nextRand = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -399,7 +439,6 @@
 
     if (!gilgameshTracks.length) return mixPool;
 
-    // Строго каждые 8 песен основного микса вставляем по 1 главе Гильгамеша по порядку
     const schedule = [];
     let gIdx = 0;
     for (let i = 0; i < mixPool.length; i++) {
@@ -440,9 +479,7 @@
     }
   }
 
-
   async function loadCatalog() {
-    // 1. Мгновенно поднимаем из кэша, если пользователь уже заходил
     try {
       const cached = localStorage.getItem(CATALOG_CACHE_KEY);
       if (cached) {
@@ -453,7 +490,6 @@
       }
     } catch (_) {}
 
-    // 2. Все JSON качаем параллельно (в 6 раз быстрее)
     const catPromises = CATEGORY_FILES.map(async (cat) => {
       let tracks = [];
       try {
@@ -509,7 +545,6 @@
     } catch (_) {}
   }
 
-
   function getLiveBroadcastState() {
     const list = state.broadcastOrder;
     if (!list.length) return null;
@@ -543,11 +578,32 @@
     };
   }
 
+  function updateMediaSessionMetadata(track) {
+    if (!('mediaSession' in navigator) || !track) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title || 'Прямой эфир 24/7',
+        artist: 'BORA FM',
+        album: track.category || 'Самые первые в истории'
+      });
+      navigator.mediaSession.playbackState = state.isMuted ? 'paused' : 'playing';
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (state.isMuted) toggleRadioMute();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (!state.isMuted) toggleRadioMute();
+      });
+    } catch (_) {}
+  }
+
   function muteRadioForExternalMedia() {
     if (!state.isMuted) {
       state.isMuted = true;
       isRadioLoading = false;
       radioAudio.pause();
+      if ('mediaSession' in navigator) {
+        try { navigator.mediaSession.playbackState = 'paused'; } catch (_) {}
+      }
       updateRadioUI();
     }
   }
@@ -570,38 +626,29 @@
     if (staleFullFrame) staleFullFrame.remove();
     state.media.isVideoFull = false;
 
-     
     if (mixAudio) {
       mixAudio.pause();
       mixAudio.removeAttribute('src');
       mixAudio.load();
     }
-    if (window.BoraGameLuca) {
-      window.BoraGameLuca.stop();
-    }
-         if (window.BoraGameDuo && window.BoraGameDuo.stop) {
-      window.BoraGameDuo.stop();
-    }
-    if (window.BoraGameBam && window.BoraGameBam.stop) {
-      window.BoraGameBam.stop();
-    }
-     if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) {
-  window.BoraEpochsGame.unmount();
-}
-
-    if (window.BoraSoundSphere && window.BoraSoundSphere.stop) {
-      window.BoraSoundSphere.stop();
-    }
-
+    if (window.BoraGameLuca) window.BoraGameLuca.stop();
+    if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
+    if (window.BoraGameBam && window.BoraGameBam.stop) window.BoraGameBam.stop();
+    if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) window.BoraEpochsGame.unmount();
+    if (window.BoraSoundSphere && window.BoraSoundSphere.stop) window.BoraSoundSphere.stop();
   }
 
+  /* ========================================================================
+     НЕПРЕРЫВНЫЙ ЭФИР В НАУШНИКАХ НА IPHONE (СИНХРОННЫЙ PLAY ПРИ СМЕНЕ ТРЕКА)
+     ======================================================================== */
   function playRadioAtCurrentTime(live) {
     if (!live || state.isMuted) return;
 
     radioAudio.removeAttribute('crossorigin');
     const targetUrl = live.track.fullAudioUrl;
+    updateMediaSessionMetadata(live.track);
 
-    const applySeekAndPlay = () => {
+    const applySeek = () => {
       const freshLive = getLiveBroadcastState() || live;
       try {
         if (isFinite(radioAudio.duration) && freshLive.elapsedSec < radioAudio.duration) {
@@ -609,22 +656,27 @@
         }
       } catch (_) {}
       isRadioLoading = false;
-      radioAudio.play().catch(() => {
-        isRadioLoading = false;
-      });
     };
 
     if (radioAudio.src !== targetUrl) {
       isRadioLoading = true;
       radioAudio.src = targetUrl;
-      radioAudio.addEventListener('canplay', applySeekAndPlay, { once: true });
-      radioAudio.load();
-    } else if (radioAudio.readyState >= 2) {
-      applySeekAndPlay();
+      radioAudio.addEventListener('loadedmetadata', applySeek, { once: true });
+      // На iOS вызываем play() синхронно сразу после смены src, не дожидаясь canplay
+      radioAudio.play().catch(() => {
+        isRadioLoading = false;
+      });
+    } else if (radioAudio.readyState >= 1) {
+      applySeek();
+      if (radioAudio.paused) {
+        radioAudio.play().catch(() => {});
+      }
     } else if (!isRadioLoading) {
       isRadioLoading = true;
-      radioAudio.addEventListener('canplay', applySeekAndPlay, { once: true });
-      radioAudio.load();
+      radioAudio.addEventListener('loadedmetadata', applySeek, { once: true });
+      radioAudio.play().catch(() => {
+        isRadioLoading = false;
+      });
     }
   }
 
@@ -647,18 +699,29 @@
     isRadioLoading = false;
     if (state.isMuted) return;
     const live = getLiveBroadcastState();
-    if (live && live.remainingSec > 1 && live.remainingSec < 25) {
-      state.skipOffsetSec += live.remainingSec;
+    if (live && live.remainingSec > 0 && live.remainingSec < 30) {
+      state.skipOffsetSec += (live.remainingSec + 0.5);
     }
-    syncRadioStream(true);
-    updateRadioUI();
+    const nextLive = getLiveBroadcastState();
+    if (nextLive) {
+      state.currentLiveTrack = nextLive.track;
+      playRadioAtCurrentTime(nextLive);
+      updateRadioUI();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !state.isMuted) {
+      syncRadioStream(true);
+      updateRadioUI();
+    }
   });
 
   function syncRadioStream(forceSeek = false) {
     const live = getLiveBroadcastState();
     if (!live) return;
 
-        const prevId = state.currentLiveTrack ? state.currentLiveTrack.audioUrl : '';
+    const prevId = state.currentLiveTrack ? state.currentLiveTrack.audioUrl : '';
     const currId = live.track.audioUrl;
 
     state.currentLiveTrack = live.track;
@@ -678,7 +741,7 @@
       playRadioAtCurrentTime(live);
     } else if (radioAudio.readyState >= 2 && Math.abs(radioAudio.currentTime - live.elapsedSec) > 4) {
       playRadioAtCurrentTime(live);
-    } else if (radioAudio.paused && radioAudio.readyState >= 2 && !radioAudio.seeking) {
+    } else if (radioAudio.paused && !radioAudio.seeking) {
       radioAudio.play().catch(() => {});
     }
   }
@@ -690,6 +753,9 @@
     if (state.isMuted) {
       isRadioLoading = false;
       radioAudio.pause();
+      if ('mediaSession' in navigator) {
+        try { navigator.mediaSession.playbackState = 'paused'; } catch (_) {}
+      }
     } else {
       const live = getLiveBroadcastState();
       playRadioAtCurrentTime(live);
@@ -698,10 +764,10 @@
   }
 
   function setActiveNavHighlight() {
-      if (navRadioBtn) navRadioBtn.classList.toggle('active', state.activeView === 'radio');
-  if (navPlaylistBtn) navPlaylistBtn.classList.toggle('active', state.activeView === 'playlist');
+    if (navRadioBtn) navRadioBtn.classList.toggle('active', state.activeView === 'radio');
+    if (navPlaylistBtn) navPlaylistBtn.classList.toggle('active', state.activeView === 'playlist');
 
-         const navChatBtn = document.getElementById('nav-chat');
+    const navChatBtn = document.getElementById('nav-chat') || document.getElementById('chat-open-btn');
     if (navChatBtn) navChatBtn.classList.toggle('active', state.activeView === 'chat');
 
     dockBtns.forEach(btn => {
@@ -710,14 +776,11 @@
   }
 
   function switchView(viewName) {
-    if (viewName !== 'games' && window.BoraGameLuca) {
-      window.BoraGameLuca.stop();
-    }
-         if (viewName !== 'games') {
+    if (viewName !== 'games' && window.BoraGameLuca) window.BoraGameLuca.stop();
+    if (viewName !== 'games') {
       if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
       if (window.BoraGameBam && window.BoraGameBam.stop) window.BoraGameBam.stop();
-                  if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) window.BoraEpochsGame.unmount();
-
+      if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) window.BoraEpochsGame.unmount();
     }
 
     if (viewName !== 'media' && state.media.slideshowTimer) {
@@ -732,55 +795,48 @@
       muteRadioForExternalMedia();
     }
 
-       if (viewName === 'radio') {
+    if (viewName === 'radio') {
       const live = getLiveBroadcastState();
       if (live) state.currentTheme = live.track.theme || 'cosmos';
       renderRadioView();
     } else if (viewName === 'playlist') {
       renderPlaylistView();
-       } else if (viewName === 'chat') {
+    } else if (viewName === 'chat') {
       state.currentTheme = 'cosmos';
       renderChatView();
-
     } else if (viewName === 'know') {
-
       state.currentTheme = 'sky';
       renderKnowView();
     } else if (viewName === 'order') {
       state.currentTheme = 'horizon';
       renderOrderView();
-       } else if (viewName === 'games') {
+    } else if (viewName === 'games') {
       state.currentTheme = 'cosmos';
       renderGamesHub();
     } else if (viewName === 'links') {
       state.currentTheme = 'sky';
       renderLinksView();
-
     } else if (viewName === 'media') {
-  state.media.mode = null;
+      state.media.mode = null;
       const sec = getActiveMediaSection();
       state.currentTheme = sec?.theme || 'horizon';
       renderMediaView();
     } else if (viewName === 'shara' || viewName === 'mix') {
       state.mix.sectionKey = null;
       state.currentTheme = 'cosmos';
-           renderMixView();
+      renderMixView();
     } else if (viewName === 'sound') {
       muteRadioForExternalMedia();
-      clearStage();
-          setStageLock(true);
-
-    
-
+      clearStage(true);
       state.currentTheme = 'cosmos';
       if (window.BoraSoundSphere && window.BoraSoundSphere.mount) {
         window.BoraSoundSphere.mount(stageContent);
       }
     }
-
   }
+
   /* ========================================================================
-     НЕОН-ФРИОН 3D-СФЕРА ЭПОХ (ШАГ 1: АУДИО И ГЕОМЕТРИЯ)
+     НЕОН-ФРИОН 3D-СФЕРА («МЕДУЗА») И ПЛАНЕТЫ-ЯРЛЫКИ ВОКРУГ НЕЁ
      ======================================================================== */
   let neonAudioCtx = null;
   let neonAnalyser = null;
@@ -844,28 +900,102 @@
       };
     }
   }
+
   function mountNeonFreonSphere(container) {
+    const stageWrap = document.createElement('div');
+    stageWrap.style.cssText = 'position:relative;width:100%;flex:1;min-height:220px;display:flex;align-items:center;justify-content:center;';
+    container.appendChild(stageWrap);
+
     const canvas = document.createElement('canvas');
     canvas.id = 'neon-freon-canvas';
-    canvas.style.cssText = 'width:100%;flex:1;min-height:220px;display:block;touch-action:none;cursor:pointer;';
-    container.appendChild(canvas);
+    canvas.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;cursor:pointer;';
+    stageWrap.appendChild(canvas);
+
+    // 6 парящих планет-ярлыков вокруг «медузы» (без квадратов и рамок)
+    const PLANET_SHORTCUTS = [
+      { view: 'playlist', label: 'Эпохи',    x: 15, y: 18, c1: '#FFD166', c2: '#B45309', ring: false },
+      { view: 'games',    label: 'Игры',     x: 85, y: 18, c1: '#39FF14', c2: '#065F46', ring: true  },
+      { view: 'sound',    label: 'Звук',     x: 11, y: 51, c1: '#FF4D6D', c2: '#881337', ring: false },
+      { view: 'media',    label: 'Медиа',    x: 89, y: 51, c1: '#C084FC', c2: '#4C1D95', ring: true  },
+      { view: 'mix',      label: 'Микс',     x: 16, y: 83, c1: '#FB923C', c2: '#7C2D12', ring: false },
+      { view: 'chat',     label: 'Чат',      x: 84, y: 83, c1: '#00F5FF', c2: '#0E7490', ring: true  }
+    ];
+
+    PLANET_SHORTCUTS.forEach((pl, idx) => {
+      const btn = el('button', 'planet-shortcut-btn');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', pl.label);
+      const delay = (idx * 0.42).toFixed(2);
+      btn.style.cssText = [
+        'position:absolute',
+        `left:${pl.x}%`,
+        `top:${pl.y}%`,
+        'transform:translate(-50%, -50%)',
+        'background:none',
+        'border:none',
+        'padding:4px',
+        'display:flex',
+        'flex-direction:column',
+        'align-items:center',
+        'gap:3px',
+        'cursor:pointer',
+        'z-index:3',
+        `animation:boraArtifactFloat 3.6s ease-in-out ${delay}s infinite`
+      ].join(';');
+
+      const orb = document.createElement('div');
+      orb.style.cssText = [
+        'position:relative',
+        'width:34px',
+        'height:34px',
+        'border-radius:50%',
+        `background:radial-gradient(circle at 30% 28%, #FFFFFF 0%, ${pl.c1} 36%, ${pl.c2} 85%, #030612 100%)`,
+        `box-shadow:0 0 14px ${pl.c1}aa, inset -4px -5px 9px rgba(0,0,0,0.65)`
+      ].join(';');
+
+      if (pl.ring) {
+        const ring = document.createElement('div');
+        ring.style.cssText = [
+          'position:absolute',
+          'left:50%',
+          'top:50%',
+          'width:48px',
+          'height:14px',
+          'transform:translate(-50%, -50%) rotate(-24deg)',
+          'border-radius:50%',
+          `border:1.5px solid ${pl.c1}`,
+          `box-shadow:0 0 8px ${pl.c1}88`,
+          'pointer-events:none'
+        ].join(';');
+        orb.appendChild(ring);
+      }
+
+      const lbl = el('span', '', pl.label);
+      lbl.style.cssText = `font-size:10px;font-weight:800;letter-spacing:0.04em;color:#F8FAFC;text-shadow:0 1px 5px #000, 0 0 8px ${pl.c1};`;
+
+      btn.append(orb, lbl);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stopCardMedia();
+        if (pl.view === 'playlist') {
+          state.selectedExtraKey = null;
+          state.playlistStep = 'eras';
+        }
+        flyIntoTarget(orb, () => switchView(pl.view));
+      });
+
+      stageWrap.appendChild(btn);
+    });
 
     const ctx = canvas.getContext('2d');
     const PARTICLE_COUNT = 85;
-    const FREON_COLORS = [
-      '#00F5FF', // Ледяной фрион
-      '#0080FF', // Электрик-синий
-      '#39FF14', // Кислотный лайм
-      '#FF007F', // Безумная маджента
-      '#BC13FE', // Ультрафиолет
-      '#FF6B00'  // Неоновый оранж
-    ];
+    const FREON_COLORS = ['#00F5FF', '#0080FF', '#39FF14', '#FF007F', '#BC13FE', '#FF6B00'];
 
     let w = 320;
     let h = 320;
     let cx = 160;
     let cy = 160;
-    let baseRadius = 92;
+    let baseRadius = 82;
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -877,7 +1007,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cx = w * 0.5;
       cy = h * 0.5;
-      baseRadius = Math.min(w, h) * 0.31;
+      baseRadius = Math.min(w, h) * 0.27;
     }
 
     resize();
@@ -1129,13 +1259,13 @@
   }
 
   function renderRadioView() {
-    clearStage();
+    clearStage(true);
     const live = getLiveBroadcastState();
     if (!live) {
       const stub = el('div', 'stub-box');
       stub.append(
         el('h2', '', 'Нет данных эфира'),
-        el('p', '', 'Загрузите файлы на GitHub Pages или откройте через локальный сервер — браузер блокирует чтение JSON напрямую с диска (file://).')
+        el('p', '', 'Загрузите файлы на GitHub Pages или откройте через локальный сервер.')
       );
       stageContent.appendChild(stub);
       return;
@@ -1178,7 +1308,7 @@
     timeRow.append(elSpan, totSpan);
 
     card.append(catEl, titleEl, progWrap, timeRow);
-        view.append(badge);
+    view.append(badge);
     mountNeonFreonSphere(view);
     view.append(card);
 
@@ -1218,9 +1348,8 @@
     if (elapsedEl) elapsedEl.textContent = formatTime(live.elapsedSec);
     if (totalEl) totalEl.textContent = live.track.duration;
   }
-
-    /* ========================================================================
-     НОТНЫЙ ПЛЕЙЛИСТ: Неоновые карточки Эпох -> Теория / Практика -> Партитура
+  /* ========================================================================
+     НОТНЫЙ ПЛЕЙЛИСТ: Парящие артефакты Эпох -> Теория / Практика -> Партитура
      ======================================================================== */
   const PLAYLIST_ERA_VISUALS = {
     universe:        { shortTitle: 'Эпоха I',           border: '#00F5FF', color: 'rgba(0, 245, 255, 0.24)',   glow: 'rgba(0, 245, 255, 0.65)' },
@@ -1245,7 +1374,7 @@
     const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 64 64');
-    svg.setAttribute('style', `width:48px;height:48px;overflow:visible;filter:drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
+    svg.setAttribute('style', `width:52px;height:52px;overflow:visible;filter:drop-shadow(0 0 12px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
 
     const make = (tag, attrs) => {
       const node = document.createElementNS(svgNS, tag);
@@ -1334,9 +1463,7 @@
   }
 
   function renderStaffEras() {
-    clearStage();
-     
-
+    clearStage(true);
     state.currentTheme = 'sky';
 
     if (!document.getElementById('bora-mix-levitate-style')) {
@@ -1354,11 +1481,11 @@
 
     const header = el('div', 'playlist-header');
     const crumb = el('span', 'playlist-breadcrumb', `Нотный стан • Эпохи (${state.allTracks.length})`);
-    crumb.style.textAlign = 'left';
+    crumb.style.textAlign = 'center';
     header.appendChild(crumb);
 
     const grid = el('div', 'playlist-artifacts-grid');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(132px, 154px));gap:10px 14px;justify-content:center;align-items:center;padding:4px 0 10px;';
+    grid.style.cssText = 'flex:1;display:grid;grid-template-columns:repeat(2, 1fr);gap:6px 10px;justify-items:center;align-items:center;padding:2px 4px;';
 
     let cardIndex = 0;
     const buildArtifactCard = (key, titleText, subText, onClick) => {
@@ -1375,11 +1502,10 @@
       btn.type = 'button';
       btn.style.cssText = [
         'width: 100%',
-        'padding: 10px 8px',
-        'border-radius: 20px',
-        `border: 1.5px solid ${vis.border}`,
-        `background: radial-gradient(circle at 50% 25%, ${vis.color}, rgba(7,12,28,0.84))`,
-        `box-shadow: 0 10px 26px rgba(0,0,0,0.55), inset 0 0 16px ${vis.color}`,
+        'padding: 6px 4px',
+        'border: none',
+        'background: transparent',
+        'box-shadow: none',
         'color: #F4F7FB',
         'font-family: inherit',
         'cursor: pointer',
@@ -1387,19 +1513,19 @@
         'flex-direction: column',
         'align-items: center',
         'justify-content: center',
-        'gap: 4px',
+        'gap: 3px',
         `animation: boraArtifactFloat 3.4s ease-in-out ${delay}s infinite`
       ].join(';');
 
       const iconSvg = createPlaylistArtifactIcon(key, vis.border, vis.glow);
       const titleSpan = el('span', '', vis.shortTitle);
-      titleSpan.style.cssText = 'font-size:0.94rem;font-weight:800;letter-spacing:0.02em;text-align:center;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,0.8);';
+      titleSpan.style.cssText = 'font-size:0.9rem;font-weight:800;letter-spacing:0.02em;text-align:center;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,0.95);';
 
       const subSpan = el('span', '', subText);
-      subSpan.style.cssText = 'font-size:0.7rem;font-weight:500;opacity:0.84;letter-spacing:0.03em;';
+      subSpan.style.cssText = `font-size:0.68rem;font-weight:600;color:${vis.border};text-shadow:0 1px 6px rgba(0,0,0,0.95);letter-spacing:0.03em;`;
 
       btn.append(iconSvg, titleSpan, subSpan);
-      btn.addEventListener('click', onClick);
+      btn.addEventListener('click', () => flyIntoTarget(iconSvg, onClick));
       return btn;
     };
 
@@ -1494,9 +1620,11 @@
 
       row.append(num, info, dur);
       row.addEventListener('click', () => {
-        state.selectedTrack = track;
-        state.playlistStep = 'card';
-        renderPlaylistView();
+        flyIntoTarget(row, () => {
+          state.selectedTrack = track;
+          state.playlistStep = 'card';
+          renderPlaylistView();
+        });
       });
 
       list.appendChild(row);
@@ -1547,9 +1675,11 @@
       btn.append(head, title, meta);
 
       btn.addEventListener('click', () => {
-        state.selectedCategoryKey = folder.key;
-        state.playlistStep = 'tracks';
-        renderPlaylistView();
+        flyIntoTarget(btn, () => {
+          state.selectedCategoryKey = folder.key;
+          state.playlistStep = 'tracks';
+          renderPlaylistView();
+        });
       });
 
       staff.appendChild(btn);
@@ -1604,9 +1734,11 @@
 
       row.append(num, info, dur);
       row.addEventListener('click', () => {
-        state.selectedTrack = track;
-        state.playlistStep = 'card';
-        renderPlaylistView();
+        flyIntoTarget(row, () => {
+          state.selectedTrack = track;
+          state.playlistStep = 'card';
+          renderPlaylistView();
+        });
       });
 
       list.appendChild(row);
@@ -1615,25 +1747,23 @@
     stageContent.append(header, list);
   }
 
-    /* ========================================================================
+  /* ========================================================================
      8 СТИХИЙ ЭПОХ ДЛЯ КАРТОЧКИ ПЕСНИ В ПЛЕЙЛИСТЕ
      ======================================================================== */
   function getTrackElementType(track) {
-    if (track.extraKey === 'gilgamesh') return 'gilgamesh'; // Огонь и обожжённая глина
-    if (track.extraKey === 'sport') return 'sport';         // Воздух и молния скорости
-    if (track.extraKey === 'piter') return 'piter';         // Вода и туман Невы
-    if (track.extraKey === 'dead_languages') return 'runes';// Древний камень и руны
-    if (track.categoryKey === 'nature') return 'milkyway';  // Эпоха I: Млечный Путь, вода и лес
+    if (track.extraKey === 'gilgamesh') return 'gilgamesh';
+    if (track.extraKey === 'sport') return 'sport';
+    if (track.extraKey === 'piter') return 'piter';
+    if (track.extraKey === 'dead_languages') return 'runes';
+    if (track.categoryKey === 'nature') return 'milkyway';
     const y = track.sortDate || 0;
-    if (y < 500) return 'stones_fire';                      // Эпоха II: Камни, огонь и воздух
-    if (y < 1850) return 'steam_gears';                     // Эпоха III: Пар, огонь и шестерни
-    return 'atom_cosmos';                                   // Эпоха IV: Электричество и космос
+    if (y < 500) return 'stones_fire';
+    if (y < 1850) return 'steam_gears';
+    return 'atom_cosmos';
   }
 
- 
-     
-           function mountEraElementScene(canvas, track, audioEl) {
-       if (track.extraKey === 'sport' && window.BoraSportVisuals && window.BoraSportVisuals.mount) {
+  function mountEraElementScene(canvas, track, audioEl) {
+    if (track.extraKey === 'sport' && window.BoraSportVisuals && window.BoraSportVisuals.mount) {
       window.BoraSportVisuals.mount(canvas, track, audioEl);
       return;
     }
@@ -1664,16 +1794,15 @@
     const ctx = canvas.getContext('2d');
     const mode = getTrackElementType(track);
     let w = 320;
-    let h = 240;
+    let h = 250;
     let cx = 160;
-    let cy = 120;
-
+    let cy = 125;
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = Math.max(240, rect.width || 320);
-      h = Math.max(190, rect.height || 240);
+      h = Math.max(210, rect.height || 250);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1686,28 +1815,14 @@
     });
     ro.observe(canvas);
 
-    let pointer = { x: -999, y: -999, active: false };
     let pulseBoost = 0;
-
-    canvas.addEventListener('pointerdown', (e) => {
-      const r = canvas.getBoundingClientRect();
-      pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
-      pulseBoost = 1;
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      const r = canvas.getBoundingClientRect();
-      pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
-    });
-    canvas.addEventListener('pointerleave', () => {
-      pointer.active = false;
-    });
+    canvas.addEventListener('pointerdown', () => { pulseBoost = 1; });
 
     const pts = Array.from({ length: 95 }, (_, i) => ({
       a: (i / 95) * Math.PI * 2,
       r: 0.15 + Math.random() * 0.85,
       x: Math.random(),
       y: Math.random(),
-      vx: (Math.random() - 0.5) * 0.6,
       vy: -(0.3 + Math.random() * 0.9),
       size: 1.5 + Math.random() * 2.8,
       phase: Math.random() * Math.PI * 2
@@ -1726,228 +1841,53 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      if (mode === 'milkyway') {
-        const g = ctx.createRadialGradient(cx, cy * 0.85, 6, cx, cy * 0.85, Math.min(w, h) * 0.55);
-        g.addColorStop(0, 'rgba(0, 245, 255, 0.32)');
-        g.addColorStop(0.5, 'rgba(57, 255, 20, 0.12)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-
-        pts.forEach((p, i) => {
-          const arm = (i % 3) * ((Math.PI * 2) / 3);
-          const dist = p.r * Math.min(w, h) * 0.42;
-          const ang = arm + p.r * 3.4 - t * (0.35 + energy * 0.25);
-          const sx = cx + Math.cos(ang) * dist;
-          const sy = cy * 0.82 + Math.sin(ang) * dist * 0.52;
-          ctx.fillStyle = i % 3 === 0 ? '#00F5FF' : (i % 3 === 1 ? '#39FF14' : '#B8F2E6');
-          ctx.beginPath();
-          ctx.arc(sx, sy, p.size * (0.8 + energy * 0.3), 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        for (let k = 0; k < 3; k++) {
-          ctx.strokeStyle = `rgba(0, 245, 255, ${(0.45 - k * 0.1).toFixed(2)})`;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          for (let x = 8; x <= w - 8; x += 6) {
-            const y = h - 24 - k * 10 + Math.sin(x * 0.035 + t * (2 + k) + k) * (5 + energy * 4);
-            if (x === 8) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        }
-      } else if (mode === 'stones_fire') {
-        const fireG = ctx.createRadialGradient(cx, cy + 25, 6, cx, cy + 10, Math.min(w, h) * 0.52);
-        fireG.addColorStop(0, 'rgba(255, 130, 20, 0.48)');
-        fireG.addColorStop(0.55, 'rgba(255, 69, 0, 0.16)');
-        fireG.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = fireG;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.fillStyle = 'rgba(20, 16, 26, 0.88)';
-        ctx.strokeStyle = 'rgba(255, 175, 80, 0.45)';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(cx - 58, cy - 22, 22, 78);
-        ctx.strokeRect(cx - 58, cy - 22, 22, 78);
-        ctx.fillRect(cx + 36, cy - 22, 22, 78);
-        ctx.strokeRect(cx + 36, cy - 22, 22, 78);
-        ctx.fillRect(cx - 68, cy - 38, 136, 18);
-        ctx.strokeRect(cx - 68, cy - 38, 136, 18);
-
-        pts.forEach((p, i) => {
-          if (i < 55) {
-            p.y += p.vy * (1 + energy);
-            p.x += Math.sin(t * 3 + p.phase) * 0.004;
-            if (p.y < 0.15) { p.y = 0.85; p.x = 0.38 + Math.random() * 0.24; }
-            ctx.fillStyle = i % 2 === 0 ? '#FFB703' : '#FF5400';
-            ctx.beginPath();
-            ctx.arc(p.x * w, p.y * h, p.size * 0.9, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            const wy = ((p.y + t * 0.04) % 1) * h * 0.7;
-            const wx = ((p.x + t * 0.25) % 1) * w;
-            ctx.strokeStyle = 'rgba(255, 224, 178, 0.22)';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(wx, wy);
-            ctx.lineTo(wx + 24, wy - 3);
-            ctx.stroke();
-          }
-        });
-      } else if (mode === 'steam_gears') {
-        const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, Math.min(w, h) * 0.5);
-        glow.addColorStop(0, 'rgba(245, 176, 65, 0.35)');
-        glow.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, w, h);
-
-        [0, 1].forEach(gIdx => {
-          const gx = gIdx === 0 ? cx - 26 : cx + 32;
-          const gy = gIdx === 0 ? cy - 8 : cy + 16;
-          const rad = gIdx === 0 ? 42 : 28;
-          const teeth = gIdx === 0 ? 12 : 9;
-          const dir = gIdx === 0 ? 1 : -1;
-
-          ctx.save();
-          ctx.translate(gx, gy);
-          ctx.rotate(t * (0.6 + energy * 0.4) * dir);
-          ctx.strokeStyle = '#FFB703';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, rad, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(0, 0, rad * 0.4, 0, Math.PI * 2);
-          ctx.stroke();
-
-          for (let k = 0; k < teeth; k++) {
-            const ang = (k / teeth) * Math.PI * 2;
-            ctx.beginPath();
-            ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
-            ctx.lineTo(Math.cos(ang) * (rad + 7), Math.sin(ang) * (rad + 7));
-            ctx.stroke();
-          }
-          ctx.restore();
-        });
-
-        pts.slice(0, 35).forEach(p => {
-          p.y += p.vy * 0.8;
-          if (p.y < 0.05) { p.y = 0.95; p.x = 0.2 + Math.random() * 0.6; }
-          const r = 10 + (1 - p.y) * 18;
-          ctx.fillStyle = `rgba(255, 240, 215, ${(p.y * 0.14).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(p.x * w + Math.sin(t + p.phase) * 10, p.y * h, r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (mode === 'piter') {
-        const sky = ctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
-        sky.addColorStop(0.6, 'rgba(245, 176, 65, 0.18)');
-        sky.addColorStop(1, 'rgba(6, 15, 35, 0.6)');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, w, h);
-
+      if (mode === 'piter') {
         const waterY = h * 0.68;
         const lift = 0.45 + Math.sin(t * 0.5) * 0.15 + energy * 0.08;
-
         ctx.strokeStyle = '#7DD3FC';
         ctx.shadowColor = '#00F5FF';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 12;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(20, waterY);
         ctx.lineTo(cx - 48, waterY);
-        ctx.lineTo(cx - 48 + Math.cos(-lift) * 44, waterY + Math.sin(-lift) * 44);
+        ctx.lineTo(cx - 48 + Math.cos(-lift) * 48, waterY + Math.sin(-lift) * 48);
         ctx.moveTo(w - 20, waterY);
         ctx.lineTo(cx + 48, waterY);
-        ctx.lineTo(cx + 48 - Math.cos(-lift) * 44, waterY + Math.sin(-lift) * 44);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#FFD166';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, waterY - 75);
-        ctx.lineTo(cx, waterY - 22);
+        ctx.lineTo(cx + 48 - Math.cos(-lift) * 48, waterY + Math.sin(-lift) * 48);
         ctx.stroke();
         ctx.shadowBlur = 0;
-
-        for (let k = 0; k < 14; k++) {
-          const wy = waterY + 8 + k * 4.5;
-          const span = 18 + Math.sin(t * 3 + k) * 12;
-          ctx.strokeStyle = k % 2 === 0 ? 'rgba(0, 245, 255, 0.45)' : 'rgba(255, 209, 102, 0.45)';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(cx - span, wy);
-          ctx.lineTo(cx + span, wy);
-          ctx.stroke();
-        }
-      } else if (mode === 'gilgamesh' || mode === 'runes') {
-        const glyphs = mode === 'gilgamesh'
-          ? ['𒀭', '𒈗', '𒆠', '𒌓', '𒀀', '𒂍', '𒃲']
-          : ['Ω', 'Ψ', 'Δ', 'Σ', 'ᚱ', 'ᛟ', 'ᚨ', '𓂀', '𓆣'];
-
-        ctx.font = 'bold 18px serif';
+      } else if (mode === 'runes') {
+        const glyphs = ['Ω', 'Ψ', 'Δ', 'Σ', 'ᚱ', 'ᛟ', 'ᚨ', '𓂀', '𓆣'];
+        ctx.font = 'bold 20px serif';
         pts.slice(0, 28).forEach((p, i) => {
           const gx = ((p.x + Math.sin(t * 0.4 + p.phase) * 0.03) * (w - 40)) + 20;
           const gy = ((p.y - t * 0.04) % 1 + 1) % 1 * (h - 30) + 15;
-          const alpha = 0.25 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.5 + p.phase));
-          ctx.fillStyle = mode === 'gilgamesh'
-            ? `rgba(255, 175, 65, ${(alpha * (0.7 + energy * 0.4)).toFixed(2)})`
-            : `rgba(0, 245, 255, ${(alpha * (0.7 + energy * 0.4)).toFixed(2)})`;
+          const alpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.5 + p.phase));
+          ctx.fillStyle = `rgba(0, 245, 255, ${(alpha * (0.7 + energy * 0.4)).toFixed(2)})`;
           ctx.fillText(glyphs[i % glyphs.length], gx, gy);
         });
-      } else if (mode === 'sport') {
-        const flameG = ctx.createRadialGradient(cx, cy, 6, cx, cy, Math.min(w, h) * 0.48);
-        flameG.addColorStop(0, 'rgba(57, 255, 20, 0.32)');
-        flameG.addColorStop(0.5, 'rgba(255, 165, 0, 0.22)');
-        flameG.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = flameG;
-        ctx.fillRect(0, 0, w, h);
-
-        for (let ring = 0; ring < 3; ring++) {
-          ctx.strokeStyle = ring === 0 ? '#39FF14' : (ring === 1 ? '#00F5FF' : '#FFB703');
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, 48 + ring * 26 + energy * 8, 18 + ring * 10, t * (0.6 - ring * 0.2), 0, Math.PI * 2);
-          ctx.stroke();
-        }
       } else {
-        const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.min(w, h) * 0.48);
-        g.addColorStop(0, 'rgba(0, 245, 255, 0.38)');
-        g.addColorStop(0.5, 'rgba(188, 19, 254, 0.18)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-
+        const rx = Math.min(w, h) * 0.4;
+        const ry = rx * 0.36;
         ctx.fillStyle = '#00F5FF';
         ctx.shadowColor = '#00F5FF';
-        ctx.shadowBlur = 16;
+        ctx.shadowBlur = 18;
         ctx.beginPath();
-        ctx.arc(cx, cy, 8 + energy * 5, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 9 + energy * 5, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        const rx = Math.min(w, h) * 0.36;
-        const ry = rx * 0.34;
         for (let k = 0; k < 3; k++) {
           const tilt = (k * Math.PI) / 3 + t * 0.25;
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate(tilt);
-          ctx.strokeStyle = k === 0 ? 'rgba(0, 245, 255, 0.65)' : (k === 1 ? 'rgba(188, 19, 254, 0.65)' : 'rgba(57, 255, 20, 0.65)');
-          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = k === 0 ? 'rgba(0, 245, 255, 0.7)' : (k === 1 ? 'rgba(188, 19, 254, 0.7)' : 'rgba(57, 255, 20, 0.7)');
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
           ctx.stroke();
-
-          const eAng = t * (2.8 + k * 0.6 + energy) + k * 2;
-          const ex = Math.cos(eAng) * rx;
-          const ey = Math.sin(eAng) * ry;
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          ctx.arc(ex, ey, 3.6, 0, Math.PI * 2);
-          ctx.fill();
           ctx.restore();
         }
       }
@@ -1959,8 +1899,7 @@
   }
 
   function renderTrackCard() {
-    clearStage();
-     setStageLock(true);
+    clearStage(true);
     const track = state.selectedTrack;
     if (!track) {
       state.playlistStep = state.selectedExtraKey ? 'extra_tracks' : 'tracks';
@@ -2002,7 +1941,7 @@
     const gasClass = isFreonGas ? ' freon' : '';
 
     const header = el('div', 'playlist-header');
-    header.style.marginBottom = '4px';
+    header.style.marginBottom = '2px';
     const backBtn = el('button', 'playlist-back-btn', '← Партитура');
     backBtn.addEventListener('click', () => {
       stopCardMedia();
@@ -2033,10 +1972,6 @@
     }
 
     const card = el('div', 'nixie-player-card');
-    if (isFreonGas) {
-      card.style.borderColor = 'rgba(0, 245, 255, 0.35)';
-      card.style.boxShadow = '0 12px 34px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(0, 220, 255, 0.08)';
-    }
 
     const topMeta = el('div', '');
     topMeta.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
@@ -2060,7 +1995,7 @@
       const playBtn = el('button', 'nixie-play-btn', '▶');
       if (isFreonGas) {
         playBtn.style.borderColor = 'rgba(0, 245, 255, 0.65)';
-        playBtn.style.background = 'radial-gradient(circle at 35% 35%, rgba(0, 245, 255, 0.32), rgba(4, 14, 28, 0.92))';
+        playBtn.style.background = 'radial-gradient(circle at 35% 35%, rgba(0, 245, 255, 0.32), rgba(4, 14, 28, 0.85))';
         playBtn.style.color = '#DDFBFF';
       }
 
@@ -2122,77 +2057,65 @@
     if (factText) {
       const factEl = el('div', 'nixie-fact', factText);
       card.appendChild(factEl);
-
-      if (factText.length > 95) {
-        const moreBtn = el('button', 'nixie-more-btn', 'читать далее ▾');
-        if (isFreonGas) moreBtn.style.color = '#5CF6FF';
-        moreBtn.addEventListener('click', () => {
-          const opened = factEl.classList.toggle('expanded');
-          moreBtn.textContent = opened ? 'свернуть ▴' : 'читать далее ▾';
-        });
-        card.appendChild(moreBtn);
-      }
     }
 
     const slug = (track.audioUrl || '').replace(/\.m4a$/i, '').split('-')[0].toLowerCase() || String(track.id);
     const shareUrl = `${window.location.origin}${window.location.pathname}?track=${encodeURIComponent(slug)}`;
 
-    const bottomActions = el('div', 'nixie-bottom-actions');
-    const shareBtn = el('button', 'nixie-share-btn', 'Скопировать ссылку на песню');
-    if (isFreonGas) {
-      shareBtn.style.borderColor = 'rgba(0, 245, 255, 0.4)';
-      shareBtn.style.background = 'rgba(0, 245, 255, 0.1)';
-      shareBtn.style.color = '#DDFBFF';
-    }
-    shareBtn.addEventListener('click', () => {
+    const navRow = el('div', 'card-nav-row');
+    navRow.style.cssText = 'display:flex;gap:6px;width:100%;margin-top:2px;';
+
+    const glassNavBtnStyle = 'flex:1;padding:8px 8px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);backdrop-filter:blur(8px);color:#F4F7FB;font-size:0.78rem;font-weight:700;cursor:pointer;text-align:center;';
+
+    const prevBtn = el('button', '', '← Пред.');
+    const shareBtn = el('button', '', 'Поделиться');
+    const nextBtn = el('button', '', 'След. →');
+    prevBtn.type = 'button';
+    shareBtn.type = 'button';
+    nextBtn.type = 'button';
+
+    prevBtn.style.cssText = glassNavBtnStyle + (curIdx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
+    shareBtn.style.cssText = glassNavBtnStyle + (isFreonGas ? 'border-color:rgba(0,245,255,0.45);color:#DDFBFF;' : 'border-color:rgba(255,165,60,0.45);color:#FFE4BD;');
+    nextBtn.style.cssText = glassNavBtnStyle + (curIdx < 0 || curIdx >= list.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
+
+    shareBtn.addEventListener('click', async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `BORA FM · ${track.title}`,
+            text: `Послушай «${track.title}» на BORA FM:`,
+            url: shareUrl
+          });
+          return;
+        } catch (_) {}
+      }
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(shareUrl);
-        }
+        await navigator.clipboard?.writeText(shareUrl);
       } catch (_) {}
-      shareBtn.textContent = 'Ссылка скопирована ✓';
-      setTimeout(() => {
-        shareBtn.textContent = 'Скопировать ссылку на песню';
-      }, 2000);
+      shareBtn.textContent = 'Скопировано ✓';
+      setTimeout(() => { shareBtn.textContent = 'Поделиться'; }, 2000);
     });
-    bottomActions.appendChild(shareBtn);
-    card.appendChild(bottomActions);
 
-    if (list.length > 1 && curIdx >= 0) {
-      const navRow = el('div', 'card-nav-row');
-      navRow.style.cssText = 'display:flex;gap:8px;width:100%;margin-top:2px;';
+    const switchTrack = (nextIndex) => {
+      const wasPlaying = audioEl && !audioEl.paused;
+      stopCardMedia();
+      state.selectedTrack = list[nextIndex];
+      renderPlaylistView();
+      if (wasPlaying) {
+        const nextAudio = document.getElementById('card-audio-player');
+        if (nextAudio) nextAudio.play().catch(() => {});
+      }
+    };
 
-      const glassNavBtnStyle = 'flex:1;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);color:#F4F7FB;font-size:0.82rem;font-weight:600;cursor:pointer;transition:background 0.2s ease;';
+    prevBtn.addEventListener('click', () => {
+      if (curIdx > 0) switchTrack(curIdx - 1);
+    });
+    nextBtn.addEventListener('click', () => {
+      if (curIdx >= 0 && curIdx < list.length - 1) switchTrack(curIdx + 1);
+    });
 
-      const prevBtn = el('button', '', '← Предыдущий');
-      const nextBtn = el('button', '', 'Следующий →');
-      prevBtn.type = 'button';
-      nextBtn.type = 'button';
-
-      prevBtn.style.cssText = glassNavBtnStyle + (curIdx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
-      nextBtn.style.cssText = glassNavBtnStyle + (curIdx >= list.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
-
-      const switchTrack = (nextIndex) => {
-        const wasPlaying = audioEl && !audioEl.paused;
-        stopCardMedia();
-        state.selectedTrack = list[nextIndex];
-        renderPlaylistView();
-        if (wasPlaying) {
-          const nextAudio = document.getElementById('card-audio-player');
-          if (nextAudio) nextAudio.play().catch(() => {});
-        }
-      };
-
-      prevBtn.addEventListener('click', () => {
-        if (curIdx > 0) switchTrack(curIdx - 1);
-      });
-      nextBtn.addEventListener('click', () => {
-        if (curIdx < list.length - 1) switchTrack(curIdx + 1);
-      });
-
-      navRow.append(prevBtn, nextBtn);
-      card.appendChild(navRow);
-    }
+    navRow.append(prevBtn, shareBtn, nextBtn);
+    card.appendChild(navRow);
 
     view.appendChild(card);
     stageContent.append(header, view);
@@ -2208,9 +2131,8 @@
     } catch (_) {}
   }
 
-
   /* ========================================================================
-     ТИХИЕ РАЗДЕЛЫ: «ЗНАЙ» И «ЗАКАЗ»
+     ТИХИЕ РАЗДЕЛЫ: «ЗНАЙ» И «СВЯЗЬ»
      ======================================================================== */
   function renderKnowView() {
     clearStage();
@@ -2229,9 +2151,9 @@
     const guideList = document.createElement('ul');
     guideList.append(
       el('li', '', 'Эфир и Плейлист — круглосуточный прямой эфир идёт по мировому времени: все слушатели слышат одну песню в одну секунду. В эфир входят все композиции из «Плейлиста», где они разложены по 4 Эпохам («Теория» и «Практика») и тематическим циклам.'),
-      el('li', '', 'Микс — отдельные авторские форматы вне основного эфира: аудиоразборы мировой классики («Книги»), исторические и научные подкасты («Истории»: выпуски о славянах, антропология, сомнолог, монолог ИИ), «Сказы», «Юмор», «Грусть» и подлинные народные песни («Воля»).'),
+      el('li', '', 'Микс — отдельные авторские форматы вне основного эфира: аудиоразборы мировой классики («Книги»), исторические и научные подкасты («Истории»), «Сказы», «Грусть», «Воля» и «Общий котёл».'),
       el('li', '', 'Звук — интерактивная космическая сфера с уровнями от Сингулярности и Солнца до Луны и звуков биомов Земли.'),
-      el('li', '', 'Игры, Медиа и Чат — угадывание открытий на время, архивные фото и видео, а также живой чат слушателей.')
+      el('li', '', 'Игры, Медиа и Чат — космические аркады, архивные фото и видео, а также живой чат слушателей.')
     );
 
     const h3Coop = el('h3', '', 'Заказ и творческое сотрудничество');
@@ -2239,7 +2161,7 @@
     coopList.append(
       el('li', '', 'Предложить героя или историческое событие для новых выпусков BORA FM'),
       el('li', '', 'Заказать персональную песню или написание точного промпта под вашу задачу'),
-      el('li', '', 'Обсудить совместные творческие проекты и идеи (автор открыт к различным форматам сотрудничества)')
+      el('li', '', 'Обсудить совместные творческие проекты и идеи')
     );
 
     const link = el('a', 'action-link-btn', 'Написать автору в Telegram (@' + TG_HANDLE + ')');
@@ -2254,7 +2176,8 @@
   function renderOrderView() {
     renderKnowView();
   }
-    function renderLinksView() {
+
+  function renderLinksView() {
     clearStage();
     const panel = el('div', 'info-panel');
 
@@ -2298,26 +2221,14 @@
     };
 
     const emblems = [
-      { key: 'pcradio', title: 'PCRADIO', sub: 'Приложение', color: '#00F5FF', bg: 'rgba(0, 245, 255, 0.14)' },
-      { key: 'topradio', title: 'TopRadio', sub: 'Каталог', color: '#FFD166', bg: 'rgba(255, 209, 102, 0.14)' },
-      { key: 'myradio24', title: 'MyRadio24', sub: 'Android / iOS', color: '#C084FC', bg: 'rgba(192, 132, 252, 0.16)' }
+      { key: 'pcradio', title: 'PCRADIO', sub: 'Приложение', color: '#00F5FF' },
+      { key: 'topradio', title: 'TopRadio', sub: 'Каталог', color: '#FFD166' },
+      { key: 'myradio24', title: 'MyRadio24', sub: 'Android / iOS', color: '#C084FC' }
     ];
 
     emblems.forEach(item => {
       const card = el('div', '');
-      card.style.cssText = [
-        'display:flex',
-        'flex-direction:column',
-        'align-items:center',
-        'justify-content:center',
-        'gap:5px',
-        'padding:12px 6px',
-        'border-radius:16px',
-        `border:1.5px solid ${item.color}`,
-        `background:radial-gradient(circle at 50% 25%, ${item.bg}, rgba(7,12,28,0.86))`,
-        `box-shadow:0 8px 20px rgba(0,0,0,0.5), inset 0 0 12px ${item.bg}`,
-        'text-align:center'
-      ].join(';');
+      card.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 4px;text-align:center;';
 
       const t = el('div', '', item.title);
       t.style.cssText = 'font-size:0.84rem;font-weight:800;color:#F8FAFC;letter-spacing:0.02em;';
@@ -2339,9 +2250,6 @@
     panel.append(h2, p1, grid, h3Author, pAuthor, link);
     stageContent.appendChild(panel);
   }
-
-
-    
   /* ========================================================================
      КОСМИЧЕСКИЙ ЧАТ: ЧЁРНАЯ ДЫРА + 100 СОЗВЕЗДИЙ + СТАТУС АВТОРА
      ======================================================================== */
@@ -2570,7 +2478,7 @@
   }
 
   function renderChatView(forceSetup = false) {
-    clearStage();
+    clearStage(true);
     const stage = el('div', 'chat-stage');
     const bhCanvas = document.createElement('canvas');
     bhCanvas.id = 'blackhole-canvas';
@@ -2762,27 +2670,24 @@
   }
 
   /* ========================================================================
-     СТАРТОВЫЙ ЭКРАН РАЗДЕЛА «ИГРЫ»: ВЫБОР МЕЖДУ «ЭВО» И «ДУО»
+     РАЗДЕЛ «ИГРЫ»: 5 ПАРЯЩИХ МИРОВ В КОСМОСЕ БЕЗ КВАДРАТОВ И РАМОК
      ======================================================================== */
- 
   function renderGamesHub() {
-    clearStage();
-     setStageLock(true);
+    clearStage(true);
 
     if (window.BoraGameLuca && window.BoraGameLuca.stop) window.BoraGameLuca.stop();
     if (window.BoraGameDuo && window.BoraGameDuo.stop) window.BoraGameDuo.stop();
     if (window.BoraGameBam && window.BoraGameBam.stop) window.BoraGameBam.stop();
-         if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) window.BoraEpochsGame.unmount();
-
+    if (window.BoraEpochsGame && window.BoraEpochsGame.unmount) window.BoraEpochsGame.unmount();
 
     const hub = el('div', '');
-    hub.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:6px 4px;';
+    hub.style.cssText = 'flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:4px 2px;overflow:hidden;';
 
     const topTitle = el('h2', '', 'Игры Bora FM');
-    topTitle.style.cssText = 'text-align:center;font-size:16px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#F5B041;margin:0;';
+    topTitle.style.cssText = 'text-align:center;font-size:14px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:#F5B041;margin:0;text-shadow:0 2px 10px #000;';
 
     const grid = el('div', '');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, 1fr);gap:12px;width:100%;';
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, 1fr);gap:8px 12px;width:100%;justify-items:center;align-items:center;';
 
     const evoBest = Number(localStorage.getItem('bora_luca_best') || 0);
     const duoBest = Number(localStorage.getItem('bora_duo_best') || 0);
@@ -2791,8 +2696,8 @@
     function mountTileLiveArt(canvas, mode, accent) {
       const ctx = canvas.getContext('2d');
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = 150;
-      const h = 112;
+      const w = 136;
+      const h = 84;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2802,19 +2707,19 @@
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
 
-        const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, 68);
-        g.addColorStop(0, accent + '44');
+        const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, 42);
+        g.addColorStop(0, accent + '48');
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
 
         if (mode === 'evo') {
-          for (let i = -5; i <= 5; i++) {
-            const x = w * 0.5 + i * 11;
+          for (let i = -4; i <= 4; i++) {
+            const x = w * 0.5 + i * 10;
             const a = t * 2.6 + i * 0.5;
-            const y1 = h * 0.5 + Math.sin(a) * 24;
-            const y2 = h * 0.5 - Math.sin(a) * 24;
-            ctx.strokeStyle = 'rgba(232,238,245,0.28)';
+            const y1 = h * 0.5 + Math.sin(a) * 18;
+            const y2 = h * 0.5 - Math.sin(a) * 18;
+            ctx.strokeStyle = 'rgba(232,238,245,0.32)';
             ctx.lineWidth = 1.2;
             ctx.beginPath();
             ctx.moveTo(x, y1);
@@ -2823,62 +2728,53 @@
 
             ctx.fillStyle = '#39FF14';
             ctx.beginPath();
-            ctx.arc(x, y1, 3.2, 0, Math.PI * 2);
+            ctx.arc(x, y1, 3, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.fillStyle = '#5DADE2';
             ctx.beginPath();
-            ctx.arc(x, y2, 3.2, 0, Math.PI * 2);
+            ctx.arc(x, y2, 3, 0, Math.PI * 2);
             ctx.fill();
           }
         } else if (mode === 'duo') {
           const syms = ['🪐', '𓂀', '🦖', '⚛️'];
           for (let k = 0; k < 2; k++) {
             const cx = w * (k === 0 ? 0.34 : 0.66);
-            const cy = h * 0.5 + Math.sin(t * 2.4 + k * Math.PI) * 5;
+            const cy = h * 0.5 + Math.sin(t * 2.4 + k * Math.PI) * 4;
             ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(t * (k === 0 ? 1.4 : -1.4));
             ctx.strokeStyle = k === 0 ? '#00F5FF' : '#BC13FE';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([7, 5]);
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([6, 4]);
             ctx.beginPath();
-            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.arc(0, 0, 18, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
 
-            ctx.font = '20px sans-serif';
+            ctx.font = '17px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(syms[(Math.floor(t * 0.8) + k) % syms.length], cx, cy + 1);
           }
         } else if (mode === 'bam') {
-          const p1x = w * 0.32 + Math.sin(t * 1.8) * 10;
-          const p2x = w * 0.68 + Math.cos(t * 1.5) * 10;
-          const eggY = 34 + ((t * 48) % 58);
+          const p1x = w * 0.34 + Math.sin(t * 1.8) * 8;
+          const p2x = w * 0.66 + Math.cos(t * 1.5) * 8;
+          const eggY = 26 + ((t * 44) % 44);
 
-          ctx.font = '22px sans-serif';
+          ctx.font = '19px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('🐧', p1x, 26 + Math.sin(t * 3) * 2);
-          ctx.fillText('🐧', p2x, 30 + Math.cos(t * 3) * 2);
-          ctx.fillText('🐸', w * 0.5 + Math.sin(t * 2.2) * 22, 66);
+          ctx.fillText('🐧', p1x, 22 + Math.sin(t * 3) * 2);
+          ctx.fillText('🐧', p2x, 25 + Math.cos(t * 3) * 2);
+          ctx.fillText('🐸', w * 0.5 + Math.sin(t * 2.2) * 18, 56);
 
           ctx.fillStyle = '#FFD166';
           ctx.beginPath();
-          ctx.ellipse(p1x, eggY, 4.5, 6, 0, 0, Math.PI * 2);
+          ctx.ellipse(p1x, eggY, 4, 5.5, 0, 0, Math.PI * 2);
           ctx.fill();
-
-          ctx.fillStyle = 'rgba(255,255,255,0.75)';
-          for (let s = 0; s < 10; s++) {
-            const sx = ((s * 29 + t * 18) % w);
-            const sy = ((s * 19 + t * 28) % h);
-            ctx.beginPath();
-            ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
-                } else if (mode === 'chin') {
-          const orbitR = 24 + Math.sin(t * 2) * 3;
+        } else if (mode === 'chin') {
+          const orbitR = 20 + Math.sin(t * 2) * 2.5;
           ctx.strokeStyle = '#FF4D6D';
           ctx.lineWidth = 1.8;
           ctx.setLineDash([5, 5]);
@@ -2887,29 +2783,22 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          ctx.font = '22px sans-serif';
+          ctx.font = '20px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('🪐', w * 0.5, h * 0.5 + Math.sin(t * 2.5) * 3);
-          ctx.font = '15px sans-serif';
-          ctx.fillText('📄', w * 0.25, h * 0.45 + Math.cos(t * 3) * 5);
-          ctx.fillText('🥩', w * 0.75, h * 0.55 + Math.sin(t * 3) * 5);
-
+          ctx.font = '13px sans-serif';
+          ctx.fillText('📄', w * 0.25, h * 0.45 + Math.cos(t * 3) * 4);
+          ctx.fillText('🥩', w * 0.75, h * 0.55 + Math.sin(t * 3) * 4);
         } else {
-          const r = 22 + Math.sin(t * 2.5) * 4;
+          const r = 20 + Math.sin(t * 2.5) * 3;
           ctx.strokeStyle = accent;
           ctx.lineWidth = 2;
-          ctx.setLineDash([6, 6]);
+          ctx.setLineDash([6, 5]);
           ctx.beginPath();
           ctx.arc(w * 0.5, h * 0.5, r, t, t + Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
-
-          ctx.fillStyle = '#E8EEF5';
-          ctx.font = 'bold 22px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('?', w * 0.5, h * 0.5 + 1);
         }
 
         requestAnimationFrame(draw);
@@ -2919,65 +2808,37 @@
     }
 
     function makeGameTile(title, mode, bestVal, accentColor, onLaunch) {
-      const tile = el('button', '');
-      tile.type = 'button';
-      tile.style.cssText = [
-        'position: relative',
-        'display: flex',
-        'flex-direction: column',
-        'align-items: center',
-        'justify-content: space-between',
-        'padding: 10px 8px 11px',
-        'border-radius: 20px',
-        `border: 1.5px solid ${accentColor}`,
-        `background: radial-gradient(circle at 50% 25%, ${accentColor}22, rgba(7,12,28,0.88))`,
-        `box-shadow: 0 10px 24px rgba(0,0,0,0.58), inset 0 0 14px ${accentColor}22`,
-        'cursor: pointer',
-        'font-family: inherit',
-        'transition: transform 0.16s ease'
-      ].join(';');
+      const tile = el('div', '');
+      tile.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;background:transparent;border:none;box-shadow:none;cursor:pointer;user-select:none;transition:transform 0.16s ease;';
 
-      tile.addEventListener('pointerdown', () => { tile.style.transform = 'scale(0.95)'; });
+      tile.addEventListener('pointerdown', () => { tile.style.transform = 'scale(0.94)'; });
       tile.addEventListener('pointerup', () => { tile.style.transform = 'scale(1)'; });
       tile.addEventListener('pointerleave', () => { tile.style.transform = 'scale(1)'; });
 
       const canvas = document.createElement('canvas');
-      canvas.style.cssText = 'width:100%;height:96px;display:block;border-radius:12px;';
+      canvas.style.cssText = 'width:128px;height:78px;display:block;';
       if (mode === 'lucy') {
-        canvas.style.backgroundImage = "radial-gradient(circle at 50% 35%, rgba(245,176,65,0.35), rgba(15,12,28,0.92)), url('epoch1/hero_cover.png')";
+        canvas.style.backgroundImage = "url('epoch1/hero_cover.png')";
         canvas.style.backgroundSize = 'contain';
         canvas.style.backgroundRepeat = 'no-repeat';
         canvas.style.backgroundPosition = 'center';
       }
 
-      const nameEl = el('div', '', title);
-      nameEl.style.cssText = `font-size:20px;font-weight:900;letter-spacing:0.12em;color:${accentColor};text-shadow:0 0 12px ${accentColor};margin-top:4px;`;
+      const nameRow = el('div', '');
+      nameRow.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-top:2px;';
 
-           const subEl = el('div', '', mode === 'lucy' ? 'Стеклянный город' : `Рекорд: ${bestVal}`);
-
-      subEl.style.cssText = 'font-size:10.5px;font-weight:700;color:rgba(232,238,245,0.8);margin-top:2px;';
+      const nameEl = el('span', '', title);
+      nameEl.style.cssText = `font-size:17px;font-weight:900;letter-spacing:0.1em;color:${accentColor};text-shadow:0 2px 8px #000, 0 0 12px ${accentColor};`;
 
       const shareBtn = el('button', '', '↗');
       shareBtn.type = 'button';
       shareBtn.title = 'Поделиться игрой';
-      shareBtn.style.cssText = [
-        'position:absolute',
-        'top:8px',
-        'right:8px',
-        'width:28px',
-        'height:28px',
-        'border-radius:50%',
-        'border:1px solid rgba(255,255,255,0.24)',
-        'background:rgba(10,12,22,0.72)',
-        'color:#fff',
-        'font-size:13px',
-        'font-weight:800',
-        'display:flex',
-        'align-items:center',
-        'justify-content:center',
-        'cursor:pointer',
-        'z-index:3'
-      ].join(';');
+      shareBtn.style.cssText = 'width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(10,12,22,0.55);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;';
+
+      nameRow.append(nameEl, shareBtn);
+
+      const subEl = el('div', '', mode === 'lucy' ? 'Стеклянный город' : (mode === 'chin' ? 'Планета Бюрократия' : `Рекорд: ${bestVal}`));
+      subEl.style.cssText = 'font-size:10px;font-weight:700;color:rgba(232,238,245,0.85);text-shadow:0 1px 5px #000;height:14px;line-height:14px;';
 
       shareBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2985,67 +2846,59 @@
         const shareData = {
           title: 'BORA FM · ' + title,
           text: 'Зацени игру «' + title + '» на BORA FM!',
-          url: url
+          url
         };
         if (navigator.share) {
           navigator.share(shareData).catch(() => {});
         } else if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(url).then(() => {
             const old = subEl.textContent;
-            subEl.textContent = 'Ссылка скопирована!';
+            subEl.textContent = 'Скопировано!';
             setTimeout(() => { subEl.textContent = old; }, 1600);
           }).catch(() => {});
         }
       });
 
-      tile.append(shareBtn, canvas, nameEl, subEl);
-
-       
+      tile.append(canvas, nameRow, subEl);
       mountTileLiveArt(canvas, mode, accentColor);
 
       if (onLaunch) {
         tile.addEventListener('click', () => {
           muteRadioForExternalMedia();
-          onLaunch();
+          flyIntoTarget(canvas, onLaunch);
         });
-      } else {
-        tile.style.opacity = '0.72';
-        tile.style.cursor = 'default';
       }
 
       return tile;
     }
 
     const tileEvo = makeGameTile('ЭВО', 'evo', evoBest, '#39FF14', () => {
-      clearStage();
+      clearStage(true);
       if (window.BoraGameLuca) window.BoraGameLuca.mount(stageContent);
     });
 
     const tileDuo = makeGameTile('ДУО', 'duo', duoBest, '#00F5FF', () => {
-      clearStage();
+      clearStage(true);
       if (window.BoraGameDuo) window.BoraGameDuo.mount(stageContent, renderGamesHub);
     });
 
     const tileBam = makeGameTile('БАМ', 'bam', bamBest, '#FFD166', () => {
-      clearStage();
+      clearStage(true);
       if (window.BoraGameBam) window.BoraGameBam.mount(stageContent, renderGamesHub);
     });
 
     const tileLucy = makeGameTile('ЛЮСИ', 'lucy', 0, '#F5B041', () => {
-      clearStage();
-      setStageLock(true);
+      clearStage(true);
       if (window.BoraEpochsGame) {
         window.BoraEpochsGame.mount(stageContent, { onExit: renderGamesHub });
       }
     });
 
-        grid.append(tileEvo, tileDuo, tileBam, tileLucy);
+    grid.append(tileEvo, tileDuo, tileBam, tileLucy);
 
-    // 5-я игра сверху — вытянутый овал «ЧИНУШ»
     const CHIN_GAME_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-games' + SLASH;
-        const tileChin = makeGameTile('ЧИНУШ', 'chin', 0, '#FF4D6D', () => {
-      clearStage();
-      setStageLock(true);
+    const tileChin = makeGameTile('ЧИНУШ', 'chin', 0, '#FF4D6D', () => {
+      clearStage(true);
       const wrap = el('div', '');
       wrap.style.cssText = 'position:relative;width:100%;height:100%;display:flex;flex-direction:column;';
 
@@ -3060,52 +2913,20 @@
 
       wrap.append(backBtn, frame);
       stageContent.appendChild(wrap);
-
-
     });
-    tileChin.style.borderRadius = '999px';
-    tileChin.style.flexDirection = 'row';
-    tileChin.style.justifyContent = 'space-between';
-    tileChin.style.padding = '8px 20px';
-    tileChin.style.width = '100%';
-    tileChin.style.minHeight = '76px';
-
-    const chinCanvas = tileChin.querySelector('canvas');
-    if (chinCanvas) chinCanvas.style.cssText = 'width:110px;height:58px;display:block;border-radius:999px;flex-shrink:0;';
-
-    const chinTitle = tileChin.querySelectorAll('div')[0];
-    if (chinTitle) chinTitle.style.marginTop = '0';
-
-    const chinSub = tileChin.querySelectorAll('div')[1];
-    if (chinSub) chinSub.textContent = 'Планета Бюрократия';
 
     hub.append(topTitle, tileChin, grid);
     stageContent.appendChild(hub);
-
   }
-   
 
   function renderStubView(title, desc) {
     clearStage();
     const stub = el('div', 'stub-box');
     stub.append(el('h2', '', title), el('p', '', desc));
     stageContent.appendChild(stub);
-         try {
-      const params = new URLSearchParams(window.location.search);
-      const autoGame = params.get('game');
-      if (autoGame) {
-        window.history.replaceState({}, '', window.location.pathname);
-        if (autoGame === 'evo' && tileEvo) tileEvo.click();
-        else if (autoGame === 'duo' && tileDuo) tileDuo.click();
-        else if (autoGame === 'bam' && tileBam) tileBam.click();
-        else if (autoGame === 'lucy' && tileLucy) tileLucy.click();
-      }
-    } catch (_) {}
-
   }
-
   /* ========================================================================
-     РАЗДЕЛ «МЕДИА»: РАСШИРЯЕМЫЙ КАТАЛОГ ФОТО (BORA-MEDIA)
+     РАЗДЕЛ «МЕДИА»: РАСШИРЯЕМЫЙ КАТАЛОГ ФОТО И ВИДЕО БЕЗ РАМОК
      ======================================================================== */
   function getActiveMediaSection() {
     return MEDIA_SECTIONS.find(s => s.key === state.media.sectionKey) || MEDIA_SECTIONS[0];
@@ -3200,6 +3021,7 @@
     }
     renderMediaView();
   }
+
   function renderVideoSection() {
     clearStage();
     state.currentTheme = 'cosmos';
@@ -3208,7 +3030,7 @@
     const makeVideoSvg = (key, border, glow) => {
       const svg = document.createElementNS(svgNS, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
-      svg.setAttribute('style', 'width:50px;height:50px;overflow:visible;filter:drop-shadow(0 0 10px ' + glow + ') drop-shadow(0 0 2px #FFFFFF);');
+      svg.setAttribute('style', 'width:54px;height:54px;overflow:visible;filter:drop-shadow(0 0 12px ' + glow + ') drop-shadow(0 0 2px #FFFFFF);');
       const n = (tag, attrs) => {
         const node = document.createElementNS(svgNS, tag);
         Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
@@ -3222,8 +3044,6 @@
           n('circle', { cx: '32', cy: '13', r: '2.5', fill: '#FFE599' })
         );
       } else if (key === 'shorts') {
-
-       
         svg.append(
           n('rect', { x: '20', y: '9', width: '24', height: '46', rx: '6', fill: 'rgba(0,245,255,0.2)', stroke: border, 'stroke-width': '2.3' }),
           n('polygon', { points: '29,26 39,32 29,38', fill: '#FFFFFF', stroke: border, 'stroke-width': '1.4', 'stroke-linejoin': 'round' }),
@@ -3252,6 +3072,7 @@
     };
 
     if (!state.media.videoCategory) {
+      setStageLock(true);
       const header = el('div', 'playlist-header');
       const backBtn = el('button', 'playlist-back-btn', '← Медиа');
       backBtn.addEventListener('click', () => {
@@ -3259,88 +3080,58 @@
         renderMediaView();
       });
       header.append(backBtn, el('span', 'playlist-breadcrumb', 'Медиа • Видео'));
+
       const bestWrap = el('div', '');
-      bestWrap.style.cssText = 'display:flex;justify-content:center;width:100%;margin-top:auto;padding-top:6px;';
+      bestWrap.style.cssText = 'display:flex;justify-content:center;width:100%;margin-top:auto;padding-top:4px;';
 
       const bestBtn = el('button', 'mix-artifact-btn');
       bestBtn.type = 'button';
-      bestBtn.style.cssText = [
-        'width:min(100%, 326px)',
-        'padding:11px 16px',
-        'border-radius:20px',
-        'border:1.5px solid #39FF14',
-        'background:radial-gradient(circle at 25% 50%, rgba(57,255,20,0.24), rgba(7,12,28,0.88))',
-        'box-shadow:0 10px 26px rgba(0,0,0,0.55), inset 0 0 18px rgba(57,255,20,0.22)',
-        'color:#F4F7FB',
-        'font-family:inherit',
-        'cursor:pointer',
-        'display:flex',
-        'align-items:center',
-        'justify-content:center',
-        'gap:14px',
-        'animation:boraArtifactFloat 3.4s ease-in-out 0s infinite'
-      ].join(';');
+      bestBtn.style.cssText = 'padding:8px 14px;border:none;background:transparent;box-shadow:none;color:#F4F7FB;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;animation:boraArtifactFloat 3.4s ease-in-out 0s infinite;';
 
-      const bestTextCol = el('div', '');
-      bestTextCol.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:2px;';
+      const bestSvg = makeVideoSvg('best', '#39FF14', 'rgba(57,255,20,0.72)');
       const bestTitle = el('span', '', 'Best Music');
-      bestTitle.style.cssText = 'font-size:1.05rem;font-weight:800;letter-spacing:0.04em;color:#E8FFE4;text-shadow:0 0 10px rgba(57,255,20,0.55);';
+      bestTitle.style.cssText = 'font-size:1rem;font-weight:800;letter-spacing:0.04em;color:#E8FFE4;text-shadow:0 2px 8px #000;';
       const bestSub = el('span', '', '10 лучших клипов');
-      bestSub.style.cssText = 'font-size:0.74rem;opacity:0.88;color:#A7F3D0;';
-      bestTextCol.append(bestTitle, bestSub);
-
-      bestBtn.append(makeVideoSvg('best', '#39FF14', 'rgba(57,255,20,0.72)'), bestTextCol);
+      bestSub.style.cssText = 'font-size:0.72rem;color:#39FF14;text-shadow:0 1px 6px #000;';
+      bestBtn.append(bestSvg, bestTitle, bestSub);
       bestBtn.addEventListener('click', () => {
-        state.media.videoCategory = 'best';
-        renderVideoSection();
+        flyIntoTarget(bestSvg, () => {
+          state.media.videoCategory = 'best';
+          renderVideoSection();
+        });
       });
       bestWrap.appendChild(bestBtn);
 
-       
       const grid = el('div', '');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(134px, 156px));gap:12px 14px;justify-content:center;align-items:center;margin:12px 0 auto;;padding:8px 0;';
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, 1fr);gap:10px 14px;width:100%;justify-items:center;align-items:center;margin:10px 0 auto;padding:4px 0;';
 
-         const tiles = [
-        { key: 'shorts',   title: 'Шортс',  sub: '120 анекдотов', border: '#00F5FF', bg: 'rgba(0, 245, 255, 0.24)',   glow: 'rgba(0, 245, 255, 0.65)' },
-        { key: 'clips',    title: 'Клипы',  sub: '14 клипов',     border: '#FF2E93', bg: 'rgba(255, 46, 147, 0.24)',  glow: 'rgba(255, 46, 147, 0.68)' },
-       { key: 'cartoons', title: 'Мульт', sub: '3 мультфильма', border: '#F5B041', bg: 'rgba(245, 176, 65, 0.26)', glow: 'rgba(245, 176, 65, 0.68)' },
-
-        { key: 'series',   title: 'Сериал', sub: '2 сериала',         border: '#C084FC', bg: 'rgba(192, 132, 252, 0.26)', glow: 'rgba(192, 132, 252, 0.68)' }
+      const tiles = [
+        { key: 'shorts',   title: 'Шортс',  sub: '120 анекдотов',  border: '#00F5FF', glow: 'rgba(0, 245, 255, 0.65)' },
+        { key: 'clips',    title: 'Клипы',  sub: '14 клипов',      border: '#FF2E93', glow: 'rgba(255, 46, 147, 0.68)' },
+        { key: 'cartoons', title: 'Мульт',  sub: '3 мультфильма',  border: '#F5B041', glow: 'rgba(245, 176, 65, 0.68)' },
+        { key: 'series',   title: 'Сериал', sub: '2 сериала',      border: '#C084FC', glow: 'rgba(192, 132, 252, 0.68)' }
       ];
 
       tiles.forEach((item, idx) => {
         const btn = el('button', 'mix-artifact-btn');
         btn.type = 'button';
         const delay = (idx * 0.28).toFixed(2);
-        btn.style.cssText = [
-          'width:100%',
-          'padding:13px 10px',
-          'border-radius:20px',
-          'border:1.5px solid ' + item.border,
-          'background:radial-gradient(circle at 50% 25%, ' + item.bg + ', rgba(7,12,28,0.84))',
-          'box-shadow:0 10px 26px rgba(0,0,0,0.55), inset 0 0 16px ' + item.bg,
-          'color:#F4F7FB',
-          'font-family:inherit',
-          'cursor:pointer',
-          'display:flex',
-          'flex-direction:column',
-          'align-items:center',
-          'justify-content:center',
-          'gap:5px',
-          'animation:boraArtifactFloat 3.4s ease-in-out ' + delay + 's infinite'
-        ].join(';');
+        btn.style.cssText = `padding:8px;border:none;background:transparent;box-shadow:none;color:#F4F7FB;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;animation:boraArtifactFloat 3.4s ease-in-out ${delay}s infinite;`;
 
+        const svgEl = makeVideoSvg(item.key, item.border, item.glow);
         const tSpan = el('span', '', item.title);
-        tSpan.style.cssText = 'font-size:0.98rem;font-weight:800;letter-spacing:0.03em;';
+        tSpan.style.cssText = 'font-size:0.96rem;font-weight:800;letter-spacing:0.03em;text-shadow:0 2px 8px #000;';
         const sSpan = el('span', '', item.sub);
-        sSpan.style.cssText = 'font-size:0.72rem;opacity:0.85;';
+        sSpan.style.cssText = `font-size:0.7rem;color:${item.border};text-shadow:0 1px 6px #000;`;
 
-        btn.append(makeVideoSvg(item.key, item.border, item.glow), tSpan, sSpan);
+        btn.append(svgEl, tSpan, sSpan);
         btn.addEventListener('click', () => {
-          state.media.videoCategory = item.key;
-                     if (item.key === 'series') state.media.seriesKey = null;
-
-          renderVideoSection();
+          flyIntoTarget(svgEl, () => {
+            state.media.videoCategory = item.key;
+            if (item.key === 'series') state.media.seriesKey = null;
+            if (item.key === 'cartoons') state.media.multKey = null;
+            renderVideoSection();
+          });
         });
         grid.appendChild(btn);
       });
@@ -3366,7 +3157,7 @@
       catalog.forEach(s => {
         const card = el('button', '');
         card.type = 'button';
-        card.style.cssText = 'width:100%;text-align:left;padding:14px;border-radius:18px;border:1.5px solid ' + s.border + ';background:radial-gradient(circle at 18% 20%, ' + s.bg + ', rgba(7,12,28,0.88));box-shadow:0 10px 26px rgba(0,0,0,0.55);color:#F4F7FB;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;';
+        card.style.cssText = 'width:100%;text-align:left;padding:14px;border-radius:18px;border:1px solid rgba(255,255,255,0.14);background:rgba(7,12,28,0.45);backdrop-filter:blur(10px);color:#F4F7FB;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;';
 
         const top = el('div', '');
         top.style.cssText = 'display:flex;align-items:center;gap:12px;';
@@ -3386,14 +3177,16 @@
 
         card.append(top, dEl);
         card.addEventListener('click', () => {
-          if (isSeriesCat) {
-            state.media.seriesKey = s.key;
-            state.media.seriesEp = 1;
-          } else {
-            state.media.multKey = s.key;
-            state.media.multEp = 1;
-          }
-          renderVideoSection();
+          flyIntoTarget(card, () => {
+            if (isSeriesCat) {
+              state.media.seriesKey = s.key;
+              state.media.seriesEp = 1;
+            } else {
+              state.media.multKey = s.key;
+              state.media.multEp = 1;
+            }
+            renderVideoSection();
+          });
         });
         listWrap.appendChild(card);
       });
@@ -3402,13 +3195,11 @@
       return;
     }
 
-     
     muteRadioForExternalMedia();
-     setStageLock(true);
-
+    setStageLock(true);
     stopCardMedia();
 
-       const cat = state.media.videoCategory;
+    const cat = state.media.videoCategory;
     const isSeries = cat === 'series';
     const isMult = cat === 'cartoons';
     const activeSeries = isSeries ? (SERIES_CATALOG.find(s => s.key === state.media.seriesKey) || SERIES_CATALOG[0]) : null;
@@ -3434,18 +3225,12 @@
     const backBtn = el('button', 'playlist-back-btn', isSeries ? '← Сериалы' : (isMult ? '← Мульт' : '← Видео'));
     backBtn.addEventListener('click', () => {
       stopCardMedia();
-      if (isSeries) {
-        state.media.seriesKey = null;
-      } else if (isMult) {
-        state.media.multKey = null;
-      } else {
-        state.media.videoCategory = null;
-      }
+      if (isSeries) state.media.seriesKey = null;
+      else if (isMult) state.media.multKey = null;
+      else state.media.videoCategory = null;
       renderVideoSection();
     });
 
-
-     
     const crumb = el('span', 'playlist-breadcrumb', sectionLabel + ' • № ' + curNum + ' / ' + totalCount);
     header.append(backBtn, crumb);
 
@@ -3453,7 +3238,7 @@
     playerStage.style.cssText = 'position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;';
 
     const frame = el('div', '');
-    frame.style.cssText = 'position:relative;width:100%;flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#02040A;border:1.5px solid ' + borderRgba + ';box-shadow:0 12px 34px rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;';
+    frame.style.cssText = 'position:relative;width:100%;flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#02040A;display:flex;align-items:center;justify-content:center;';
 
     const video = document.createElement('video');
     video.id = 'card-video-player';
@@ -3497,13 +3282,11 @@
 
     const isFullscreenActive = () => Boolean(document.fullscreenElement || state.media.isVideoFull);
 
-        const applyFullscreenLayout = (active) => {
+    const applyFullscreenLayout = (active) => {
       state.media.isVideoFull = active;
       if (active) {
         if (!document.fullscreenElement) {
-          if (frame.parentNode !== document.body) {
-            document.body.appendChild(frame);
-          }
+          if (frame.parentNode !== document.body) document.body.appendChild(frame);
           frame.style.position = 'fixed';
           frame.style.top = '0';
           frame.style.left = '0';
@@ -3511,7 +3294,6 @@
           frame.style.height = '100dvh';
           frame.style.zIndex = '99999';
           frame.style.borderRadius = '0';
-          frame.style.border = 'none';
         }
         fsBtn.textContent = '✕ Свернуть';
         fsBtn.style.top = 'max(14px, env(safe-area-inset-top, 14px))';
@@ -3535,7 +3317,6 @@
         frame.style.height = 'auto';
         frame.style.zIndex = 'auto';
         frame.style.borderRadius = '16px';
-        frame.style.border = '1.5px solid ' + borderRgba;
         fsBtn.textContent = '⛶ Полный экран';
         fsBtn.style.top = '10px';
         fsBadge.style.display = 'none';
@@ -3552,7 +3333,6 @@
       }
     };
 
-
     const loadVideoTrack = (nextNum) => {
       const target = ((nextNum - 1 + totalCount) % totalCount) + 1;
       state.media[indexKey] = target;
@@ -3565,7 +3345,6 @@
       try {
         if (window.history && window.history.replaceState) {
           window.history.replaceState(null, '', isSeries ? ('?series=' + encodeURIComponent(activeSeries.key) + '&ep=' + target) : ('?' + queryKey + '=' + target));
-
         }
       } catch (_) {}
     };
@@ -3574,9 +3353,7 @@
       loadVideoTrack((Number(state.media[indexKey]) || 1) + delta);
     };
 
-    video.addEventListener('ended', () => {
-      stepVideo(1);
-    });
+    video.addEventListener('ended', () => stepVideo(1));
 
     const onFsChange = () => {
       if (!document.body.contains(frame)) {
@@ -3610,9 +3387,7 @@
     }, { passive: true });
     frame.addEventListener('touchend', (e) => {
       const dy = e.changedTouches[0].screenY - touchY;
-      if (Math.abs(dy) > 48) {
-        stepVideo(dy < 0 ? 1 : -1);
-      }
+      if (Math.abs(dy) > 48) stepVideo(dy < 0 ? 1 : -1);
     }, { passive: true });
 
     const onKeyNav = (e) => {
@@ -3632,18 +3407,18 @@
 
     frame.append(video, fsBadge, fsBtn, errOverlay);
 
-    const btnStyle = 'padding:9px 4px;border-radius:12px;border:1px solid ' + borderRgba + ';background:rgba(7,12,28,0.84);backdrop-filter:blur(8px);color:#F4F7FB;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center;';
+    const btnStyle = 'padding:9px 4px;border-radius:12px;border:1px solid ' + borderRgba + ';background:rgba(7,12,28,0.65);backdrop-filter:blur(8px);color:#F4F7FB;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center;';
 
     const prevBtn = el('button', '', '← Пред.');
     prevBtn.style.cssText = btnStyle;
     prevBtn.addEventListener('click', (e) => { e.stopPropagation(); stepVideo(-1); });
 
-        const randBtn = el('button', '', '🎲 Микс');
+    const randBtn = el('button', '', '🎲 Микс');
     randBtn.style.cssText = btnStyle;
     randBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const activeIdx = Number(state.media[indexKey]) || 1;
-             if (isSeries) {
+      if (isSeries) {
         const other = SERIES_CATALOG.filter(s => s.key !== activeSeries.key);
         if (other.length) {
           state.media.seriesKey = other[Math.floor(Math.random() * other.length)].key;
@@ -3652,8 +3427,7 @@
           return;
         }
       }
-
-            if (isMult) {
+      if (isMult) {
         const other = MULT_CATALOG.filter(m => m.key !== activeMult.key);
         if (other.length) {
           state.media.multKey = other[Math.floor(Math.random() * other.length)].key;
@@ -3662,18 +3436,16 @@
           return;
         }
       }
-
       const rnd = Math.floor(Math.random() * totalCount) + 1;
       loadVideoTrack(rnd === activeIdx ? activeIdx + 1 : rnd);
     });
-
 
     const shareBtn = el('button', '', 'Поделиться');
     shareBtn.style.cssText = btnStyle + 'border-color:#FFD166;color:#FFE599;';
     shareBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const activeIdx = Number(state.media[indexKey]) || 1;
-            const currentShareUrl = window.location.origin + window.location.pathname + (isSeries ? ('?series=' + encodeURIComponent(activeSeries.key) + '&ep=' + activeIdx) : (isMult ? ('?mult=' + encodeURIComponent(activeMult.key) + '&ep=' + activeIdx) : ('?' + queryKey + '=' + activeIdx)));
+      const currentShareUrl = window.location.origin + window.location.pathname + (isSeries ? ('?series=' + encodeURIComponent(activeSeries.key) + '&ep=' + activeIdx) : (isMult ? ('?mult=' + encodeURIComponent(activeMult.key) + '&ep=' + activeIdx) : ('?' + queryKey + '=' + activeIdx)));
 
       if (navigator.share) {
         try {
@@ -3706,14 +3478,13 @@
 
     video.play().catch(() => {});
   }
-  
- 
 
   function renderMediaView() {
     clearStage();
     const sec = getActiveMediaSection();
     const items = getActiveMediaItems();
     if (!state.media.mode) {
+      setStageLock(true);
       if (!document.getElementById('bora-mix-levitate-style')) {
         const st = document.createElement('style');
         st.id = 'bora-mix-levitate-style';
@@ -3728,17 +3499,18 @@
       }
 
       const hub = el('div', 'media-hub');
-      hub.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;padding:8px 0;';
+      hub.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:18px;padding:8px 0;';
 
       const crumb = el('div', 'playlist-breadcrumb', 'Медиа • Выберите раздел');
+      crumb.style.textAlign = 'center';
       const grid = el('div', '');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(136px, 158px));gap:14px;justify-content:center;align-items:center;';
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, 1fr);gap:20px;width:100%;justify-items:center;align-items:center;';
 
       const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
       const makeSvg = (type, border, glow) => {
         const svg = document.createElementNS(svgNS, 'svg');
         svg.setAttribute('viewBox', '0 0 64 64');
-        svg.setAttribute('style', `width:52px;height:52px;overflow:visible;filter:drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
+        svg.setAttribute('style', `width:58px;height:58px;overflow:visible;filter:drop-shadow(0 0 12px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
         const node = (tag, attrs) => {
           const n = document.createElementNS(svgNS, tag);
           Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
@@ -3760,42 +3532,29 @@
         return svg;
       };
 
-      const makeMediaTile = (modeKey, titleText, subText, border, bg, glow, delay) => {
+      const makeMediaTile = (modeKey, titleText, subText, border, glow, delay) => {
         const btn = el('button', 'mix-artifact-btn');
         btn.type = 'button';
-        btn.style.cssText = [
-          'width:100%',
-          'padding:14px 10px',
-          'border-radius:20px',
-          `border:1.5px solid ${border}`,
-          `background:radial-gradient(circle at 50% 25%, ${bg}, rgba(7,12,28,0.84))`,
-          `box-shadow:0 10px 26px rgba(0,0,0,0.55), inset 0 0 16px ${bg}`,
-          'color:#F4F7FB',
-          'font-family:inherit',
-          'cursor:pointer',
-          'display:flex',
-          'flex-direction:column',
-          'align-items:center',
-          'justify-content:center',
-          'gap:6px',
-          `animation:boraArtifactFloat 3.4s ease-in-out ${delay}s infinite`
-        ].join(';');
+        btn.style.cssText = `padding:10px;border:none;background:transparent;box-shadow:none;color:#F4F7FB;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:boraArtifactFloat 3.4s ease-in-out ${delay}s infinite;`;
+        const svgEl = makeSvg(modeKey, border, glow);
         const tSpan = el('span', '', titleText);
-        tSpan.style.cssText = 'font-size:1rem;font-weight:800;letter-spacing:0.03em;';
+        tSpan.style.cssText = 'font-size:1rem;font-weight:800;letter-spacing:0.03em;text-shadow:0 2px 8px #000;';
         const sSpan = el('span', '', subText);
-        sSpan.style.cssText = 'font-size:0.72rem;opacity:0.84;';
-        btn.append(makeSvg(modeKey, border, glow), tSpan, sSpan);
+        sSpan.style.cssText = `font-size:0.72rem;color:${border};text-shadow:0 1px 6px #000;`;
+        btn.append(svgEl, tSpan, sSpan);
         btn.addEventListener('click', () => {
-          state.media.mode = modeKey;
-          renderMediaView();
+          flyIntoTarget(svgEl, () => {
+            state.media.mode = modeKey;
+            renderMediaView();
+          });
         });
         return btn;
       };
 
       const photoSub = items.length ? `${items.length} экспонатов` : 'Архив Bora FM';
       grid.append(
-        makeMediaTile('photo', 'Фото', photoSub, '#00F5FF', 'rgba(0,245,255,0.24)', 'rgba(0,245,255,0.65)', '0'),
-        makeMediaTile('video', 'Видео', 'Кинозал Bora FM', '#C084FC', 'rgba(192,132,252,0.26)', 'rgba(192,132,252,0.68)', '0.32')
+        makeMediaTile('photo', 'Фото', photoSub, '#00F5FF', 'rgba(0,245,255,0.65)', '0'),
+        makeMediaTile('video', 'Видео', 'Кинозал Bora FM', '#C084FC', 'rgba(192,132,252,0.68)', '0.32')
       );
 
       hub.append(crumb, grid);
@@ -3803,11 +3562,10 @@
       return;
     }
 
-       if (state.media.mode === 'video') {
+    if (state.media.mode === 'video') {
       renderVideoSection();
       return;
     }
-
 
     const wrap = el('div', 'media-view');
     wrap.style.cssText = 'display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:8px;';
@@ -3829,6 +3587,7 @@
     mText.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
     radioBar.append(mDot, mText);
     topCol.appendChild(radioBar);
+
     const backRow = el('div', 'playlist-header');
     backRow.style.width = '100%';
     const backMediaBtn = el('button', 'playlist-back-btn', '← Медиа');
@@ -3842,21 +3601,6 @@
     });
     backRow.append(backMediaBtn, el('span', 'playlist-breadcrumb', 'Медиа • Фото'));
     topCol.appendChild(backRow);
-
-    if (MEDIA_SECTIONS.length > 1) {
-      const tabsRow = el('div', 'media-sections-bar');
-      tabsRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;';
-      MEDIA_SECTIONS.forEach(s => {
-        const tab = el('button', 'admin-btn', s.title);
-        if (s.key === sec.key) {
-          tab.style.borderColor = '#F5B041';
-          tab.style.color = '#FFE599';
-        }
-        tab.addEventListener('click', () => selectMediaSection(s.key));
-        tabsRow.appendChild(tab);
-      });
-      topCol.appendChild(tabsRow);
-    }
 
     wrap.appendChild(topCol);
 
@@ -3892,12 +3636,12 @@
     frame.target = '_blank';
     frame.rel = 'noopener noreferrer';
     frame.title = 'Открыть оригинал в полном разрешении в новой вкладке';
-    frame.style.cssText = 'display:flex;align-items:center;justify-content:center;max-height:46vh;max-width:92%;border-radius:14px;overflow:hidden;border:1px solid rgba(245,176,65,0.42);background:rgba(5,8,20,0.72);box-shadow:0 12px 36px rgba(0,0,0,0.65);cursor:zoom-in;transition:transform 0.2s ease;';
+    frame.style.cssText = 'display:flex;align-items:center;justify-content:center;max-height:48vh;max-width:94%;border-radius:14px;overflow:hidden;cursor:zoom-in;';
 
     const img = document.createElement('img');
     img.src = thumbUrl;
     img.alt = item.title || sec.title;
-    img.style.cssText = 'max-height:45vh;max-width:100%;width:auto;height:auto;object-fit:contain;display:block;';
+    img.style.cssText = 'max-height:47vh;max-width:100%;width:auto;height:auto;object-fit:contain;display:block;';
     frame.appendChild(img);
 
     let touchStartX = 0;
@@ -3916,12 +3660,12 @@
     wrap.appendChild(centerZone);
 
     const bottomZone = el('div', 'media-bottom-zone');
-    bottomZone.style.cssText = 'background:rgba(7,12,28,0.82);backdrop-filter:blur(8px);border:1px solid rgba(133,193,233,0.22);border-radius:14px;padding:10px 14px;max-width:640px;width:100%;margin:0 auto;text-align:center;';
+    bottomZone.style.cssText = 'padding:6px 8px;max-width:640px;width:100%;margin:0 auto;text-align:center;';
 
     const headerTag = el(
       'div',
       'radio-cycle-label',
-      `${sec.title} • Экспонат ${state.media.index + 1} из ${items.length} • Архив Bora FM`
+      `${sec.title} • Экспонат ${state.media.index + 1} из ${items.length}`
     );
     const titleEl = el('div', 'radio-track-title', item.title || 'Без названия');
     titleEl.style.cssText = 'font-size:1.02rem;margin:3px 0;';
@@ -3959,9 +3703,8 @@
 
     stageContent.appendChild(wrap);
   }
-
   /* ========================================================================
-     РАЗДЕЛ «МИКС»: 4 ПОСТОЯННЫХ КРУГА (ИСТОРИИ, ЮМОР, ГРУСТЬ, МИКС)
+     РАЗДЕЛ «МИКС»: ПАРЯЩИЕ СТИХИИ БЕЗ РАМОК И 13 ИНДИВИДУАЛЬНЫХ СЦЕН «ВОЛИ»
      ======================================================================== */
   async function openMixSection(sec) {
     state.mix.sectionKey = sec.key;
@@ -3988,1000 +3731,773 @@
     renderMixView();
   }
 
-    function launchHumorConfetti(container) {
-    const emojis = ['😂', '🤣', '🔥', '🐶', '🎉', '😆', '✨'];
-    for (let i = 0; i < 18; i++) {
-      const spark = el('span', '', emojis[Math.floor(Math.random() * emojis.length)]);
-      const left = 15 + Math.random() * 70;
-      const drift = (Math.random() - 0.5) * 140;
-      spark.style.cssText = `position:absolute;left:${left}%;bottom:60px;font-size:${20 + Math.random() * 14}px;pointer-events:none;z-index:20;transition:transform 1.1s cubic-bezier(.16,.84,.44,1), opacity 1.1s ease;opacity:1;`;
-      container.appendChild(spark);
-      requestAnimationFrame(() => {
-        spark.style.transform = `translate(${drift}px, -${140 + Math.random() * 140}px) rotate(${(Math.random() - 0.5) * 180}deg)`;
-        spark.style.opacity = '0';
-      });
-      setTimeout(() => spark.remove(), 1150);
-    }
-  }
-    function mountStoryScene(canvas, story) {
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const file = (story.audioUrl || '').toLowerCase();
+  function mountVolyaSongScene(canvas, track, audioEl) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const file = (track.audioUrl || '').toLowerCase();
 
-      const particles = Array.from({ length: 36 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: -(0.3 + Math.random() * 0.7),
-        r: 1.5 + Math.random() * 2.5,
-        phase: Math.random() * Math.PI * 2,
-        rot: Math.random() * Math.PI * 2
-      }));
+    const pts = Array.from({ length: 40 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: -(0.3 + Math.random() * 0.9),
+      r: 1.4 + Math.random() * 2.4,
+      phase: Math.random() * Math.PI * 2
+    }));
 
-      const startT = performance.now();
+    const startT = performance.now();
 
-      function draw(now) {
-        if (!document.body.contains(canvas)) return;
-        const t = (now - startT) / 1000;
-        ctx.clearRect(0, 0, w, h);
+    function draw(now) {
+      if (!document.body.contains(canvas)) return;
+      const t = (now - startT) / 1000;
+      const playing = audioEl && !audioEl.paused;
+      const beat = playing ? (0.5 + 0.5 * Math.sin(t * 5.2)) : 0.15;
+      ctx.clearRect(0, 0, w, h);
 
-        if (file.includes('bednyak')) {
-          // 1. Бедняк и скупой: падающие золотые червонцы в свете избушки
-          const glow = ctx.createRadialGradient(cx, 18, 6, cx, cy, 120);
-          glow.addColorStop(0, 'rgba(255, 215, 0, 0.32)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, w, h);
-
-          particles.forEach(p => {
-            p.y += Math.abs(p.vy) * 1.45;
-            p.x += Math.sin(t * 2.5 + p.phase) * 0.4;
-            if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
-            const spin = Math.abs(Math.cos(t * 4 + p.phase));
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.fillStyle = '#FFD166';
-            ctx.shadowColor = 'rgba(255, 209, 102, 0.8)';
-            ctx.shadowBlur = 8;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, Math.max(1.5, 5.5 * spin), 5.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          });
-        } else if (file.includes('biology1')) {
-          // 2. Тело за 1000 лет: изумрудно-золотая спираль ДНК
-          const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, 110);
-          glow.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, w, h);
-
-          for (let i = -9; i <= 9; i++) {
-            const x = cx + i * 12;
-            const ang = t * 2.2 + i * 0.42;
-            const y1 = cy + Math.sin(ang) * 44;
-            const y2 = cy - Math.sin(ang) * 44;
-            ctx.strokeStyle = 'rgba(167, 243, 208, 0.35)';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(x, y1);
-            ctx.lineTo(x, y2);
-            ctx.stroke();
-
-            ctx.fillStyle = '#34D399';
-            ctx.beginPath();
-            ctx.arc(x, y1, 3.6, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#FBBF24';
-            ctx.beginPath();
-            ctx.arc(x, y2, 3.6, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (file.includes('biology2')) {
-          // 3. Биология будущего: ночное небо, луна и волны двухфазного сна
-          const glow = ctx.createRadialGradient(cx, cy - 10, 8, cx, cy, 115);
-          glow.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, w, h);
-
-          particles.forEach(p => {
-            const a = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2 + p.phase));
-            ctx.fillStyle = `rgba(186, 230, 253, ${a.toFixed(2)})`;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
-            ctx.fill();
-          });
-
-          ctx.save();
-          ctx.shadowColor = 'rgba(125, 211, 252, 0.85)';
-          ctx.shadowBlur = 14;
-          ctx.fillStyle = '#E0F2FE';
+      if (file.includes('katorga1.')) {
+        // 1. Александровский централ — лунный луч сквозь решётку острога и падающий снег
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = 3;
+        for (let i = -3; i <= 3; i++) {
           ctx.beginPath();
-          ctx.arc(cx, cy - 14, 24, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#0D1024';
+          ctx.moveTo(cx + i * 24, 14);
+          ctx.lineTo(cx + i * 24, h - 14);
+          ctx.stroke();
+        }
+        ctx.lineWidth = 2;
+        [-36, 36].forEach(dy => {
           ctx.beginPath();
-          ctx.arc(cx + 10, cy - 18, 21, 0, Math.PI * 2);
+          ctx.moveTo(cx - 86, cy + dy);
+          ctx.lineTo(cx + 86, cy + dy);
+          ctx.stroke();
+        });
+        pts.forEach(p => {
+          p.y += 0.55;
+          p.x += Math.sin(t + p.phase) * 0.4;
+          if (p.y > h) { p.y = 0; p.x = Math.random() * w; }
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 0.8, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
+        });
+      } else if (file.includes('katorga2.')) {
+        // 2. Байкал перед бродягой — суровые синие волны Байкала и путеводная звезда
+        ctx.fillStyle = '#E0F2FE';
+        ctx.shadowColor = '#38BDF8';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(cx, 32, 4 + beat * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
 
-          for (let k = 0; k < 2; k++) {
-            ctx.strokeStyle = k === 0 ? 'rgba(56, 189, 248, 0.75)' : 'rgba(168, 85, 247, 0.65)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            for (let x = 24; x <= w - 24; x += 6) {
-              const y = cy + 38 + Math.sin(x * 0.045 + t * (2.2 + k) + k * 2) * 10;
-              if (x === 24) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
+        for (let k = 0; k < 5; k++) {
+          ctx.strokeStyle = k % 2 === 0 ? 'rgba(56, 189, 248, 0.78)' : 'rgba(186, 230, 253, 0.45)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let x = 14; x <= w - 14; x += 6) {
+            const y = cy + 12 + k * 14 + Math.sin(x * 0.04 + t * (2.2 + k * 0.25) + k) * (7 + beat * 4);
+            if (x === 14) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
           }
-        } else if (file.includes('frazi')) {
-          // 4. Крылатые фразы: живой неоновый эквалайзер радио-джинглов
-          const bars = 26;
-          const barW = 6;
-          const gap = 3.5;
-          const startX = cx - (bars * (barW + gap)) * 0.5;
-          for (let i = 0; i < bars; i++) {
-            const amp = 14 + Math.abs(Math.sin(t * 5.2 + i * 0.55) * Math.cos(t * 2.7 - i * 0.3)) * 58;
-            const x = startX + i * (barW + gap);
-            const grad = ctx.createLinearGradient(0, cy - amp, 0, cy + amp);
-            grad.addColorStop(0, '#00F5D4');
-            grad.addColorStop(0.5, '#FFD166');
-            grad.addColorStop(1, '#F72585');
-            ctx.fillStyle = grad;
-            ctx.fillRect(x, cy - amp * 0.5, barW, amp);
-          }
-        } else if (file.includes('gemini')) {
-          // 5. Исповедь Gemini: нейронная сеть с бегущими импульсами
-          const nodes = [
-            { x: cx - 78, y: cy - 36 }, { x: cx - 78, y: cy + 36 },
-            { x: cx - 22, y: cy - 52 }, { x: cx - 22, y: cy }, { x: cx - 22, y: cy + 52 },
-            { x: cx + 36, y: cy - 36 }, { x: cx + 36, y: cy + 36 },
-            { x: cx + 88, y: cy }
-          ];
-          const links = [[0,2],[0,3],[1,3],[1,4],[2,5],[3,5],[3,6],[4,6],[5,7],[6,7]];
-          links.forEach(([a, b], idx) => {
-            const p1 = nodes[a], p2 = nodes[b];
-            ctx.strokeStyle = 'rgba(45, 212, 191, 0.32)';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
+          ctx.stroke();
+        }
+      } else if (file.includes('katorga3.')) {
+        // 3. Беглые по Волге — скользящая по ночной воде лодка и след от вёсел
+        const bx = cx + Math.sin(t * 1.1) * 36;
+        const by = cy + Math.cos(t * 2.2) * 4;
+        ctx.strokeStyle = '#7DD3FC';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(bx - 34, by);
+        ctx.quadraticCurveTo(bx, by + 16, bx + 34, by);
+        ctx.closePath();
+        ctx.stroke();
 
-            const prog = (t * 0.9 + idx * 0.17) % 1;
-            const px = p1.x + (p2.x - p1.x) * prog;
-            const py = p1.y + (p2.y - p1.y) * prog;
-            ctx.fillStyle = '#5EEAD4';
-            ctx.beginPath();
-            ctx.arc(px, py, 2.6, 0, Math.PI * 2);
-            ctx.fill();
-          });
-          nodes.forEach((n, idx) => {
-            const pulse = 4.5 + Math.sin(t * 3 + idx) * 1.3;
-            ctx.fillStyle = '#00F5D4';
-            ctx.shadowColor = 'rgba(0, 245, 212, 0.9)';
-            ctx.shadowBlur = 10;
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, pulse, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.shadowBlur = 0;
-          });
-        } else if (file.includes('gilgamesh')) {
-          // 6. Эпос о Гильгамеше: глиняная табличка Ниневии с клинописью
-          const glow = ctx.createRadialGradient(cx, cy, 10, cx, cy, 115);
-          glow.addColorStop(0, 'rgba(245, 158, 11, 0.35)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, w, h);
+        const oar = Math.sin(t * 3.5) * 14;
+        ctx.beginPath();
+        ctx.moveTo(bx - 6, by + 4);
+        ctx.lineTo(bx - 18, by + 24 + oar);
+        ctx.moveTo(bx + 6, by + 4);
+        ctx.lineTo(bx + 18, by + 24 - oar);
+        ctx.stroke();
 
-          ctx.save();
-          ctx.fillStyle = 'rgba(146, 84, 38, 0.45)';
-          ctx.strokeStyle = '#F5B041';
+        for (let r = 1; r <= 3; r++) {
+          ctx.strokeStyle = `rgba(125, 211, 252, ${(0.45 - r * 0.1).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(bx, by + 10, 20 + ((t * 26 + r * 18) % 55), 0.2, Math.PI - 0.2);
+          ctx.stroke();
+        }
+      } else if (file.includes('katorga4.')) {
+        // 4. Во сне привиделось — светящийся силуэт родного дома и растаявшие цепи
+        ctx.strokeStyle = 'rgba(255, 224, 153, 0.85)';
+        ctx.shadowColor = '#FFD166';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 42, cy + 4);
+        ctx.lineTo(cx, cy - 34);
+        ctx.lineTo(cx + 42, cy + 4);
+        ctx.stroke();
+        ctx.strokeRect(cx - 30, cy + 4, 60, 44);
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.55)';
+        ctx.fillRect(cx - 10, cy + 16, 20, 20);
+        ctx.shadowBlur = 0;
+
+        pts.slice(0, 22).forEach(p => {
+          p.y += p.vy * 0.8;
+          if (p.y < 10) { p.y = h - 10; p.x = cx + (Math.random() - 0.5) * 90; }
+          ctx.fillStyle = 'rgba(255, 243, 176, 0.7)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (file.includes('katorga6.')) {
+        // 5. Волга-матушка — широкий золотисто-лазурный поток и парящая чайка
+        for (let k = 0; k < 6; k++) {
+          ctx.strokeStyle = k < 3 ? 'rgba(56, 189, 248, 0.65)' : 'rgba(255, 209, 102, 0.5)';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.roundRect(cx - 56, cy - 64, 112, 128, 14);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.strokeStyle = 'rgba(255, 224, 153, 0.85)';
-          ctx.lineWidth = 1.6;
-          for (let row = 0; row < 5; row++) {
-            const y = cy - 42 + row * 21;
-            for (let col = 0; col < 5; col++) {
-              const x = cx - 40 + col * 18;
-              const phase = Math.sin(t * 2 + row + col);
-              if (phase > -0.6) {
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.lineTo(x + 10, y);
-                ctx.moveTo(x + 4, y - 4);
-                ctx.lineTo(x + 4, y + 6);
-                ctx.stroke();
-              }
-            }
+          for (let x = 10; x <= w - 10; x += 8) {
+            const y = cy + 8 + k * 11 + Math.sin(x * 0.025 - t * 2 + k) * 6;
+            if (x === 10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
           }
-          ctx.restore();
-        } else if (file.includes('illusion')) {
-          // 7. Иллюзия и Единство: снежинки, тающие в едином потоке воды
-          particles.forEach((p, idx) => {
-            p.y += 0.55;
-            p.x += Math.sin(t + p.phase) * 0.45;
-            if (p.y > cy + 28) { p.y = 8; p.x = Math.random() * w; }
-            const fade = p.y > cy ? Math.max(0, 1 - (p.y - cy) / 28) : 0.85;
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(t * 0.8 + idx);
-            ctx.strokeStyle = `rgba(186, 230, 253, ${fade.toFixed(2)})`;
-            ctx.lineWidth = 1.2;
-            for (let k = 0; k < 3; k++) {
-              ctx.rotate(Math.PI / 3);
-              ctx.beginPath();
-              ctx.moveTo(-5, 0);
-              ctx.lineTo(5, 0);
-              ctx.stroke();
-            }
-            ctx.restore();
-          });
+          ctx.stroke();
+        }
+        const wing = Math.sin(t * 5) * 9;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, cy - 34 + wing);
+        ctx.quadraticCurveTo(cx - 10, cy - 46, cx, cy - 34);
+        ctx.quadraticCurveTo(cx + 10, cy - 46, cx + 22, cy - 34 + wing);
+        ctx.stroke();
+      } else if (file.includes('katorga9.')) {
+        // 6. К Астрахани — косой парус струга под южным ветром и звёзды Каспия
+        const sway = Math.sin(t * 1.8) * 5;
+        ctx.strokeStyle = '#FFD166';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 44);
+        ctx.lineTo(cx, cy - 46);
+        ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.24)';
+        ctx.strokeStyle = '#FFF3B0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 42);
+        ctx.quadraticCurveTo(cx + 46 + sway, cy - 10, cx + 38, cy + 24);
+        ctx.lineTo(cx, cy + 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.moveTo(cx - 46, cy + 34);
+        ctx.quadraticCurveTo(cx, cy + 52, cx + 46, cy + 34);
+        ctx.stroke();
+      } else if (file.includes('katorga10.')) {
+        // 7. Ли сербиянка — пульсирующие звуковые кольца и цветущие искры
+        for (let r = 0; r < 4; r++) {
+          const rad = 18 + r * 18 + Math.sin(t * 3 - r) * 5;
+          ctx.strokeStyle = r % 2 === 0 ? 'rgba(244, 114, 182, 0.72)' : 'rgba(255, 209, 102, 0.58)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        pts.slice(0, 24).forEach((p, i) => {
+          const ang = (i / 24) * Math.PI * 2 + t * 0.7;
+          const dist = 34 + Math.sin(t * 2 + i) * 18;
+          ctx.fillStyle = i % 2 === 0 ? '#F472B6' : '#FFE599';
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (file.includes('katorga11.')) {
+        // 8. Люди вольные — парящий орёл в свободном небе над облаками
+        const flap = Math.sin(t * 4.2) * 14;
+        ctx.strokeStyle = '#F8FAFC';
+        ctx.shadowColor = '#00F5FF';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(cx - 48, cy - 10 + flap);
+        ctx.quadraticCurveTo(cx - 22, cy - 32, cx, cy - 12);
+        ctx.quadraticCurveTo(cx + 22, cy - 32, cx + 48, cy - 10 + flap);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        pts.slice(0, 26).forEach(p => {
+          p.x -= 1.2;
+          if (p.x < 0) p.x = w;
+          ctx.strokeStyle = 'rgba(0, 245, 255, 0.35)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + 18, p.y);
+          ctx.stroke();
+        });
+      } else if (file.includes('katorga12.')) {
+        // 9. Свободу проиграл — падающая игральная карта и треснувший луч
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(Math.sin(t * 1.4) * 0.35);
+        ctx.strokeStyle = '#FF4D6D';
+        ctx.shadowColor = '#FF4D6D';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(-26, -36, 52, 72);
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(12, 0);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(-12, 0);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      } else if (file.includes('katorga13.')) {
+        // 10. Ты катись, солнце красное — алый закатный диск у горизонта и лучи
+        const sunY = cy + 14 + Math.sin(t * 0.7) * 8;
+        const g = ctx.createRadialGradient(cx, sunY, 6, cx, sunY, 78);
+        g.addColorStop(0, '#FFD166');
+        g.addColorStop(0.45, 'rgba(255, 77, 109, 0.65)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, sunY, 78, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FF5400';
+        ctx.beginPath();
+        ctx.arc(cx, sunY, 26 + beat * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(20, cy + 42);
+        ctx.lineTo(w - 20, cy + 42);
+        ctx.stroke();
+      } else if (file.includes('katorga14.')) {
+        // 11. Царь Океана — грозный вал шторма и трезубец морской стихии
+        ctx.strokeStyle = '#00F5FF';
+        ctx.shadowColor = '#00F5FF';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 46);
+        ctx.lineTo(cx, cy - 42);
+        ctx.moveTo(cx - 20, cy - 16);
+        ctx.lineTo(cx + 20, cy - 16);
+        ctx.moveTo(cx - 20, cy - 16);
+        ctx.lineTo(cx - 20, cy - 38);
+        ctx.moveTo(cx + 20, cy - 16);
+        ctx.lineTo(cx + 20, cy - 38);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        for (let k = 0; k < 3; k++) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
           ctx.lineWidth = 2;
           ctx.beginPath();
           for (let x = 16; x <= w - 16; x += 6) {
-            const y = cy + 36 + Math.sin(x * 0.04 + t * 2.4) * 7;
+            const y = cy + 28 + k * 10 + Math.sin(x * 0.05 + t * 4 + k) * 8;
             if (x === 16) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
           ctx.stroke();
-        } else if (file.includes('problema')) {
-          // 8. Друг познаётся в радости: золотой рассвет и искры победы
-          const sunY = cy + 28 - Math.sin(t * 0.6) * 8;
-          const glow = ctx.createRadialGradient(cx, sunY, 8, cx, sunY, 105);
-          glow.addColorStop(0, 'rgba(255, 230, 128, 0.65)');
-          glow.addColorStop(0.5, 'rgba(245, 158, 11, 0.25)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, w, h);
-
-          particles.forEach(p => {
-            p.y += p.vy * 1.2;
-            if (p.y < -8) { p.y = h + 6; p.x = Math.random() * w; }
-            ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-          });
-        } else if (file.includes('shekspir')) {
-          // 9. Черновик Шекспира: пергамент при свече и каллиграфический росчерк пера
-          ctx.save();
-          ctx.fillStyle = 'rgba(245, 222, 179, 0.14)';
-          ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.roundRect(cx - 76, cy - 58, 152, 116, 10);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.strokeStyle = '#FDE68A';
-          ctx.lineWidth = 1.8;
-          for (let line = 0; line < 4; line++) {
-            const y = cy - 32 + line * 22;
-            const prog = Math.max(0, Math.min(1, ((t * 0.7 - line * 0.35) % 2.4)));
-            ctx.beginPath();
-            for (let x = 0; x <= 116 * prog; x += 4) {
-              const py = y + Math.sin(x * 0.22 + line) * 2.5;
-              if (x === 0) ctx.moveTo(cx - 58 + x, py);
-              else ctx.lineTo(cx - 58 + x, py);
-            }
-            ctx.stroke();
-          }
-          ctx.restore();
-        } else if (file.includes('vorobei')) {
-          // 10. Мышь и воробей: золотые колосья и падающие зёрна пшеницы
-          particles.forEach(p => {
-            p.y += Math.abs(p.vy) * 1.1;
-            p.x += Math.sin(t * 2 + p.phase) * 0.5;
-            if (p.y > h + 8) { p.y = -8; p.x = Math.random() * w; }
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(0.5);
-            ctx.fillStyle = '#FBBF24';
-            ctx.beginPath();
-            ctx.ellipse(0, 0, 2.5, 5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          });
-
-          ctx.strokeStyle = '#F59E0B';
-          ctx.lineWidth = 2;
-          [-26, 0, 26].forEach((dx, idx) => {
-            const sway = Math.sin(t * 1.8 + idx) * 6;
-            ctx.beginPath();
-            ctx.moveTo(cx + dx, h - 14);
-            ctx.quadraticCurveTo(cx + dx + sway * 0.5, cy, cx + dx + sway, cy - 42);
-            ctx.stroke();
-          });
-        } else {
-          // 11. Славянские выпуски (slavyni1–5): солнечное колесо-оберег и искры костра
-          const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 85);
-          glow.addColorStop(0, 'rgba(255, 168, 52, 0.35)');
-          glow.addColorStop(0.6, 'rgba(231, 76, 60, 0.12)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, w, h);
-
-          particles.forEach(e => {
-            e.y += e.vy;
-            e.x += Math.sin(t * 2 + e.phase) * 0.35;
-            if (e.y < -6) { e.y = h + 5; e.x = Math.random() * w; }
-            const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3 + e.phase));
-            ctx.fillStyle = `rgba(255, 200, 87, ${a.toFixed(2)})`;
-            ctx.beginPath();
-            ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-            ctx.fill();
-          });
-
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.rotate(t * 0.25);
-          ctx.shadowColor = 'rgba(245, 176, 65, 0.8)';
-          ctx.shadowBlur = 12;
-          ctx.strokeStyle = '#FFD166';
-          ctx.lineWidth = 2;
-
-          ctx.beginPath();
-          ctx.arc(0, 0, 52, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(0, 0, 14, 0, Math.PI * 2);
-          ctx.stroke();
-
-          for (let i = 0; i < 8; i++) {
-            const ang = (i * Math.PI) / 4;
-            ctx.save();
-            ctx.rotate(ang);
-            ctx.beginPath();
-            ctx.moveTo(0, -14);
-            ctx.lineTo(0, -52);
-            ctx.lineTo(11, -42);
-            ctx.stroke();
-            ctx.restore();
-          }
-          ctx.restore();
         }
-
-        requestAnimationFrame(draw);
-      }
-
-      requestAnimationFrame(draw);
-    }
-    function mountSadScene(canvas, track) {
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const file = (track.audioUrl || '').toLowerCase();
-
-      const particles = Array.from({ length: 34 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.6,
-        vy: -(0.3 + Math.random() * 0.8),
-        r: 1.5 + Math.random() * 2.5,
-        phase: Math.random() * Math.PI * 2
-      }));
-
-      const startT = performance.now();
-
-      function draw(now) {
-        if (!document.body.contains(canvas)) return;
-        const t = (now - startT) / 1000;
-        ctx.clearRect(0, 0, w, h);
-
-        if (file.includes('evan')) {
-          // 1. Эван: тикающий маятник и страницы дневника в полумраке
-          const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, 110);
-          glow.addColorStop(0, 'rgba(99, 102, 241, 0.28)');
-          glow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, w, h);
-
-          const swing = Math.sin(t * 2.2) * 0.45;
-          ctx.save();
-          ctx.translate(cx, 22);
-          ctx.rotate(swing);
-          ctx.strokeStyle = 'rgba(199, 210, 254, 0.75)';
-          ctx.lineWidth = 2;
+      } else if (file.includes('katorga15.')) {
+        // 12. Цыганка шальная — вращающееся колесо кибитки и золотые искры костра
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 1.1);
+        ctx.strokeStyle = '#FFD166';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 42, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let s = 0; s < 8; s++) {
+          const a = (s / 8) * Math.PI * 2;
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.lineTo(0, 96);
+          ctx.lineTo(Math.cos(a) * 42, Math.sin(a) * 42);
           ctx.stroke();
-
-          ctx.fillStyle = '#A5B4FC';
-          ctx.shadowColor = 'rgba(165, 180, 252, 0.85)';
-          ctx.shadowBlur = 12;
-          ctx.beginPath();
-          ctx.arc(0, 96, 11, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          ctx.strokeStyle = 'rgba(129, 140, 248, 0.45)';
-          ctx.lineWidth = 1.4;
-          for (let i = 0; i < 3; i++) {
-            const y = cy + 36 + i * 14;
-            ctx.beginPath();
-            ctx.moveTo(cx - 58, y);
-            ctx.lineTo(cx + 58, y);
-            ctx.stroke();
-          }
-        } else if (file.includes('kaplya')) {
-          // 2. Капля тепла: окно в ночном саду, лепестки и рассвет
-          const sunGlow = ctx.createRadialGradient(cx, cy + 16, 6, cx, cy + 16, 95);
-          sunGlow.addColorStop(0, 'rgba(251, 191, 36, 0.45)');
-          sunGlow.addColorStop(0.5, 'rgba(244, 63, 94, 0.18)');
-          sunGlow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = sunGlow;
-          ctx.fillRect(0, 0, w, h);
-
-          ctx.strokeStyle = 'rgba(253, 230, 138, 0.6)';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(cx - 42, cy - 52, 84, 104);
-          ctx.beginPath();
-          ctx.moveTo(cx, cy - 52);
-          ctx.lineTo(cx, cy + 52);
-          ctx.moveTo(cx - 42, cy);
-          ctx.lineTo(cx + 42, cy);
-          ctx.stroke();
-
-          particles.forEach((p, idx) => {
-            p.y += 0.45;
-            p.x += Math.sin(t * 1.6 + p.phase) * 0.6;
-            if (p.y > h + 8) { p.y = -8; p.x = Math.random() * w; }
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(t + idx);
-            ctx.fillStyle = 'rgba(251, 113, 133, 0.8)';
-            ctx.beginPath();
-            ctx.ellipse(0, 0, 4.5, 2.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          });
-        } else if (file.includes('lesnoy')) {
-          // 3. Лесной царь: холодный туман над водой и призрачная корона
-          for (let band = 0; band < 4; band++) {
-            const y = cy + 18 + band * 14;
-            ctx.strokeStyle = `rgba(148, 163, 184, ${(0.22 - band * 0.03).toFixed(2)})`;
-            ctx.lineWidth = 8;
-            ctx.beginPath();
-            for (let x = 10; x <= w - 10; x += 12) {
-              const wy = y + Math.sin(x * 0.03 + t * (1.2 + band * 0.2) + band) * 5;
-              if (x === 10) ctx.moveTo(x, wy);
-              else ctx.lineTo(x, wy);
-            }
-            ctx.stroke();
-          }
-
-          ctx.save();
-          ctx.translate(cx, cy - 22 + Math.sin(t * 1.5) * 4);
-          ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
-          ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
-          ctx.shadowBlur = 12;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(-26, 12);
-          ctx.lineTo(-30, -10);
-          ctx.lineTo(-13, 2);
-          ctx.lineTo(0, -16);
-          ctx.lineTo(13, 2);
-          ctx.lineTo(30, -10);
-          ctx.lineTo(26, 12);
-          ctx.closePath();
-          ctx.stroke();
-          ctx.restore();
-        } else if (file.includes('shepot')) {
-          // 4. Шёпот ночного бора: лучи фар сквозь ночные сосны
-          const beam = ctx.createLinearGradient(cx, h, cx, 14);
-          beam.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
-          beam.addColorStop(1, 'rgba(56, 189, 248, 0.04)');
-          ctx.fillStyle = beam;
-          ctx.beginPath();
-          ctx.moveTo(cx - 18, h);
-          ctx.lineTo(cx - 95, 16);
-          ctx.lineTo(cx + 95, 16);
-          ctx.lineTo(cx + 18, h);
-          ctx.closePath();
-          ctx.fill();
-
-          [-88, -54, 54, 88].forEach((dx, idx) => {
-            const sway = Math.sin(t * 1.4 + idx) * 3;
-            ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.moveTo(cx + dx, h);
-            ctx.lineTo(cx + dx + sway, 18);
-            ctx.stroke();
-          });
-        } else if (file.includes('true-no')) {
-          // 5. На своих дрожжах: контур экрана и золотые искры свободы
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(cx - 64, cy - 46, 128, 92, 12);
-          ctx.stroke();
-
-          particles.forEach(p => {
-            p.y += p.vy * 1.1;
-            p.x += Math.sin(t * 2 + p.phase) * 0.5;
-            if (p.y < -8) { p.y = h + 8; p.x = Math.random() * w; }
-            ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-          });
-        } else {
-          // 6. Я бы время отмотал: тёплый дворовый костёр Ленинграда
-          const fireGlow = ctx.createRadialGradient(cx, cy + 28, 6, cx, cy + 16, 95);
-          fireGlow.addColorStop(0, 'rgba(251, 146, 60, 0.65)');
-          fireGlow.addColorStop(0.5, 'rgba(239, 68, 68, 0.22)');
-          fireGlow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = fireGlow;
-          ctx.fillRect(0, 0, w, h);
-
-          for (let f = 0; f < 5; f++) {
-            const fx = cx - 18 + f * 9 + Math.sin(t * 6 + f) * 4;
-            const fh = 34 + Math.sin(t * 8 + f * 1.7) * 12;
-            ctx.fillStyle = f % 2 === 0 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(249, 115, 22, 0.8)';
-            ctx.beginPath();
-            ctx.ellipse(fx, cy + 32 - fh * 0.4, 7, fh * 0.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          particles.forEach(p => {
-            p.y += p.vy * 1.35;
-            p.x += Math.sin(t * 3 + p.phase) * 0.5;
-            if (p.y < -8) { p.y = cy + 36; p.x = cx + (Math.random() - 0.5) * 44; }
-            ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * 0.8, 0, Math.PI * 2);
-            ctx.fill();
-          });
         }
+        ctx.restore();
 
-        requestAnimationFrame(draw);
+        pts.slice(0, 20).forEach(p => {
+          p.y += p.vy * 1.2;
+          if (p.y < 10) { p.y = h - 10; p.x = Math.random() * w; }
+          ctx.fillStyle = '#FF4D6D';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else {
+        // 13. Четверо товарищей — 4 звезды братства, соединённые лучами у костра
+        const corners = [
+          { x: cx - 54, y: cy - 32 },
+          { x: cx + 54, y: cy - 32 },
+          { x: cx + 54, y: cy + 32 },
+          { x: cx - 54, y: cy + 32 }
+        ];
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        corners.forEach((pt, idx) => {
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(cx, cy);
+        });
+        ctx.closePath();
+        ctx.stroke();
+
+        corners.forEach((pt, idx) => {
+          ctx.fillStyle = '#FFF3B0';
+          ctx.shadowColor = '#FFD166';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5 + Math.sin(t * 3 + idx) * 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = '#FF6B00';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8 + beat * 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
       }
 
       requestAnimationFrame(draw);
     }
-    function mountMixKatorgaScene(canvas) {
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w * 0.5;
-      const cy = h * 0.5;
 
-      const dust = Array.from({ length: 28 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vy: -(0.18 + Math.random() * 0.35),
-        r: 1 + Math.random() * 1.8,
-        phase: Math.random() * Math.PI * 2
-      }));
+    requestAnimationFrame(draw);
+  }
+  function mountMixSectionScene(canvas, secKey, track, audioEl) {
+    if (secKey === 'mix') {
+      mountVolyaSongScene(canvas, track, audioEl);
+      return;
+    }
 
-      const startT = performance.now();
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const file = (track.audioUrl || track.file || '').toLowerCase();
 
-      function draw(now) {
-        if (!document.body.contains(canvas)) return;
-        const t = (now - startT) / 1000;
-        ctx.clearRect(0, 0, w, h);
+    const particles = Array.from({ length: 42 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: -(0.3 + Math.random() * 0.8),
+      r: 1.5 + Math.random() * 2.5,
+      phase: Math.random() * Math.PI * 2
+    }));
 
-        // Холодный лунный свет в тёмно-белой гамме
-        const moonGlow = ctx.createRadialGradient(cx - 20, cy - 28, 6, cx, cy, 130);
-        moonGlow.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
-        moonGlow.addColorStop(0.55, 'rgba(203, 213, 225, 0.08)');
-        moonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = moonGlow;
-        ctx.fillRect(0, 0, w, h);
+    const glyphs = ['А', 'Ω', 'Я', '✦', 'Σ', '∞', 'Δ', 'Ж'];
+    const startT = performance.now();
 
-        // Тонкий лунный серп в левом верхнем углу
-        ctx.save();
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
-        ctx.shadowColor = 'rgba(255, 255, 255, 0.7)';
-        ctx.shadowBlur = 12;
+    function draw(now) {
+      if (!document.body.contains(canvas)) return;
+      const t = (now - startT) / 1000;
+      const playing = audioEl && !audioEl.paused;
+      const beat = playing ? (0.5 + 0.5 * Math.sin(t * 5.2)) : 0.15;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (secKey === 'stories') {
+        const ringR = 52 + beat * 8;
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(46, 36, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#0B0D14';
-        ctx.beginPath();
-        ctx.arc(52, 33, 11.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Тёмная линия земли / камня снизу
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(28, h - 28);
-        ctx.quadraticCurveTo(cx, h - 34, w - 28, h - 26);
+        ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
         ctx.stroke();
 
-        // 1. КОВАНЫЙ ТОПОР СЛЕВА (рукоять по диагонали + широкое лезвие с серебристым бликом)
-        ctx.save();
-        ctx.translate(cx - 56, cy + 16);
-        ctx.rotate(-0.42);
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * (ringR - 6), cy + Math.sin(ang) * (ringR - 6));
+          ctx.lineTo(cx + Math.cos(ang) * ringR, cy + Math.sin(ang) * ringR);
+          ctx.stroke();
+        }
 
-        // Топорище
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.78)';
-        ctx.lineWidth = 4.5;
-        ctx.lineCap = 'round';
+        const minAng = t * 0.6;
+        const hrAng = t * 0.1;
+        ctx.strokeStyle = '#FFD166';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(0, -48);
-        ctx.lineTo(0, 44);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(hrAng) * 28, cy + Math.sin(hrAng) * 28);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(minAng) * 42, cy + Math.sin(minAng) * 42);
         ctx.stroke();
 
-        // Обух и полотно топора
-        ctx.fillStyle = 'rgba(30, 34, 44, 0.95)';
-        ctx.strokeStyle = '#F8FAFC';
-        ctx.lineWidth = 1.8;
+        particles.slice(0, 20).forEach(p => {
+          p.y += p.vy * 0.6;
+          if (p.y < 0) p.y = h;
+          ctx.fillStyle = 'rgba(255, 224, 153, 0.72)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 0.75, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (secKey === 'humor') {
+        const colors = ['#FF4D6D', '#FFD166', '#39FF14', '#00F5FF', '#C084FC'];
+        particles.forEach((p, idx) => {
+          p.y += 1.15;
+          p.x += Math.sin(t * 2.5 + p.phase) * 0.9;
+          if (p.y > h) { p.y = -6; p.x = Math.random() * w; }
+          ctx.fillStyle = colors[idx % colors.length];
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r + beat * 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.strokeStyle = '#FF4D6D';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(-6, -42);
-        ctx.lineTo(28, -52);
-        ctx.quadraticCurveTo(36, -34, 28, -16);
-        ctx.lineTo(-6, -26);
+        ctx.arc(cx, cy - 4, 34 + beat * 4, 0.18 * Math.PI, 0.82 * Math.PI);
+        ctx.stroke();
+      } else if (secKey === 'sad') {
+        if (file.includes('evan')) {
+          for (let s = -1; s <= 1; s += 2) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.strokeStyle = '#7DD3FC';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.ellipse(cx + s * 22, cy - 8, 20, 12 + Math.sin(t * 7) * 5, s * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.font = 'bold 12px monospace';
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.8)';
+          ctx.fillText('2004 ↺ 1991', cx - 38, cy + 36);
+        } else if (file.includes('kaplya')) {
+          const dropY = cy - 46 + ((t * 48) % 68);
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.arc(cx, dropY, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          const r = 10 + ((t * 42) % 64);
+          ctx.strokeStyle = `rgba(255, 209, 102, ${(1 - r / 74).toFixed(2)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy + 28, r, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (file.includes('lesnoy')) {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 7; i++) {
+            const tx = ((i * 58 - t * 65) % (w + 60) + (w + 60)) % (w + 60) - 30;
+            ctx.beginPath();
+            ctx.moveTo(tx, 10);
+            ctx.lineTo(tx, h - 10);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#39FF14';
+          ctx.beginPath();
+          ctx.arc(cx - 12, cy - 12, 3, 0, Math.PI * 2);
+          ctx.arc(cx + 12, cy - 12, 3, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (file.includes('shepot')) {
+          ctx.fillStyle = 'rgba(255, 243, 176, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, h - 18);
+          ctx.lineTo(cx - 68, 18);
+          ctx.lineTo(cx + 68, 18);
+          ctx.lineTo(cx + 8, h - 18);
+          ctx.closePath();
+          ctx.fill();
+
+          particles.slice(0, 22).forEach(p => {
+            p.x += Math.sin(t * 1.5 + p.phase) * 0.7;
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (file.includes('true-no')) {
+          ctx.strokeStyle = '#FFD166';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 56, cy + 16);
+          ctx.quadraticCurveTo(cx, cy - 30 - beat * 12, cx + 56, cy + 16);
+          ctx.stroke();
+
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.arc(cx, cy + 22, 6 + beat * 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          for (let c = 0; c < 3; c++) {
+            const r = 20 + c * 18 - ((t * 18) % 18);
+            ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(4, r), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.font = 'bold 14px monospace';
+          ctx.fillStyle = '#FFE599';
+          ctx.fillText('1995 ◄◄', cx - 32, cy + 5);
+        }
+      } else if (secKey === 'books') {
+        const flap = Math.sin(t * 2.2) * 10;
+        ctx.strokeStyle = '#34D399';
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 28);
+        ctx.quadraticCurveTo(cx - 34, cy + 14 - flap, cx - 64, cy + 22 - flap);
+        ctx.lineTo(cx - 64, cy - 26 - flap);
+        ctx.quadraticCurveTo(cx - 34, cy - 34 - flap, cx, cy - 20);
+        ctx.quadraticCurveTo(cx + 34, cy - 34 - flap, cx + 64, cy - 26 - flap);
+        ctx.lineTo(cx + 64, cy + 22 - flap);
+        ctx.quadraticCurveTo(cx + 34, cy + 14 - flap, cx, cy + 28);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Бегущий лунный блик по лезвию
-        const glint = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1));
-        ctx.strokeStyle = `rgba(255, 255, 255, ${glint.toFixed(2)})`;
-        ctx.shadowColor = '#FFFFFF';
-        ctx.shadowBlur = 10;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(28, -50);
-        ctx.quadraticCurveTo(35, -34, 28, -18);
-        ctx.stroke();
-        ctx.restore();
-
-        // 2. РАЗОРВАННЫЕ КАНДАЛЫ СПРАВА (два браслета + звенья цепи + разрыв с искрой воли)
-        const sway = Math.sin(t * 1.6) * 2.5;
-        ctx.save();
-        ctx.translate(cx + 38, cy + 12);
-        ctx.strokeStyle = 'rgba(241, 245, 249, 0.88)';
-        ctx.lineWidth = 2.4;
-
-        // Левый браслет кандалов (раскрытый)
-        ctx.beginPath();
-        ctx.arc(-28, 12, 14, 0.35, Math.PI * 1.75);
-        ctx.stroke();
-
-        // Правый браслет кандалов
-        ctx.beginPath();
-        ctx.arc(46, 14, 14, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Звенья цепи слева от разрыва
-        [-11, 0].forEach((lx, idx) => {
-          ctx.beginPath();
-          ctx.ellipse(lx, 12 + idx * 1.5 + sway * 0.4, 7.5, 4.2, -0.15, 0, Math.PI * 2);
-          ctx.stroke();
+        ctx.font = 'bold 14px serif';
+        particles.slice(0, 14).forEach((p, idx) => {
+          p.y += p.vy * 0.7;
+          if (p.y < 14) { p.y = cy; p.x = cx + (Math.random() - 0.5) * 90; }
+          ctx.fillStyle = 'rgba(167, 243, 208, 0.8)';
+          ctx.fillText(glyphs[idx % glyphs.length], p.x, p.y);
         });
-
-        // Звенья цепи справа от разрыва
-        [20, 31].forEach((rx, idx) => {
-          ctx.beginPath();
-          ctx.ellipse(rx, 13 - idx * 1.2 - sway * 0.4, 7.5, 4.2, 0.18, 0, Math.PI * 2);
-          ctx.stroke();
-        });
-
-        // Вспышка света в месте разрыва цепи (символ освобождения)
-        const sparkAlpha = 0.4 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.2));
-        ctx.fillStyle = `rgba(255, 255, 255, ${sparkAlpha.toFixed(2)})`;
-        ctx.shadowColor = '#FFFFFF';
-        ctx.shadowBlur = 14;
+      } else if (secKey === 'pereskaz') {
+        const r = 34 + beat * 8;
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, r * 1.4);
+        grad.addColorStop(0, '#FFFFFF');
+        grad.addColorStop(0.35, '#00F5D4');
+        grad.addColorStop(0.75, 'rgba(0, 245, 212, 0.25)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(10, 10 + sway * 0.3, 2.8, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r * 1.4, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
 
-        // Парящая серебристо-белая пыль в воздухе
-        dust.forEach(p => {
-          p.y += p.vy;
-          p.x += Math.sin(t * 1.5 + p.phase) * 0.3;
-          if (p.y < -6) { p.y = h + 6; p.x = Math.random() * w; }
-          const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.4 + p.phase));
-          ctx.fillStyle = `rgba(248, 250, 252, ${a.toFixed(2)})`;
+        for (let k = 0; k < 3; k++) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(t * (0.9 + k * 0.35) + k);
+          ctx.strokeStyle = k % 2 === 0 ? '#00F5D4' : '#38BDF8';
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, r + 14, (r + 14) * 0.38, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else {
+        const colors = ['#FB923C', '#FFD166', '#00F5FF', '#C084FC', '#39FF14'];
+        for (let ring = 1; ring <= 3; ring++) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(t * (ring % 2 === 0 ? -1.1 : 1.3));
+          ctx.strokeStyle = colors[ring];
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.arc(0, 0, ring * 22 + beat * 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        particles.slice(0, 24).forEach((p, idx) => {
+          const ang = t * 1.8 + idx * 0.5;
+          const dist = 14 + (idx * 2.5);
+          ctx.fillStyle = colors[idx % colors.length];
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 2.4, 0, Math.PI * 2);
           ctx.fill();
         });
-
-        requestAnimationFrame(draw);
       }
 
       requestAnimationFrame(draw);
     }
-function mountKotelMixScene(canvas, audioEl) {
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
-  const cx = w * 0.5;
-  const cy = h * 0.5;
-  const palette = ['#FB923C', '#00F5D4', '#FF4D6D', '#FFD166', '#C084FC', '#38BDF8'];
-
-  const sparks = Array.from({ length: 42 }, (_, i) => ({
-    angle: (i / 42) * Math.PI * 2,
-    radius: 18 + Math.random() * 68,
-    speed: (0.4 + Math.random() * 0.9) * (i % 2 === 0 ? 1 : -1),
-    size: 1.6 + Math.random() * 2.6,
-    color: palette[i % palette.length],
-    phase: Math.random() * Math.PI * 2
-  }));
-
-  let shock = 0;
-  canvas.style.cursor = 'pointer';
-  canvas.addEventListener('pointerdown', () => {
-    shock = 1;
-    sparks.forEach(s => {
-      s.speed = -s.speed * 1.15;
-      if (Math.abs(s.speed) > 2.2) s.speed = Math.sign(s.speed) * 0.9;
-    });
-  });
-
-  const startT = performance.now();
-
-  function draw(now) {
-    if (!document.body.contains(canvas)) return;
-    const t = (now - startT) / 1000;
-    const isPlaying = audioEl && !audioEl.paused;
-    const beat = isPlaying ? (0.5 + 0.5 * Math.sin(t * 6.4)) : 0.18;
-    if (shock > 0) shock = Math.max(0, shock - 0.03);
-    const energy = beat + shock * 0.65;
-
-    ctx.clearRect(0, 0, w, h);
-
-    const bgGlow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 125);
-    bgGlow.addColorStop(0, 'rgba(251, 146, 60, 0.36)');
-    bgGlow.addColorStop(0.45, 'rgba(0, 245, 212, 0.18)');
-    bgGlow.addColorStop(0.78, 'rgba(192, 132, 252, 0.12)');
-    bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = bgGlow;
-    ctx.fillRect(0, 0, w, h);
-
-    if (shock > 0.01) {
-      ctx.save();
-      ctx.strokeStyle = `rgba(0, 245, 212, ${(shock * 0.8).toFixed(2)})`;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 24 + (1 - shock) * 85, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    const bars = 32;
-    const baseR = 32 + energy * 8;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < bars; i++) {
-      const ang = (i / bars) * Math.PI * 2 + t * 0.45;
-      const wave = Math.abs(Math.sin(t * 4.8 + i * 0.6) * Math.cos(t * 2.3 - i * 0.35));
-      const len = 8 + wave * (22 + energy * 24);
-      const x1 = cx + Math.cos(ang) * baseR;
-      const y1 = cy + Math.sin(ang) * baseR;
-      const x2 = cx + Math.cos(ang) * (baseR + len);
-      const y2 = cy + Math.sin(ang) * (baseR + len);
-
-      ctx.strokeStyle = palette[i % palette.length];
-      ctx.lineWidth = 2.4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-    }
-
-    for (let rIdx = 0; rIdx < 3; rIdx++) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(t * (0.55 - rIdx * 0.35) * (rIdx % 2 === 0 ? 1 : -1));
-      ctx.strokeStyle = palette[(rIdx * 2) % palette.length];
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 56 + rIdx * 14, 22 + rIdx * 6, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    sparks.forEach(s => {
-      s.angle += s.speed * 0.022 * (1 + energy * 0.7);
-      const rad = s.radius + Math.sin(t * 2.5 + s.phase) * 6;
-      const sx = cx + Math.cos(s.angle) * rad;
-      const sy = cy + Math.sin(s.angle) * rad * 0.78;
-      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 4 + s.phase);
-      ctx.fillStyle = s.color;
-      ctx.beginPath();
-      ctx.arc(sx, sy, s.size * (0.9 + energy * 0.35), 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.restore();
-
-    const coreGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 22 + energy * 6);
-    coreGrad.addColorStop(0, '#FFFFFF');
-    coreGrad.addColorStop(0.45, '#FFD166');
-    coreGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
-    ctx.fillStyle = coreGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 22 + energy * 6, 0, Math.PI * 2);
-    ctx.fill();
 
     requestAnimationFrame(draw);
   }
 
-  requestAnimationFrame(draw);
-}
+  function renderMixTrackCard(sec, tracks, index) {
+    clearStage(true);
+    stopCardMedia();
+    muteRadioForExternalMedia();
 
-    function mountBookHourglass(canvas, audioEl) {
-    const ctx = canvas.getContext('2d');
-    const glyphs = ['A', 'Ω', 'M', 'S', 'L', 'W', 'F', 'R', 'é', 'ç', 'ü', 'ã', '✦', '§', '∞'];
-    const particles = Array.from({ length: 34 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      vy: -(0.22 + Math.random() * 0.45),
-      vx: (Math.random() - 0.5) * 0.3,
-      char: glyphs[Math.floor(Math.random() * glyphs.length)],
-      size: 11 + Math.floor(Math.random() * 9),
-      phase: Math.random() * Math.PI * 2
-    }));
+    const total = tracks.length;
+    const safeIdx = ((index % total) + total) % total;
+    const track = tracks[safeIdx];
 
-    const grains = Array.from({ length: 45 }, () => ({
-      t: Math.random(),
-      offset: (Math.random() - 0.5) * 3.5,
-      speed: 0.012 + Math.random() * 0.014
-    }));
+    const header = el('div', 'playlist-header');
+    header.style.marginBottom = '2px';
+    const backBtn = el('button', 'playlist-back-btn', `← ${sec.title}`);
+    backBtn.addEventListener('click', () => {
+      stopCardMedia();
+      renderMixView();
+    });
+    const crumb = el('span', 'playlist-breadcrumb', `Выпуск ${safeIdx + 1} из ${total}`);
+    header.append(backBtn, crumb);
 
-    let rafId = null;
-    const start = performance.now();
+    const view = el('div', 'track-stage-view');
 
-    function draw(now) {
-      if (!document.body.contains(canvas)) return;
-      const t = (now - start) / 1000;
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w * 0.5;
-      const cy = h * 0.5;
+    const sceneCanvas = document.createElement('canvas');
+    sceneCanvas.className = 'track-element-canvas';
+    sceneCanvas.width = 480;
+    sceneCanvas.height = 280;
+    view.appendChild(sceneCanvas);
 
-      ctx.clearRect(0, 0, w, h);
+    const card = el('div', 'nixie-player-card');
 
-      // Мягкое неоновое ореольное свечение за часами
-      const bgGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, h * 0.48);
-      bgGlow.addColorStop(0, 'rgba(255, 200, 87, 0.22)');
-      bgGlow.addColorStop(0.55, 'rgba(0, 245, 212, 0.08)');
-      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = bgGlow;
-      ctx.fillRect(0, 0, w, h);
+    const titleEl = el('div', 'nixie-title', track.title || `Выпуск #${safeIdx + 1}`);
+    titleEl.style.color = '#FFFFFF';
+    titleEl.style.textShadow = `0 2px 10px #000, 0 0 12px ${sec.glow}`;
 
-      // Парящие неоновые буквы вокруг часов
-      particles.forEach(p => {
-        p.y += p.vy;
-        p.x += p.vx + Math.sin(t * 1.4 + p.phase) * 0.18;
-        if (p.y < -16) {
-          p.y = h + 12;
-          p.x = Math.random() * w;
-        }
-        const alpha = 0.28 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + p.phase));
-        ctx.font = `600 ${p.size}px Georgia, serif`;
-        ctx.fillStyle = p.size % 2 === 0
-          ? `rgba(255, 217, 102, ${alpha.toFixed(2)})`
-          : `rgba(94, 242, 214, ${alpha.toFixed(2)})`;
-        ctx.fillText(p.char, p.x, p.y);
-      });
+    const audioEl = document.createElement('audio');
+    audioEl.id = 'mix-audio-player';
+    audioEl.src = track.fullAudioUrl;
+    audioEl.preload = 'metadata';
+    audioEl.style.display = 'none';
+    audioEl.addEventListener('play', muteRadioForExternalMedia);
 
-      // Прогресс песка (связан с прогрессом аудио или плавным циклом)
-      let progress = (t * 0.04) % 1;
-      if (audioEl && audioEl.duration && !Number.isNaN(audioEl.duration) && audioEl.duration > 0) {
-        progress = Math.min(0.95, Math.max(0.08, audioEl.currentTime / audioEl.duration));
-      } else {
-        progress = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.35));
+    const controlsRow = el('div', 'nixie-controls-row');
+    const playBtn = el('button', 'nixie-play-btn', '▶');
+    playBtn.style.borderColor = sec.border;
+    playBtn.style.background = `radial-gradient(circle at 35% 35%, ${sec.color}, rgba(10, 14, 28, 0.85))`;
+    playBtn.style.boxShadow = `0 0 14px ${sec.glow}`;
+    playBtn.style.color = '#FFFFFF';
+
+    const progCol = el('div', 'nixie-progress-col');
+    const barBg = el('div', 'nixie-bar-bg');
+    const barFill = el('div', 'nixie-bar-fill');
+    barFill.style.background = `linear-gradient(90deg, ${sec.border}, #FFFFFF)`;
+    barFill.style.boxShadow = `0 0 10px ${sec.glow}`;
+    barBg.appendChild(barFill);
+
+    const timeRow = el('div', 'nixie-time-row');
+    const curLamp = el('span', '', '00:00');
+    curLamp.style.cssText = 'font-size:0.75rem;color:#CBD5E1;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #000;';
+    const totLamp = el('span', '', track.duration || '00:00');
+    totLamp.style.cssText = 'font-size:0.75rem;color:#CBD5E1;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #000;';
+    timeRow.append(curLamp, totLamp);
+
+    progCol.append(barBg, timeRow);
+    controlsRow.append(audioEl, playBtn, progCol);
+    card.append(titleEl, controlsRow);
+
+    const syncPlayIcon = () => {
+      playBtn.textContent = audioEl.paused ? '▶' : '❚❚';
+    };
+    playBtn.addEventListener('click', () => {
+      if (audioEl.paused) audioEl.play().catch(() => {});
+      else audioEl.pause();
+      syncPlayIcon();
+    });
+    audioEl.addEventListener('play', syncPlayIcon);
+    audioEl.addEventListener('pause', syncPlayIcon);
+    audioEl.addEventListener('loadedmetadata', () => {
+      if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+        totLamp.textContent = formatTime(audioEl.duration);
       }
-
-      const glassTop = cy - 68;
-      const glassBot = cy + 68;
-      const halfW = 46;
-
-      // Верхний неоновый песок
-      const topLevel = glassTop + progress * 56;
-      if (topLevel < cy - 4) {
-        const ratio = (cy - topLevel) / 68;
-        const curW = halfW * ratio;
-        const topSand = ctx.createLinearGradient(0, topLevel, 0, cy);
-        topSand.addColorStop(0, '#FFF1A8');
-        topSand.addColorStop(1, '#FF9F1C');
-        ctx.fillStyle = topSand;
-        ctx.beginPath();
-        ctx.moveTo(cx - curW, topLevel);
-        ctx.lineTo(cx + curW, topLevel);
-        ctx.lineTo(cx + 2, cy - 2);
-        ctx.lineTo(cx - 2, cy - 2);
-        ctx.closePath();
-        ctx.fill();
+    });
+    audioEl.addEventListener('timeupdate', () => {
+      curLamp.textContent = formatTime(audioEl.currentTime);
+      if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+        const pct = Math.min(100, (audioEl.currentTime / audioEl.duration) * 100);
+        barFill.style.width = `${pct.toFixed(1)}%`;
       }
+    });
+    barBg.addEventListener('click', (e) => {
+      if (!isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+      const rect = barBg.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      audioEl.currentTime = ratio * audioEl.duration;
+    });
+    audioEl.addEventListener('ended', () => {
+      renderMixTrackCard(sec, tracks, safeIdx + 1);
+      const nextAudio = document.getElementById('mix-audio-player');
+      if (nextAudio) nextAudio.play().catch(() => {});
+    });
 
-      // Нижний неоновый песок (горка)
-      const botHeight = progress * 58;
-      const botTop = glassBot - botHeight;
-      const botW = Math.min(halfW - 3, 10 + progress * 38);
-      const botSand = ctx.createLinearGradient(0, botTop, 0, glassBot);
-      botSand.addColorStop(0, '#FFD166');
-      botSand.addColorStop(1, '#F77F00');
-      ctx.fillStyle = botSand;
-      ctx.beginPath();
-      ctx.moveTo(cx - halfW + 2, glassBot);
-      ctx.quadraticCurveTo(cx, botTop - 8, cx + halfW - 2, glassBot);
-      ctx.closePath();
-      ctx.fill();
-
-      // Струйка и искры пересыпающегося неонового песка
-      ctx.strokeStyle = 'rgba(255, 232, 133, 0.9)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx, botTop);
-      ctx.stroke();
-
-      grains.forEach(g => {
-        g.t = (g.t + g.speed) % 1;
-        const gy = cy + g.t * Math.max(12, botTop - cy);
-        const gx = cx + Math.sin(g.t * 12 + g.offset) * 1.8;
-        ctx.fillStyle = '#FFF8D6';
-        ctx.fillRect(gx, gy, 1.8, 1.8);
-      });
-
-      // Стеклянный контур песочных часов с неоновой обводкой
-      ctx.save();
-      ctx.shadowColor = 'rgba(255, 209, 102, 0.75)';
-      ctx.shadowBlur = 12;
-      ctx.strokeStyle = '#FFE89E';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(cx - halfW, glassTop);
-      ctx.lineTo(cx + halfW, glassTop);
-      ctx.bezierCurveTo(cx + halfW, cy - 22, cx + 5, cy - 10, cx + 4, cy);
-      ctx.bezierCurveTo(cx + 5, cy + 10, cx + halfW, cy + 22, cx + halfW, glassBot);
-      ctx.lineTo(cx - halfW, glassBot);
-      ctx.bezierCurveTo(cx - halfW, cy + 22, cx - 5, cy + 10, cx - 4, cy);
-      ctx.bezierCurveTo(cx - 5, cy - 10, cx - halfW, cy - 22, cx - halfW, glassTop);
-      ctx.stroke();
-
-      // Верхняя и нижняя крышки часов
-      ctx.fillStyle = '#F5B041';
-      ctx.fillRect(cx - halfW - 6, glassTop - 5, (halfW + 6) * 2, 5);
-      ctx.fillRect(cx - halfW - 6, glassBot, (halfW + 6) * 2, 5);
-      ctx.restore();
-
-      rafId = requestAnimationFrame(draw);
+    const factText = (track.fact || '').trim();
+    if (factText) {
+      const factEl = el('div', 'nixie-fact', factText);
+      card.appendChild(factEl);
     }
 
-    rafId = requestAnimationFrame(draw);
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+    const shareUrl = `${window.location.origin}${window.location.pathname}?mix=${encodeURIComponent(sec.key)}&item=${safeIdx + 1}`;
+    const navRow = el('div', 'card-nav-row');
+    navRow.style.cssText = 'display:flex;gap:6px;width:100%;margin-top:2px;';
+
+    const glassBtn = 'flex:1;padding:8px 8px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);backdrop-filter:blur(8px);color:#F4F7FB;font-size:0.78rem;font-weight:700;cursor:pointer;text-align:center;';
+
+    const prevBtn = el('button', '', '← Пред.');
+    const shareBtn = el('button', '', 'Поделиться');
+    const nextBtn = el('button', '', 'След. →');
+    prevBtn.type = 'button';
+    shareBtn.type = 'button';
+    nextBtn.type = 'button';
+
+    prevBtn.style.cssText = glassBtn;
+    shareBtn.style.cssText = glassBtn + `border-color:${sec.border};`;
+    nextBtn.style.cssText = glassBtn;
+
+    shareBtn.addEventListener('click', async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `BORA FM · ${track.title}`,
+            text: `Послушай «${track.title}» на BORA FM:`,
+            url: shareUrl
+          });
+          return;
+        } catch (_) {}
+      }
+      try {
+        await navigator.clipboard?.writeText(shareUrl);
+      } catch (_) {}
+      shareBtn.textContent = 'Скопировано ✓';
+      setTimeout(() => { shareBtn.textContent = 'Поделиться'; }, 2000);
+    });
+
+    const switchTrack = (nextIndex) => {
+      const wasPlaying = !audioEl.paused;
+      stopCardMedia();
+      renderMixTrackCard(sec, tracks, nextIndex);
+      if (wasPlaying) {
+        const nextAudio = document.getElementById('mix-audio-player');
+        if (nextAudio) nextAudio.play().catch(() => {});
+      }
     };
+
+    prevBtn.addEventListener('click', () => switchTrack(safeIdx - 1));
+    nextBtn.addEventListener('click', () => switchTrack(safeIdx + 1));
+
+    navRow.append(prevBtn, shareBtn, nextBtn);
+    card.appendChild(navRow);
+
+    view.appendChild(card);
+    stageContent.append(header, view);
+
+    mountMixSectionScene(sceneCanvas, sec.key, track, audioEl);
+
+    try {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', `?mix=${encodeURIComponent(sec.key)}&item=${safeIdx + 1}`);
+      }
+    } catch (_) {}
   }
-
   function createMixArtifactIcon(key, border, glow) {
-        const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
-
+    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 64 64');
-    svg.setAttribute('style', `width:52px;height:52px;overflow:visible;filter:drop-shadow(0 0 10px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
+    svg.setAttribute('style', `width:52px;height:52px;overflow:visible;filter:drop-shadow(0 0 11px ${glow}) drop-shadow(0 0 2px #FFFFFF);`);
 
     const make = (tag, attrs) => {
       const node = document.createElementNS(svgNS, tag);
@@ -4990,65 +4506,45 @@ function mountKotelMixScene(canvas, audioEl) {
     };
 
     if (key === 'stories') {
-      // Старинная светящаяся карта со складками и крестиком маршрута
       svg.append(
-        make('path', { d: 'M10 16 L24 12 L40 17 L54 13 L54 48 L40 52 L24 47 L10 51 Z', fill: 'rgba(255,209,102,0.16)', stroke: border, 'stroke-width': '2.4', 'stroke-linejoin': 'round' }),
-        make('path', { d: 'M24 12 L24 47 M40 17 L40 52', stroke: border, 'stroke-width': '1.4', 'stroke-dasharray': '3 3', opacity: '0.75' }),
-        make('path', { d: 'M17 38 Q26 24 34 32 T46 24', fill: 'none', stroke: '#FFF3B0', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-dasharray': '3 3' }),
-        make('path', { d: 'M44 21 L49 26 M49 21 L44 26', stroke: '#FF6B6B', 'stroke-width': '2.4', 'stroke-linecap': 'round' })
+        make('circle', { cx: '32', cy: '32', r: '22', fill: 'rgba(255,209,102,0.16)', stroke: border, 'stroke-width': '2.4' }),
+        make('circle', { cx: '32', cy: '32', r: '16', fill: 'none', stroke: '#FFF3B0', 'stroke-width': '1.2', 'stroke-dasharray': '3 3' }),
+        make('path', { d: 'M32 19 V32 L41 37', fill: 'none', stroke: '#FFFFFF', 'stroke-width': '2.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+        make('circle', { cx: '32', cy: '32', r: '2.5', fill: border })
       );
-         } else if (key === 'humor') {
-        // Светящийся вопросительный знак для раздела в разработке
-        svg.append(
-          make('path', { d: 'M24 23 C24 16 40 16 40 24 C40 30 32 31 32 37', fill: 'none', stroke: '#FFFFFF', 'stroke-width': '3.6', 'stroke-linecap': 'round' }),
-          make('circle', { cx: '32', cy: '45', r: '2.6', fill: border, stroke: '#FFFFFF', 'stroke-width': '1.2' }),
-          make('circle', { cx: '16', cy: '18', r: '1.8', fill: '#FFE599' }),
-          make('circle', { cx: '48', cy: '17', r: '1.6', fill: '#FFE599' })
-        );
-
-    } else if (key === 'sad') {
-      // Выразительные грустные глаза со светящейся слезинкой
+    } else if (key === 'humor') {
       svg.append(
-        make('path', { d: 'M8 29 Q18 21 28 29 Q18 36 8 29 Z', fill: 'rgba(56,189,248,0.18)', stroke: border, 'stroke-width': '2.2' }),
-        make('path', { d: 'M36 29 Q46 21 56 29 Q46 36 36 29 Z', fill: 'rgba(56,189,248,0.18)', stroke: border, 'stroke-width': '2.2' }),
-        make('circle', { cx: '18', cy: '29', r: '3.2', fill: '#E0F2FE' }),
-        make('circle', { cx: '46', cy: '29', r: '3.2', fill: '#E0F2FE' }),
-        make('path', { d: 'M11 21 Q18 18 25 22 M39 22 Q46 18 53 21', fill: 'none', stroke: border, 'stroke-width': '1.8', 'stroke-linecap': 'round' }),
-        make('path', { d: 'M49 36 C49 36 53 42 53 45 A4 4 0 1 1 45 45 C45 42 49 36 49 36 Z', fill: '#7DD3FC', stroke: '#FFFFFF', 'stroke-width': '1.2' })
+        make('circle', { cx: '32', cy: '32', r: '21', fill: 'rgba(255,77,109,0.18)', stroke: border, 'stroke-width': '2.4' }),
+        make('path', { d: 'M27 25 A5.5 5.5 0 1 1 36 29.5 C33.5 31.5 32 33 32 36', fill: 'none', stroke: '#FFFFFF', 'stroke-width': '2.8', 'stroke-linecap': 'round' }),
+        make('circle', { cx: '32', cy: '42', r: '2.2', fill: '#FFD166' }),
+        make('path', { d: 'M48 13 L49.5 16.5 L53 18 L49.5 19.5 L48 23 L46.5 19.5 L43 18 L46.5 16.5 Z', fill: '#FFE599' })
+      );
+    } else if (key === 'sad') {
+      svg.append(
+        make('path', { d: 'M32 12 C32 12 46 27 46 37 A14 14 0 0 1 18 37 C18 27 32 12 32 12 Z', fill: 'rgba(56,189,248,0.22)', stroke: border, 'stroke-width': '2.4', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M25 36 A7 7 0 0 0 31 44', fill: 'none', stroke: '#E0F2FE', 'stroke-width': '2', 'stroke-linecap': 'round' })
       );
     } else if (key === 'mix') {
-      // Мощный сжатый кулак воли с энергетическими волнами
       svg.append(
-        make('rect', { x: '18', y: '18', width: '28', height: '24', rx: '8', fill: 'rgba(192,132,252,0.24)', stroke: border, 'stroke-width': '2.4' }),
-        make('path', { d: 'M25 18 V29 M32 18 V29 M39 18 V29', stroke: border, 'stroke-width': '2', 'stroke-linecap': 'round' }),
-        make('path', { d: 'M18 30 H34 Q38 30 38 34 Q38 37 33 37 H22', fill: 'none', stroke: '#F3E8FF', 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
-        make('path', { d: 'M22 42 L20 52 H44 L42 42', fill: 'rgba(192,132,252,0.16)', stroke: border, 'stroke-width': '2.2', 'stroke-linejoin': 'round' }),
-        make('path', { d: 'M12 16 L15 19 M52 16 L49 19 M32 9 V13', stroke: '#FFFFFF', 'stroke-width': '2', 'stroke-linecap': 'round' })
+        make('path', { d: 'M14 27 L32 16 L50 27 L32 38 Z', fill: 'rgba(192,132,252,0.22)', stroke: border, 'stroke-width': '2.3', 'stroke-linejoin': 'round' }),
+        make('path', { d: 'M14 37 L32 48 L50 37', fill: 'none', stroke: '#E9D5FF', 'stroke-width': '2.3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+        make('circle', { cx: '32', cy: '27', r: '3', fill: '#FFFFFF' })
       );
     } else if (key === 'books') {
-      // Раскрытая светящаяся книга с парящими искрами знаний 
       svg.append(
-        make('path', { d: 'M10 19 Q21 16 32 22 Q43 16 54 19 V47 Q43 44 32 50 Q21 44 10 47 Z', fill: 'rgba(52,211,153,0.2)', stroke: border, 'stroke-width': '2.3', 'stroke-linejoin': 'round' }),
-        make('path', { d: 'M32 22 V50', stroke: '#FFFFFF', 'stroke-width': '2' }),
-        make('path', { d: 'M15 27 Q23 25 28 28 M15 34 Q23 32 28 35 M36 28 Q41 25 49 27 M36 35 Q41 32 49 34', fill: 'none', stroke: '#A7F3D0', 'stroke-width': '1.6', 'stroke-linecap': 'round' }),
-        make('path', { d: 'M32 10 L33.5 13.5 L37 15 L33.5 16.5 L32 20 L30.5 16.5 L27 15 L30.5 13.5 Z', fill: '#FFE599' })
+        make('path', { d: 'M32 45 C25 41 18 41 12 44 V20 C18 17 25 17 32 21 C39 17 46 17 52 20 V44 C46 41 39 41 32 45 Z', fill: 'rgba(52,211,153,0.2)', stroke: border, 'stroke-width': '2.3', 'stroke-linejoin': 'round' }),
+        make('line', { x1: '32', y1: '21', x2: '32', y2: '45', stroke: '#A7F3D0', 'stroke-width': '2' })
       );
     } else if (key === 'pereskaz') {
-      // Резная треугольная балалайка для раздела «Сказ»
       svg.append(
-        make('path', { d: 'M14 48 L27 24 L40 37 Z', fill: 'rgba(0,245,212,0.24)', stroke: border, 'stroke-width': '2.4', 'stroke-linejoin': 'round' }),
-        make('circle', { cx: '27', cy: '36', r: '3.2', fill: '#060918', stroke: '#FFFFFF', 'stroke-width': '1.5' }),
-        make('line', { x1: '33', y1: '30', x2: '50', y2: '13', stroke: border, 'stroke-width': '3.2', 'stroke-linecap': 'round' }),
-        make('path', { d: 'M48 11 L53 16 L56 12 L51 8 Z', fill: border }),
-        make('line', { x1: '21', y1: '42', x2: '51', y2: '12', stroke: '#FFFFFF', 'stroke-width': '1', opacity: '0.85' })
+        make('path', { d: 'M32 10 L36.5 27.5 L54 32 L36.5 36.5 L32 54 L27.5 36.5 L10 32 L27.5 27.5 Z', fill: 'rgba(0,245,212,0.22)', stroke: border, 'stroke-width': '2.2', 'stroke-linejoin': 'round' }),
+        make('circle', { cx: '32', cy: '32', r: '4', fill: '#FFFFFF' })
       );
-       } else {
-      // Неоновый винил со звуковыми волнами и искрами для раздела «Микс»
+    } else {
       svg.append(
-        make('circle', { cx: '32', cy: '32', r: '21', fill: 'rgba(251,146,60,0.18)', stroke: border, 'stroke-width': '2.4' }),
-        make('circle', { cx: '32', cy: '32', r: '14', fill: 'none', stroke: '#00F5D4', 'stroke-width': '1.4', 'stroke-dasharray': '6 4' }),
-        make('circle', { cx: '32', cy: '32', r: '6', fill: '#FFD166', stroke: '#FFFFFF', 'stroke-width': '1.5' }),
-        make('path', { d: 'M12 16 L15 19 M52 16 L49 19 M12 48 L15 45 M52 48 L49 45', stroke: '#FFF3B0', 'stroke-width': '2.2', 'stroke-linecap': 'round' })
+        make('ellipse', { cx: '32', cy: '32', rx: '22', ry: '10', transform: 'rotate(-28 32 32)', fill: 'none', stroke: border, 'stroke-width': '2.2' }),
+        make('ellipse', { cx: '32', cy: '32', rx: '22', ry: '10', transform: 'rotate(28 32 32)', fill: 'none', stroke: '#FED7AA', 'stroke-width': '2.2' }),
+        make('circle', { cx: '32', cy: '32', r: '5.5', fill: '#FFFFFF', stroke: border, 'stroke-width': '2' })
       );
     }
 
@@ -5057,44 +4553,30 @@ function mountKotelMixScene(canvas, audioEl) {
 
   function renderMixView() {
     clearStage();
-    if (state.mix.slideTimer) {
-      clearInterval(state.mix.slideTimer);
-      state.mix.slideTimer = null;
-    }
+    const activeSec = MIX_SECTIONS.find(s => s.key === state.mix.sectionKey);
 
-    if (!document.getElementById('bora-mix-levitate-style')) {
-      const st = document.createElement('style');
-      st.id = 'bora-mix-levitate-style';
-      st.textContent = `
-        @keyframes boraArtifactFloat {
-          0%, 100% { transform: translateY(0px) scale(1); }
-          50% { transform: translateY(-7px) scale(1.03); }
-        }
-        .mix-artifact-btn:active { transform: scale(0.93) !important; }
-      `;
-      document.head.appendChild(st);
-    }
+    if (!activeSec) {
+      setStageLock(true);
+      const wrap = el('div', '');
+      wrap.style.cssText = 'flex:1;height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:4px 0;';
 
-    if (!state.mix.sectionKey) {
-      state.mix.selectedItemId = null;
-      const wrap = el('div', 'mix-hub');
-      wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;padding:4px 0;';
+      const crumb = el('div', 'playlist-breadcrumb', 'Микс • Выберите формат');
+      crumb.style.textAlign = 'center';
 
-      const label = el('div', 'playlist-breadcrumb', 'Микс • Выберите стихию');
-      const grid = el('div', 'mix-circles-grid');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(132px, 154px));gap:10px 14px;justify-content:center;align-items:center;';
+      const grid = el('div', '');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2, 1fr);gap:8px 10px;justify-items:center;align-items:center;';
 
       MIX_SECTIONS.forEach((sec, idx) => {
-        const cardBtn = el('button', 'mix-artifact-btn');
+        const isLastSingle = idx === MIX_SECTIONS.length - 1 && MIX_SECTIONS.length % 2 === 1;
+        const btn = el('button', 'mix-artifact-btn');
+        btn.type = 'button';
         const delay = (idx * 0.35).toFixed(2);
-        const isLast = idx === MIX_SECTIONS.length - 1;
-        cardBtn.style.cssText = [
-          isLast ? 'grid-column: 1 / -1; justify-self: center; width: 164px;' : 'width: 100%;',
-          'padding: 10px 8px',
-          'border-radius: 20px',
-          `border: 1.5px solid ${sec.border}`,
-          `background: radial-gradient(circle at 50% 25%, ${sec.color}, rgba(7,12,28,0.82))`,
-          `box-shadow: 0 10px 26px rgba(0,0,0,0.55), inset 0 0 16px ${sec.color}`,
+        btn.style.cssText = [
+          isLastSingle ? 'grid-column: 1 / -1; width: 48%' : 'width: 100%',
+          'padding: 6px 4px',
+          'border: none',
+          'background: transparent',
+          'box-shadow: none',
           'color: #F4F7FB',
           'font-family: inherit',
           'cursor: pointer',
@@ -5102,1053 +4584,93 @@ function mountKotelMixScene(canvas, audioEl) {
           'flex-direction: column',
           'align-items: center',
           'justify-content: center',
-          'gap: 4px',
+          'gap: 3px',
           `animation: boraArtifactFloat 3.4s ease-in-out ${delay}s infinite`
         ].join(';');
 
-        const iconSvg = createMixArtifactIcon(sec.key, sec.border, sec.glow || sec.border);
+        const iconSvg = createMixArtifactIcon(sec.key, sec.border, sec.glow);
         const titleSpan = el('span', '', sec.title);
-        titleSpan.style.cssText = 'font-size:0.98rem;font-weight:800;letter-spacing:0.03em;text-shadow:0 2px 8px rgba(0,0,0,0.8);';
+        titleSpan.style.cssText = sec.comingSoon
+          ? `font-size:1.3rem;font-weight:900;line-height:1;color:${sec.border};text-shadow:0 0 12px ${sec.glow};`
+          : 'font-size:0.9rem;font-weight:800;letter-spacing:0.03em;text-align:center;text-shadow:0 2px 8px #000;';
 
-          const subText = sec.key === 'humor' ? 'Скоро'
-        : (sec.key === 'books' ? '6 разборов'
-        : (sec.key === 'stories' ? '15 выпусков'
-        : (sec.key === 'sad' ? '6 треков'
-        : (sec.key === 'pereskaz' ? '8 сказов'
-        : (sec.key === 'kotel' ? 'Общий котёл' : '43 песен')))));
+        btn.append(iconSvg, titleSpan);
 
-      const subSpan = el('span', '', subText);
-      subSpan.style.cssText = 'font-size:0.7rem;font-weight:500;opacity:0.84;letter-spacing:0.03em;';
-
-      cardBtn.append(iconSvg, titleSpan, subSpan);
-      cardBtn.addEventListener('click', () => {
-        if (sec.comingSoon) {
-          clearStage();
-          const header = el('div', 'playlist-header');
-          const backBtn = el('button', 'playlist-back-btn', '← Микс');
-          backBtn.addEventListener('click', () => {
-            state.mix.sectionKey = null;
-            renderMixView();
-          });
-          header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Скоро'));
-          const stub = el('div', 'stub-box');
-          stub.append(
-            el('h2', '', 'Новый раздел BORA FM'),
-            el('p', '', 'Раздел готовится к эфиру. Совсем скоро здесь появятся новые выпуски.')
-          );
-          stageContent.append(header, stub);
-          return;
+        if (sec.sub) {
+          const subSpan = el('span', '', sec.sub);
+          subSpan.style.cssText = `font-size:0.68rem;font-weight:700;color:${sec.border};opacity:0.9;text-shadow:0 1px 6px #000;`;
+          btn.appendChild(subSpan);
         }
-        state.mix.selectedItemId = null;
-        openMixSection(sec);
+
+        btn.addEventListener('click', () => {
+          flyIntoTarget(iconSvg, () => {
+            if (sec.comingSoon) {
+              state.mix.sectionKey = sec.key;
+              state.currentTheme = sec.theme || 'humor';
+              renderMixView();
+              return;
+            }
+            openMixSection(sec);
+          });
+        });
+
+        grid.appendChild(btn);
       });
 
-        grid.appendChild(cardBtn);
-      });
-
-      wrap.append(label, grid);
+      wrap.append(crumb, grid);
       stageContent.appendChild(wrap);
       return;
     }
 
-    const sec = MIX_SECTIONS.find(s => s.key === state.mix.sectionKey) || MIX_SECTIONS[0];
-    const tracks = state.mix.cache[sec.key] || [];
-    const isHumor = sec.key === 'humor';
-    const glassCardStyle = 'position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;background:rgba(15,20,40,0.52);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.14);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.55);';
-    const glassNavBtnStyle = 'flex:1;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);backdrop-filter:blur(10px);color:#F4F7FB;font-size:0.84rem;font-weight:500;cursor:pointer;transition:background 0.2s ease;';
-    const isBooks = sec.key === 'books';
-
-    // ОТДЕЛЬНЫЙ ПОЛНОЭКРАННЫЙ РЕЖИМ ДЛЯ КАЖДОЙ КНИГИ
-    if (isBooks) {
-      if (!tracks.length) {
-        const header = el('div', 'playlist-header');
-        const backBtn = el('button', 'playlist-back-btn', '← Круги');
-        backBtn.addEventListener('click', () => {
-          state.mix.sectionKey = null;
-          state.currentTheme = 'cosmos';
-          renderMixView();
-        });
-        header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Книги'));
-        const stub = el('div', 'stub-box');
-        stub.append(el('h2', '', 'Книги'), el('p', '', 'Загружаем библиотеку...'));
-        stageContent.append(header, stub);
-        return;
-      }
-
-      // Экран 2: открыта конкретная книга
-      if (state.mix.selectedItemId) {
-        const idx = tracks.findIndex(t => t.id === state.mix.selectedItemId);
-        const book = idx >= 0 ? tracks[idx] : tracks[0];
-
-        const header = el('div', 'playlist-header');
-        const backBtn = el('button', 'playlist-back-btn', '← Книги');
-        backBtn.addEventListener('click', () => {
-          stopCardMedia();
-          state.mix.selectedItemId = null;
-          renderMixView();
-        });
-        const crumb = el('span', 'playlist-breadcrumb', `Книга ${idx + 1} из ${tracks.length}`);
-        header.append(backBtn, crumb);
-
-        const card = el('div', 'song-card');
-        card.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(22,12,34,0.82);border:1.5px solid rgba(245,176,65,0.55);border-radius:18px;padding:14px;box-shadow:0 14px 36px rgba(0,0,0,0.65);';
-
-        const title = el('h2', 'song-card-title', book.title);
-        title.style.cssText = 'text-align:center;margin:0;font-size:1.08rem;color:#FFF3D1;';
-
-        const meta = el('div', 'staff-node-meta', book.genre || '');
-        meta.style.cssText = 'text-align:center;color:#F5B041;opacity:0.9;';
-
-        // Центральный экран: песочные часы с неоновым песком и парящими буквами
-        const canvas = document.createElement('canvas');
-        canvas.width = 280;
-        canvas.height = 185;
-        canvas.style.cssText = 'width:100%;max-width:280px;height:185px;border-radius:14px;background:radial-gradient(circle at center, rgba(45,22,64,0.7), rgba(10,6,20,0.9));border:1px solid rgba(255,217,102,0.28);';
-
-        const audio = document.createElement('audio');
-        audio.id = 'mix-audio-player';
-        audio.src = book.fullAudioUrl;
-        audio.controls = true;
-        audio.preload = 'metadata';
-        audio.style.cssText = 'width:100%;height:38px;margin-top:2px;';
-        audio.addEventListener('play', muteRadioForExternalMedia);
-              const bookShareUrl = `${window.location.origin}${window.location.pathname}?mix=books&item=${encodeURIComponent(book.id)}`;
-        try { window.history?.replaceState(null, '', `?mix=books&item=${encodeURIComponent(book.id)}`); } catch (_) {}
-        audio.addEventListener('ended', () => {
-          if (idx < tracks.length - 1) {
-            state.mix.selectedItemId = tracks[idx + 1].id;
-            renderMixView();
-          }
-        });
-
-
-        const desc = el('div', 'song-card-desc', book.fact || '');
-        desc.style.cssText = 'font-size:0.85rem;line-height:1.45;opacity:0.94;text-align:left;';
-
-                const bookShareBtn = el('button', 'nixie-share-btn', 'Скопировать ссылку на книгу');
-        bookShareBtn.type = 'button';
-        bookShareBtn.style.cssText = 'width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(245,176,65,0.45);background:rgba(245,176,65,0.12);color:#FFE599;font-size:0.76rem;font-weight:600;cursor:pointer;';
-        bookShareBtn.addEventListener('click', () => {
-          navigator.clipboard?.writeText(bookShareUrl);
-          bookShareBtn.textContent = 'Ссылка скопирована ✓';
-          setTimeout(() => { bookShareBtn.textContent = 'Скопировать ссылку на книгу'; }, 2000);
-        });
-
-        card.append(title, meta, canvas, audio, desc, bookShareBtn);
-
-        const navRow = el('div', 'card-nav-row');
-        const prevBtn = el('button', 'ghost-btn', '← Предыдущая');
-        const nextBtn = el('button', 'ghost-btn', 'Следующая →');
-        prevBtn.disabled = idx <= 0;
-        nextBtn.disabled = idx >= tracks.length - 1;
-
-        prevBtn.addEventListener('click', () => {
-          if (idx > 0) {
-            stopCardMedia();
-            state.mix.selectedItemId = tracks[idx - 1].id;
-            renderMixView();
-          }
-        });
-        nextBtn.addEventListener('click', () => {
-          if (idx < tracks.length - 1) {
-            stopCardMedia();
-            state.mix.selectedItemId = tracks[idx + 1].id;
-            renderMixView();
-          }
-        });
-
-        navRow.append(prevBtn, nextBtn);
-        stageContent.append(header, card, navRow);
-
-        mountBookHourglass(canvas, audio);
-        audio.play().catch(() => {});
-        return;
-      }
-
-      // Экран 1: полка выбора из 6 книг
-      const header = el('div', 'playlist-header');
-      const backBtn = el('button', 'playlist-back-btn', '← Круги');
-      backBtn.addEventListener('click', () => {
-        stopCardMedia();
-        state.mix.sectionKey = null;
-        state.currentTheme = 'cosmos';
-        renderMixView();
-      });
-      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Выберите книгу'));
-
-      const list = el('div', 'score-list');
-      tracks.forEach((t, idx) => {
-        const row = el('button', 'score-row');
-        const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
-        const info = el('div', 'score-info');
-        info.append(
-          el('div', 'score-title', t.title || `Книга ${idx + 1}`),
-          el('div', 'staff-node-meta', t.genre || '')
-        );
-        const dur = el('span', 'score-dur', t.duration || '');
-        row.append(num, info, dur);
-        row.addEventListener('click', () => {
-          state.mix.selectedItemId = t.id;
-          renderMixView();
-        });
-        list.appendChild(row);
-      });
-
-      stageContent.append(header, list);
-      return;
-    }
-         const isStories = sec.key === 'stories';
-
-    if (isStories) {
-      if (!tracks.length) {
-        const header = el('div', 'playlist-header');
-        const backBtn = el('button', 'playlist-back-btn', '← Круги');
-        backBtn.addEventListener('click', () => {
-          state.mix.sectionKey = null;
-          state.currentTheme = 'cosmos';
-          renderMixView();
-        });
-        header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Истории'));
-        const stub = el('div', 'stub-box');
-        stub.append(el('h2', '', 'Истории'), el('p', '', 'Загружаем выпуски...'));
-        stageContent.append(header, stub);
-        return;
-      }
-
-      if (state.mix.selectedItemId) {
-        const idx = tracks.findIndex(t => t.id === state.mix.selectedItemId);
-        const story = idx >= 0 ? tracks[idx] : tracks[0];
-
-        const header = el('div', 'playlist-header');
-        const backBtn = el('button', 'playlist-back-btn', '← Истории');
-        backBtn.addEventListener('click', () => {
-          stopCardMedia();
-          state.mix.selectedItemId = null;
-          renderMixView();
-        });
-        const crumb = el('span', 'playlist-breadcrumb', `Выпуск ${idx + 1} из ${tracks.length}`);
-        header.append(backBtn, crumb);
-
-            const card = el('div', 'song-card');
-        card.style.cssText = glassCardStyle;
-
-        const title = el('h2', 'song-card-title', story.title);
-        title.style.cssText = 'width:100%;text-align:left;margin:0;font-size:1.05rem;font-weight:700;color:#FFF;';
-
-        const meta = el('div', 'staff-node-meta', story.genre || '');
-        meta.style.cssText = 'width:100%;text-align:left;color:rgba(255,209,102,0.88);font-size:0.78rem;margin-top:-6px;';
-
-        let visualEl;
-        const customImg = story.image || (Array.isArray(story.images) && story.images[0]);
-        if (customImg) {
-          visualEl = document.createElement('img');
-          visualEl.src = customImg.startsWith('http') ? customImg : MEDIA_BASE_URL + customImg;
-          visualEl.alt = story.title || 'Иллюстрация';
-          visualEl.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;object-fit:cover;border:1px solid rgba(255,255,255,0.16);box-shadow:0 10px 26px rgba(0,0,0,0.55);';
-        } else {
-          visualEl = document.createElement('canvas');
-          visualEl.width = 300;
-          visualEl.height = 185;
-          visualEl.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(255,255,255,0.06), rgba(6,9,24,0.45));border:1px solid rgba(255,255,255,0.14);';
-        }
-
-                const player = createModernAudioPlayer(story.fullAudioUrl, {
-          autoplay: true,
-          fallbackDur: story.duration,
-          shareUrl: `${window.location.origin}${window.location.pathname}?mix=stories&item=${encodeURIComponent(story.id)}`,
-          onEnded: () => {
-            if (idx < tracks.length - 1) {
-              state.mix.selectedItemId = tracks[idx + 1].id;
-              renderMixView();
-            }
-          }
-        });
-
-        const desc = el('div', 'song-card-desc', story.fact || '');
-        desc.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
-
-        card.append(title, meta, visualEl, player.wrap, desc);
-
-        const navRow = el('div', 'card-nav-row');
-        navRow.style.cssText = 'display:flex;gap:10px;width:100%;margin-top:8px;';
-        const prevBtn = el('button', '', '← Предыдущий');
-        const nextBtn = el('button', '', 'Следующий →');
-        prevBtn.style.cssText = glassNavBtnStyle + (idx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
-        nextBtn.style.cssText = glassNavBtnStyle + (idx >= tracks.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
-
-        prevBtn.addEventListener('click', () => {
-          if (idx > 0) {
-            stopCardMedia();
-            state.mix.selectedItemId = tracks[idx - 1].id;
-            renderMixView();
-          }
-        });
-        nextBtn.addEventListener('click', () => {
-          if (idx < tracks.length - 1) {
-            stopCardMedia();
-            state.mix.selectedItemId = tracks[idx + 1].id;
-            renderMixView();
-          }
-        });
-
-        navRow.append(prevBtn, nextBtn);
-        stageContent.append(header, card, navRow);
-
-        if (!customImg) {
-          mountStoryScene(visualEl, story);
-        }
-        return;
-
-      }
-
-      const header = el('div', 'playlist-header');
-      const backBtn = el('button', 'playlist-back-btn', '← Круги');
-      backBtn.addEventListener('click', () => {
-        stopCardMedia();
-        state.mix.sectionKey = null;
-        state.currentTheme = 'cosmos';
-        renderMixView();
-      });
-      header.append(backBtn, el('span', 'playlist-breadcrumb', `Микс • Истории (${tracks.length})`));
-
-      const list = el('div', 'score-list');
-      tracks.forEach((t, idx) => {
-        const row = el('button', 'score-row');
-        const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
-        const info = el('div', 'score-info');
-        info.append(
-          el('div', 'score-title', t.title || `Выпуск ${idx + 1}`),
-          el('div', 'staff-node-meta', t.genre || '')
-        );
-        const dur = el('span', 'score-dur', t.duration || '');
-        row.append(num, info, dur);
-        row.addEventListener('click', () => {
-          state.mix.selectedItemId = t.id;
-          renderMixView();
-        });
-        list.appendChild(row);
-      });
-
-      stageContent.append(header, list);
-      return;
-    }
-
-  function applyTransparentInvertedBg(imgEl, threshold = 42) {
-  if (!imgEl || !imgEl.src || imgEl.dataset.bgCleaned) return;
-  const src = imgEl.src;
-  const loader = new Image();
-  loader.crossOrigin = 'anonymous';
-  loader.onload = () => {
-    try {
-      const c = document.createElement('canvas');
-      c.width = loader.naturalWidth;
-      c.height = loader.naturalHeight;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(loader, 0, 0);
-      const imgData = ctx.getImageData(0, 0, c.width, c.height);
-      const d = imgData.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const r = Math.min(255, (255 - d[i]) * 1.15);
-        const g = Math.min(255, (255 - d[i + 1]) * 1.15);
-        const b = Math.min(255, (255 - d[i + 2]) * 1.15);
-        d[i] = r;
-        d[i + 1] = g;
-        d[i + 2] = b;
-        const brightness = Math.max(r, g, b);
-        if (brightness < threshold) {
-          d[i + 3] = 0;
-        } else if (brightness < threshold + 30) {
-          d[i + 3] = Math.round(((brightness - threshold) / 30) * d[i + 3]);
-        }
-      }
-      ctx.putImageData(imgData, 0, 0);
-      imgEl.dataset.bgCleaned = '1';
-      imgEl.src = c.toDataURL('image/png');
-    } catch (e) {
-      imgEl.style.filter = 'invert(1) brightness(1.15)';
-      imgEl.style.mixBlendMode = 'screen';
-    }
-  };
-  loader.src = src;
-}
-    function createModernAudioPlayer(src, options = {}) {
-      const wrap = el('div', '');
-      wrap.style.cssText = 'width:100%;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,0.06);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.12);box-sizing:border-box;';
-
-      const audio = document.createElement('audio');
-      audio.id = 'mix-audio-player';
-      audio.src = src;
-      audio.preload = 'metadata';
-      audio.style.display = 'none';
-      audio.addEventListener('play', muteRadioForExternalMedia);
-      if (options.onEnded) audio.addEventListener('ended', options.onEnded);
-
-      const controlsRow = el('div', '');
-      controlsRow.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;';
-
-      const playBtn = el('button', '', '▶');
-      playBtn.type = 'button';
-      playBtn.setAttribute('aria-label', 'Воспроизвести или пауза');
-      playBtn.style.cssText = 'flex-shrink:0;width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(135deg, #FFD166, #F59E0B);color:#140A1E;font-size:1.05rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(245,158,11,0.45);transition:transform 0.16s ease, box-shadow 0.16s ease;';
-
-      const trackCol = el('div', '');
-      trackCol.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;';
-
-      const barBg = el('div', '');
-      barBg.style.cssText = 'position:relative;width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,0.16);cursor:pointer;overflow:visible;';
-
-      const barFill = el('div', '');
-      barFill.style.cssText = 'position:relative;width:0%;height:100%;border-radius:999px;background:linear-gradient(90deg, #00F5D4, #FFD166);box-shadow:0 0 10px rgba(0,245,212,0.55);transition:width 0.1s linear;';
-
-      const thumb = el('span', '');
-      thumb.style.cssText = 'position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;background:#FFF;box-shadow:0 0 10px #FFD166;';
-      barFill.appendChild(thumb);
-      barBg.appendChild(barFill);
-
-      const timeRow = el('div', '');
-      timeRow.style.cssText = 'display:flex;justify-content:space-between;font-size:0.74rem;color:rgba(244,247,251,0.72);font-variant-numeric:tabular-nums;';
-      const curSpan = el('span', '', '00:00');
-      const durSpan = el('span', '', options.fallbackDur || '--:--');
-      timeRow.append(curSpan, durSpan);
-
-      trackCol.append(barBg, timeRow);
-      controlsRow.append(playBtn, trackCol);
-      wrap.append(audio, controlsRow);
-
-      if (options.shareUrl) {
-        try {
-          if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, '', options.shareUrl.replace(window.location.origin + window.location.pathname, ''));
-          }
-        } catch (_) {}
-
-        const shareBtn = el('button', 'nixie-share-btn', 'Скопировать ссылку на запись');
-        shareBtn.type = 'button';
-        shareBtn.style.cssText = 'width:100%;margin-top:2px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,209,102,0.35);background:rgba(255,209,102,0.08);color:#FFE8A3;font-size:0.76rem;font-weight:600;cursor:pointer;';
-        shareBtn.addEventListener('click', () => {
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(options.shareUrl);
-            }
-          } catch (_) {}
-          shareBtn.textContent = 'Ссылка скопирована ✓';
-          setTimeout(() => {
-            shareBtn.textContent = 'Скопировать ссылку на запись';
-          }, 2000);
-        });
-        wrap.appendChild(shareBtn);
-      }
-
-      const syncBtn = () => {
-        playBtn.textContent = audio.paused ? '▶' : '❚❚';
-      };
-
-      playBtn.addEventListener('click', () => {
-        if (audio.paused) {
-          audio.play().catch(() => {});
-        } else {
-          audio.pause();
-        }
-        syncBtn();
-      });
-
-      audio.addEventListener('play', syncBtn);
-      audio.addEventListener('pause', syncBtn);
-      audio.addEventListener('loadedmetadata', () => {
-        if (isFinite(audio.duration) && audio.duration > 0) {
-          durSpan.textContent = formatTime(audio.duration);
-        }
-      });
-      audio.addEventListener('timeupdate', () => {
-        curSpan.textContent = formatTime(audio.currentTime);
-        if (isFinite(audio.duration) && audio.duration > 0) {
-          const pct = Math.min(100, (audio.currentTime / audio.duration) * 100);
-          barFill.style.width = `${pct.toFixed(1)}%`;
-        }
-      });
-
-      barBg.addEventListener('click', (e) => {
-        if (!isFinite(audio.duration) || audio.duration <= 0) return;
-        const rect = barBg.getBoundingClientRect();
-        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-        audio.currentTime = ratio * audio.duration;
-      });
-
-   
-         if (options.autoplay) {
-        audio.play().then(syncBtn).catch(syncBtn);
-      }
-
-      return { wrap, audio };
-    }
-
-        function createAnimatedArtwork(imgFile, options = {}) {
-      const wrap = el('div', '');
-      wrap.style.cssText = 'position:relative;width:100%;height:250px;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center, rgba(255,255,255,0.06), rgba(6,9,24,0.28));';
-
-      const img = document.createElement('img');
-      img.src = MEDIA_BASE_URL + imgFile;
-      img.alt = '';
-      img.style.cssText = 'max-width:94%;max-height:94%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 10px 24px rgba(0,0,0,0.65));transition:transform 0.5s ease;will-change:transform;';
-      wrap.appendChild(img);
-
-
-      // Мягкая современная виньетка снизу и сверху
-      const vignette = el('div', '');
-      vignette.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg, rgba(6,9,24,0.22) 0%, rgba(6,9,24,0) 45%, rgba(6,9,24,0.78) 100%);pointer-events:none;';
-      wrap.appendChild(vignette);
-
-      Array.from({ length: 12 }, () => {
-        const s = el('span', '', options.sym || '♪');
-        const left = 8 + Math.random() * 84;
-        const delay = (Math.random() * 3).toFixed(2);
-        s.style.cssText = `position:absolute;left:${left}%;bottom:10px;font-size:14px;color:rgba(255,232,133,0.82);text-shadow:0 2px 8px rgba(0,0,0,0.6);pointer-events:none;animation:boraFloatUp 3.2s linear ${delay}s infinite;opacity:0;`;
-        wrap.appendChild(s);
-        return s;
-      });
-
-      let angle = 0;
-      const animTimer = setInterval(() => {
-        if (!document.body.contains(wrap)) {
-          clearInterval(animTimer);
-          return;
-        }
-        angle += 0.06;
-        const scale = 1.04 + Math.sin(angle) * 0.035;
-        const rot = Math.sin(angle * 0.7) * 1.1;
-        img.style.transform = `scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
-      }, 60);
-
-      // Интерактивный Осёл как чистый силуэт без белого кружка
-      if (options.withDonkey) {
-        const donkeyBox = el('div', '');
-        donkeyBox.title = 'Нажми на осла!';
-        donkeyBox.style.cssText = 'position:absolute;right:10px;bottom:8px;width:96px;height:96px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.55s cubic-bezier(.22,1.15,.36,1), opacity 0.35s ease;z-index:5;user-select:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.85));';
-
-            const dImg = document.createElement('img');
-    dImg.src = MEDIA_BASE_URL + 'donkey.png?v=2';
-    dImg.alt = 'Осёл';
-    dImg.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none;transition:transform 0.35s cubic-bezier(.22,1,.36,1);';
-    applyTransparentInvertedBg(dImg);
-    donkeyBox.appendChild(dImg);
-
-
-        const bubble = el('span', '', '');
-        bubble.style.cssText = 'position:absolute;top:-18px;left:50%;transform:translateX(-50%);background:rgba(255,209,102,0.95);color:#140A1E;font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity 0.25s ease;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.4);';
-        donkeyBox.appendChild(bubble);
-
-        let trickIndex = 0;
-        let busy = false;
-        const phrases = ['И-а-а! 😂', 'Где обед?!', 'Ой, падаю!', 'Я поскакал!', 'Сальто! 🔥'];
-
-        donkeyBox.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (busy) return;
-          busy = true;
-          const mode = trickIndex % 5;
-          trickIndex += 1;
-
-          bubble.textContent = phrases[mode];
-          bubble.style.opacity = '1';
-          launchHumorConfetti(wrap);
-
-          if (mode === 0) {
-            donkeyBox.style.transform = 'translateY(-68px) scale(1.18)';
-            setTimeout(() => { donkeyBox.style.transform = 'translateY(0) scale(1)'; }, 320);
-          } else if (mode === 1) {
-            donkeyBox.style.transform = 'translateX(130px) rotate(18deg)';
-            setTimeout(() => { donkeyBox.style.transform = 'translateX(-12px) rotate(-6deg)'; }, 450);
-            setTimeout(() => { donkeyBox.style.transform = 'translateX(0) rotate(0deg)'; }, 750);
-          } else if (mode === 2) {
-            donkeyBox.style.transform = 'translateY(10px) rotate(165deg) scale(0.95)';
-            setTimeout(() => { donkeyBox.style.transform = 'translateY(0) rotate(0deg) scale(1)'; }, 650);
-          } else if (mode === 3) {
-            donkeyBox.style.transform = 'rotate(-22deg) scale(1.12)';
-            setTimeout(() => { donkeyBox.style.transform = 'rotate(22deg) scale(1.12)'; }, 180);
-            setTimeout(() => { donkeyBox.style.transform = 'rotate(-14deg)'; }, 360);
-            setTimeout(() => { donkeyBox.style.transform = 'rotate(0deg) scale(1)'; }, 520);
-          } else {
-            donkeyBox.style.transform = 'translateY(-48px) rotate(-360deg) scale(1.15)';
-            setTimeout(() => { donkeyBox.style.transform = 'translateY(0) rotate(0deg) scale(1)'; }, 550);
-          }
-
-          setTimeout(() => {
-            bubble.style.opacity = '0';
-            busy = false;
-          }, 950);
-        });
-
-        wrap.appendChild(donkeyBox);
-      }
-
-      return wrap;
-    }
-
-    if (!document.getElementById('bora-float-style')) {
-      const st = document.createElement('style');
-      st.id = 'bora-float-style';
-      st.textContent = '@keyframes boraFloatUp { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-185px) scale(1.15); opacity: 0; } }';
-      document.head.appendChild(st);
-    }
-
-  
-const isPereskaz = sec.key === 'pereskaz';
-    if (isPereskaz) {
-      const bremTracks = state.mix.cache.brem || [];
-
-      if (state.mix.subFolder === 'brem') {
-        if (state.mix.selectedItemId && bremTracks.length) {
-          const idx = bremTracks.findIndex(t => t.id === state.mix.selectedItemId);
-          const item = idx >= 0 ? bremTracks[idx] : bremTracks[0];
-
-          const header = el('div', 'playlist-header');
-          const backBtn = el('button', 'playlist-back-btn', '← Бременские');
-          backBtn.addEventListener('click', () => {
-            stopCardMedia();
-            state.mix.selectedItemId = null;
-            renderMixView();
-          });
-          const crumb = el('span', 'playlist-breadcrumb', `Акт ${idx + 1} из ${bremTracks.length}`);
-          header.append(backBtn, crumb);
-
-          const card = el('div', 'song-card');
-          card.style.cssText = glassCardStyle;
-
-          const artStage = createAnimatedArtwork(item.image || `brem${idx + 1}.jpg`, { withDonkey: true, sym: '♫' });
-
-          const title = el('h2', 'song-card-title', item.title);
-          title.style.cssText = 'width:100%;text-align:left;margin:0;font-size:1.05rem;font-weight:700;color:#FFF;';
-
-          const meta = el('div', 'staff-node-meta', item.genre || '');
-          meta.style.cssText = 'width:100%;text-align:left;color:rgba(255,209,102,0.88);font-size:0.78rem;margin-top:-6px;';
-
-          const rawFile = (item.audioUrl || '').trim();
-          const audioSrc = rawFile.toLowerCase().endsWith('.mp3')
-            ? AUDIO_BASE_URL + rawFile.replace(/^\/+/, '').toLowerCase()
-            : item.fullAudioUrl;
-
-          const player = createModernAudioPlayer(audioSrc, {
-            autoplay: true,
-            fallbackDur: item.duration,
-                         shareUrl: `${window.location.origin}${window.location.pathname}?mix=pereskaz&sub=brem&item=${encodeURIComponent(item.id)}`,
-
-            onEnded: () => {
-              if (idx < bremTracks.length - 1) {
-                state.mix.selectedItemId = bremTracks[idx + 1].id;
-                renderMixView();
-              }
-            }
-          });
-
-          const desc = el('div', 'song-card-desc', item.fact || '');
-          desc.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
-
-          card.append(artStage, title, meta, player.wrap, desc);
-
-          const navRow = el('div', 'card-nav-row');
-          navRow.style.cssText = 'display:flex;gap:10px;width:100%;margin-top:8px;';
-          const prevBtn = el('button', '', '← Предыдущий');
-          const nextBtn = el('button', '', 'Следующий →');
-          prevBtn.style.cssText = glassNavBtnStyle + (idx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
-          nextBtn.style.cssText = glassNavBtnStyle + (idx >= bremTracks.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
-
-          prevBtn.addEventListener('click', () => {
-            if (idx > 0) {
-              stopCardMedia();
-              state.mix.selectedItemId = bremTracks[idx - 1].id;
-              renderMixView();
-            }
-          });
-          nextBtn.addEventListener('click', () => {
-            if (idx < bremTracks.length - 1) {
-              stopCardMedia();
-              state.mix.selectedItemId = bremTracks[idx + 1].id;
-              renderMixView();
-            }
-          });
-
-          navRow.append(prevBtn, nextBtn);
-          stageContent.append(header, card, navRow);
-          return;
-        }
-
-        const header = el('div', 'playlist-header');
-        const backBtn = el('button', 'playlist-back-btn', '← Пересказ');
-        backBtn.addEventListener('click', () => {
-          stopCardMedia();
-          state.mix.subFolder = null;
-          state.mix.selectedItemId = null;
-          state.currentTheme = 'pereskaz';
-          renderMixView();
-        });
-        header.append(backBtn, el('span', 'playlist-breadcrumb', 'Пересказ • Бременские (5 песен)'));
-
-        const list = el('div', 'score-list');
-        bremTracks.forEach((t, idx) => {
-          const row = el('button', 'score-row');
-          const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
-          const info = el('div', 'score-info');
-          info.append(
-            el('div', 'score-title', t.title || `Часть ${idx + 1}`),
-            el('div', 'staff-node-meta', t.genre || '')
-          );
-          const dur = el('span', 'score-dur', t.duration || '');
-          row.append(num, info, dur);
-          row.addEventListener('click', () => {
-            state.mix.selectedItemId = t.id;
-            renderMixView();
-          });
-          list.appendChild(row);
-        });
-
-        stageContent.append(header, list);
-        return;
-      }
-
-      if (state.mix.selectedItemId && tracks.length) {
-        const idx = tracks.findIndex(t => t.id === state.mix.selectedItemId);
-        const item = idx >= 0 ? tracks[idx] : tracks[0];
-
-        const header = el('div', 'playlist-header');
-        const backBtn = el('button', 'playlist-back-btn', '← Пересказ');
-        backBtn.addEventListener('click', () => {
-          stopCardMedia();
-          state.mix.selectedItemId = null;
-          renderMixView();
-        });
-        const crumb = el('span', 'playlist-breadcrumb', `История ${idx + 1} из ${tracks.length}`);
-        header.append(backBtn, crumb);
-
-        const card = el('div', 'song-card');
-        card.style.cssText = glassCardStyle;
-
-        const artStage = createAnimatedArtwork(item.image || 'o_henry.jpg', { withDonkey: false, sym: '✦' });
-
-        const title = el('h2', 'song-card-title', item.title);
-        title.style.cssText = 'width:100%;text-align:left;margin:0;font-size:1.05rem;font-weight:700;color:#FFF;';
-
-        const meta = el('div', 'staff-node-meta', item.genre || '');
-        meta.style.cssText = 'width:100%;text-align:left;color:#00F5D4;font-size:0.78rem;margin-top:-6px;';
-
-                const player = createModernAudioPlayer(item.fullAudioUrl, {
-          autoplay: true,
-          fallbackDur: item.duration,
-          shareUrl: `${window.location.origin}${window.location.pathname}?mix=pereskaz&item=${encodeURIComponent(item.id)}`,
-          onEnded: () => {
-            if (idx < tracks.length - 1) {
-              state.mix.selectedItemId = tracks[idx + 1].id;
-              renderMixView();
-            }
-          }
-        });
-
-        const desc = el('div', 'song-card-desc', item.fact || '');
-        desc.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
-
-        card.append(artStage, title, meta, player.wrap, desc);
-
-        const navRow = el('div', 'card-nav-row');
-        navRow.style.cssText = 'display:flex;gap:10px;width:100%;margin-top:8px;';
-        const prevBtn = el('button', '', '← Предыдущая');
-        const nextBtn = el('button', '', 'Следующая →');
-        prevBtn.style.cssText = glassNavBtnStyle + (idx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
-        nextBtn.style.cssText = glassNavBtnStyle + (idx >= tracks.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
-
-        prevBtn.addEventListener('click', () => {
-          if (idx > 0) {
-            stopCardMedia();
-            state.mix.selectedItemId = tracks[idx - 1].id;
-            renderMixView();
-          }
-        });
-        nextBtn.addEventListener('click', () => {
-          if (idx < tracks.length - 1) {
-            stopCardMedia();
-            state.mix.selectedItemId = tracks[idx + 1].id;
-            renderMixView();
-          }
-        });
-
-        navRow.append(prevBtn, nextBtn);
-        stageContent.append(header, card, navRow);
-        return;
-      }
-
-      const header = el('div', 'playlist-header');
-      const backBtn = el('button', 'playlist-back-btn', '← Круги');
-      backBtn.addEventListener('click', () => {
-        stopCardMedia();
-        state.mix.sectionKey = null;
-        state.mix.subFolder = null;
-        state.currentTheme = 'cosmos';
-        renderMixView();
-      });
-      header.append(backBtn, el('span', 'playlist-breadcrumb', 'Микс • Пересказ'));
-
-      const bremBanner = el('button', 'score-row');
-      bremBanner.style.cssText = 'width:100%;margin-bottom:10px;background:rgba(255,255,255,0.08);backdrop-filter:blur(12px);border:1px solid rgba(255,209,102,0.45);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,0.35);';
-      const bremIcon = el('span', 'score-num', '🐴');
-      bremIcon.style.fontSize = '1.25rem';
-      const bremInfo = el('div', 'score-info');
-      bremInfo.append(
-        el('div', 'score-title', 'Бременские музыканты (Рок-опера)'),
-        el('div', 'staff-node-meta', '5 частей • Нажми, чтобы открыть цикл')
-      );
-      const bremArrow = el('span', 'score-dur', '5 песен →');
-      bremBanner.append(bremIcon, bremInfo, bremArrow);
-
-      bremBanner.addEventListener('click', async () => {
-        state.mix.subFolder = 'brem';
-        state.mix.selectedItemId = null;
-        state.currentTheme = 'brem';
-        if (!state.mix.cache.brem) {
-          try {
-            const res = await fetch('mix-brem.json', { cache: 'no-cache' });
-            if (res.ok) {
-              const raw = safeParseJsonArray(await res.text());
-              state.mix.cache.brem = raw.map((t, i) => ({
-                ...t,
-                id: t.id || i + 1,
-                fullAudioUrl: resolveAudioUrl(t.audioUrl || t.file || '')
-              }));
-            } else {
-              state.mix.cache.brem = [];
-            }
-          } catch (_) {
-            state.mix.cache.brem = [];
-          }
-        }
-        renderMixView();
-      });
-
-      const list = el('div', 'score-list');
-      tracks.forEach((t, idx) => {
-        const row = el('button', 'score-row');
-        const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
-        const info = el('div', 'score-info');
-        info.append(
-          el('div', 'score-title', t.title || `История ${idx + 1}`),
-          el('div', 'staff-node-meta', t.genre || '')
-        );
-        const dur = el('span', 'score-dur', t.duration || '');
-        row.append(num, info, dur);
-        row.addEventListener('click', () => {
-          state.mix.selectedItemId = t.id;
-          renderMixView();
-        });
-        list.appendChild(row);
-      });
-
-      stageContent.append(header, bremBanner, list);
-      return;
-    }
-
-        // ОСТАЛЬНЫЕ КРУГИ («ЮМОР» И ДР.) — 2-ШАГОВЫЙ ЭКРАН (СПИСОК -> ОТДЕЛЬНЫЙ ВЫПУСК)
-    if (!tracks.length) {
-      const header = el('div', 'playlist-header');
-      const backBtn = el('button', 'playlist-back-btn', '← Круги');
-      backBtn.addEventListener('click', () => {
-        stopCardMedia();
-        state.mix.sectionKey = null;
-        state.currentTheme = 'cosmos';
-        renderMixView();
-      });
-      header.append(backBtn, el('span', 'playlist-breadcrumb', `Микс • ${sec.title}`));
-
-      const stub = el('div', 'stub-box');
-      stub.append(
-        el('h2', '', sec.title),
-        el('p', '', `Раздел «${sec.title}» наполняется. Новые выпуски появятся здесь автоматически после загрузки в ${sec.file}.`)
-      );
-      stageContent.append(header, stub);
-      return;
-    }
-
-    // ЭКРАН 2: ОТКРЫТ ВЫБРАННЫЙ ВЫПУСК (ТОЛЬКО ВИДЕО ИЛИ ЗВУК + ОПИСАНИЕ)
-    if (state.mix.selectedItemId) {
-      const idx = tracks.findIndex(t => t.id === state.mix.selectedItemId);
-      const item = idx >= 0 ? tracks[idx] : tracks[0];
-
-      const header = el('div', 'playlist-header');
-      const backBtn = el('button', 'playlist-back-btn', `← ${sec.title}`);
-      backBtn.addEventListener('click', () => {
-        if (state.mix.slideTimer) {
-          clearInterval(state.mix.slideTimer);
-          state.mix.slideTimer = null;
-        }
-        stopCardMedia();
-        state.mix.selectedItemId = null;
-        renderMixView();
-      });
-      const crumb = el('span', 'playlist-breadcrumb', `Выпуск ${idx + 1} из ${tracks.length}`);
-      header.append(backBtn, crumb);
-
-      const playerBox = el('div', 'song-card');
-      playerBox.style.cssText = glassCardStyle;
-
-      const topMetaRow = el('div', '');
-      topMetaRow.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;';
-
-      const nowTitle = el('div', 'radio-track-title', item.title || `Выпуск ${idx + 1}`);
-      nowTitle.style.cssText = 'font-size:1.05rem;font-weight:700;text-align:left;color:#FFF;';
-      topMetaRow.appendChild(nowTitle);
-
-      if (isHumor) {
-        const funBtn = el('button', 'admin-btn', '😂 Смех!');
-        funBtn.style.cssText = 'flex-shrink:0;border-color:rgba(255,209,102,0.5);color:#FFF3B0;background:rgba(255,255,255,0.08);font-weight:700;';
-        funBtn.addEventListener('click', () => launchHumorConfetti(playerBox));
-        topMetaRow.appendChild(funBtn);
-      }
-
-      const mediaStage = el('div', '');
-      mediaStage.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;';
-
-      muteRadioForExternalMedia();
-      stopCardMedia();
-
-      if (item.videoUrl) {
-        const vUrl = item.videoUrl.startsWith('http') ? item.videoUrl : MEDIA_BASE_URL + item.videoUrl;
-        const video = document.createElement('video');
-        video.id = 'card-video-player';
-        video.src = vUrl + '#t=0.001';
-        video.controls = true;
-        video.playsInline = true;
-        video.setAttribute('playsinline', '');
-        video.setAttribute('webkit-playsinline', '');
-        video.preload = 'metadata';
-        video.style.cssText = 'width:100%;max-height:46vh;border-radius:14px;background:#000;box-shadow:0 10px 28px rgba(0,0,0,0.6);';
-        video.addEventListener('play', muteRadioForExternalMedia);
-        mediaStage.appendChild(video);
-        video.play().catch(() => {});
-           } else {
-        if (sec.key === 'sad') {
-          const sadCanvas = document.createElement('canvas');
-          sadCanvas.width = 300;
-          sadCanvas.height = 185;
-          sadCanvas.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(133,193,233,0.12), rgba(6,9,24,0.55));border:1px solid rgba(133,193,233,0.28);';
-          mediaStage.appendChild(sadCanvas);
-          mountSadScene(sadCanvas, item);
-               } else if (sec.key === 'mix') {
-          const mixCanvas = document.createElement('canvas');
-          mixCanvas.width = 300;
-          mixCanvas.height = 185;
-          mixCanvas.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(255,255,255,0.08), rgba(8,10,16,0.88));border:1px solid rgba(255,255,255,0.28);';
-          mediaStage.appendChild(mixCanvas);
-          mountMixKatorgaScene(mixCanvas);
-               } else if (sec.key === 'kotel') {
-          const kotelCanvas = document.createElement('canvas');
-          kotelCanvas.width = 300;
-          kotelCanvas.height = 185;
-          kotelCanvas.style.cssText = 'width:100%;max-width:300px;height:185px;border-radius:16px;background:radial-gradient(circle at center, rgba(251,146,60,0.16), rgba(8,10,22,0.88));border:1px solid rgba(251,146,60,0.42);';
-          mediaStage.appendChild(kotelCanvas);
-          var pendingKotelCanvas = kotelCanvas;
-        } else if (Array.isArray(item.images) && item.images.length) {
-
-
-          let imgIdx = 0;
-          const slideImg = document.createElement('img');
-          const getImgUrl = (name) => name.startsWith('http') ? name : MEDIA_BASE_URL + name;
-          slideImg.src = getImgUrl(item.images[0]);
-          slideImg.alt = item.title || 'Кадр';
-          slideImg.style.cssText = 'max-height:34vh;max-width:100%;border-radius:14px;object-fit:contain;box-shadow:0 8px 24px rgba(0,0,0,0.55);';
-          mediaStage.appendChild(slideImg);
-          if (item.images.length > 1) {
-            state.mix.slideTimer = setInterval(() => {
-              if (state.activeView !== 'shara' && state.activeView !== 'mix') {
-                clearInterval(state.mix.slideTimer);
-                state.mix.slideTimer = null;
-                return;
-              }
-              imgIdx = (imgIdx + 1) % item.images.length;
-              slideImg.src = getImgUrl(item.images[imgIdx]);
-            }, 4000);
-          }
-        }
-               const player = createModernAudioPlayer(item.fullAudioUrl, {
-          autoplay: true,
-          fallbackDur: item.duration,
-          shareUrl: `${window.location.origin}${window.location.pathname}?mix=${encodeURIComponent(sec.key)}&item=${encodeURIComponent(item.id)}`,
-          onEnded: () => {
-            if (idx < tracks.length - 1) {
-              state.mix.selectedItemId = tracks[idx + 1].id;
-              renderMixView();
-            }
-          }
-        });
-
-        mediaStage.appendChild(player.wrap);
-                 if (typeof pendingKotelCanvas !== 'undefined' && pendingKotelCanvas) {
-          mountKotelMixScene(pendingKotelCanvas, player.audio);
-        }
-
-      }
-
-
-      const cleanFact = (item.fact || '').replace(/\s*\[\d+(?:\.\d+)*(?:,\s*\d+(?:\.\d+)*)*\]/g, '');
-const descBox = el('div', 'song-card-desc', cleanFact);
-
-      descBox.style.cssText = 'width:100%;font-size:0.84rem;line-height:1.5;color:rgba(244,247,251,0.86);text-align:left;';
-
-      playerBox.append(topMetaRow, mediaStage, descBox);
-
-      const navRow = el('div', 'card-nav-row');
-      navRow.style.cssText = 'display:flex;gap:10px;width:100%;margin-top:8px;';
-      const prevBtn = el('button', '', '← Предыдущий');
-      const nextBtn = el('button', '', 'Следующий →');
-      prevBtn.style.cssText = glassNavBtnStyle + (idx <= 0 ? 'opacity:0.35;pointer-events:none;' : '');
-      nextBtn.style.cssText = glassNavBtnStyle + (idx >= tracks.length - 1 ? 'opacity:0.35;pointer-events:none;' : '');
-
-      prevBtn.addEventListener('click', () => {
-        if (idx > 0) {
-          stopCardMedia();
-          state.mix.selectedItemId = tracks[idx - 1].id;
-          renderMixView();
-        }
-      });
-      nextBtn.addEventListener('click', () => {
-        if (idx < tracks.length - 1) {
-          stopCardMedia();
-          state.mix.selectedItemId = tracks[idx + 1].id;
-          renderMixView();
-        }
-      });
-
-      navRow.append(prevBtn, nextBtn);
-      stageContent.append(header, playerBox, navRow);
-      return;
-    }
-
-    // ЭКРАН 1: ТОЛЬКО СПИСОК ВСЕХ ВЫПУСКОВ
     const header = el('div', 'playlist-header');
-    const backBtn = el('button', 'playlist-back-btn', '← Круги');
+    const backBtn = el('button', 'playlist-back-btn', '← Микс');
     backBtn.addEventListener('click', () => {
-      if (state.mix.slideTimer) {
-        clearInterval(state.mix.slideTimer);
-        state.mix.slideTimer = null;
-      }
-      stopCardMedia();
       state.mix.sectionKey = null;
-      state.mix.selectedItemId = null;
       state.currentTheme = 'cosmos';
       renderMixView();
     });
-    header.append(backBtn, el('span', 'playlist-breadcrumb', `Микс • ${sec.title}`));
+    const crumb = el('span', 'playlist-breadcrumb', activeSec.title);
+    header.append(backBtn, crumb);
+
+    if (activeSec.comingSoon) {
+      const box = el('div', 'stub-box');
+      box.style.borderColor = activeSec.border;
+      box.append(
+        el('h2', '', 'Раздел готовится к эфиру'),
+        el('p', '', 'Здесь совсем скоро появится новый авторский формат Bora FM.')
+      );
+      stageContent.append(header, box);
+      return;
+    }
+
+    const tracks = state.mix.cache[activeSec.key] || [];
+    if (!tracks.length) {
+      const box = el('div', 'stub-box');
+      box.append(
+        el('h2', '', activeSec.title),
+        el('p', '', `Раздел «${activeSec.title}» наполняется. Скоро здесь появятся выпуски (${activeSec.file}).`)
+      );
+      stageContent.append(header, box);
+      return;
+    }
 
     const list = el('div', 'score-list');
-    tracks.forEach((t, idx) => {
+    tracks.forEach((track, idx) => {
       const row = el('button', 'score-row');
       const num = el('span', 'score-num', String(idx + 1).padStart(2, '0'));
       const info = el('div', 'score-info');
-      info.append(
-        el('div', 'score-title', t.title || `Выпуск ${idx + 1}`),
-        el('div', 'staff-node-meta', t.genre || '')
-      );
-      const dur = el('span', 'score-dur', t.duration || '');
+      const tTitle = el('div', 'score-title', track.title || `Выпуск #${idx + 1}`);
+      const tMeta = el('div', 'staff-node-meta', `${track.year || activeSec.title} • ${track.genre || 'Bora FM'}`);
+      info.append(tTitle, tMeta);
+      const dur = el('span', 'score-dur', track.duration || '');
+
       row.append(num, info, dur);
       row.addEventListener('click', () => {
-        state.mix.selectedItemId = t.id;
-        renderMixView();
+        flyIntoTarget(row, () => {
+          renderMixTrackCard(activeSec, tracks, idx);
+        });
       });
+
       list.appendChild(row);
     });
 
@@ -6156,682 +4678,637 @@ const descBox = el('div', 'song-card-desc', cleanFact);
   }
 
   /* ========================================================================
-     СКРЫТЫЙ АДМИН-РЕЖИМ: ТАСОВКА ФАРО (74 + 74)
-     ======================================================================== */
-  function faroShuffle(list, outShuffle = true) {
-    const mid = Math.floor(list.length / 2);
-    const top = list.slice(0, mid);
-    const bottom = list.slice(mid);
-    const result = [];
-    const maxLen = Math.max(top.length, bottom.length);
-
-    for (let i = 0; i < maxLen; i++) {
-      if (outShuffle) {
-        if (i < top.length) result.push(top[i]);
-        if (i < bottom.length) result.push(bottom[i]);
-      } else {
-        if (i < bottom.length) result.push(bottom[i]);
-        if (i < top.length) result.push(top[i]);
-      }
-    }
-    return result;
-  }
-
-  function openAdminFaroModal() {
-    if (document.getElementById('admin-faro-modal')) return;
-
-    const modal = el('div', 'admin-modal');
-    modal.id = 'admin-faro-modal';
-
-    const topRow = document.createElement('div');
-    topRow.style.display = 'flex';
-    topRow.style.justifyContent = 'space-between';
-    topRow.style.alignItems = 'center';
-
-    const title = el('h3', '', `Админ: Тасовка Фаро (${state.broadcastOrder.length} треков)`);
-    const closeBtn = el('button', 'playlist-back-btn', 'Закрыть');
-    closeBtn.addEventListener('click', () => modal.remove());
-    topRow.append(title, closeBtn);
-
-    const controls = el('div', 'admin-controls');
-    const b1 = el('button', 'admin-btn', 'Фаро × 1 (74 + 74)');
-    const b3 = el('button', 'admin-btn', 'Фаро × 3 (через 3)');
-    const bReset = el('button', 'admin-btn', 'Сброс по порядку');
-    const bCopy = el('button', 'admin-btn', 'Копировать JSON');
-    controls.append(b1, b3, bReset, bCopy);
-
-    const outArea = el('textarea', 'admin-output');
-    outArea.readOnly = true;
-
-    const refreshOut = () => {
-      const exportList = state.broadcastOrder.map((t, i) => ({
-        order: i + 1,
-        title: t.title,
-        audioUrl: t.audioUrl,
-        duration: t.duration
-      }));
-      outArea.value = JSON.stringify(exportList, null, 2);
-      localStorage.setItem('bora_broadcast_order', JSON.stringify(state.broadcastOrder.map(t => t.audioUrl)));
-      syncRadioStream(true);
-    };
-
-    b1.addEventListener('click', () => {
-      state.broadcastOrder = faroShuffle(state.broadcastOrder, true);
-      refreshOut();
-    });
-
-    b3.addEventListener('click', () => {
-      let arr = [...state.broadcastOrder];
-      for (let k = 0; k < 3; k++) arr = faroShuffle(arr, true);
-      state.broadcastOrder = arr;
-      refreshOut();
-    });
-
-       bReset.addEventListener('click', () => {
-      localStorage.removeItem('bora_broadcast_order');
-      state.broadcastOrder = buildDefaultBroadcastOrder(state.allTracks, state.extraTracks);
-      refreshOut();
-    });
-
-    bCopy.addEventListener('click', () => {
-      outArea.select();
-      navigator.clipboard?.writeText(outArea.value);
-    });
-
-    modal.append(topRow, controls, outArea);
-    document.querySelector('.center-stage').appendChild(modal);
-    refreshOut();
-  }
-
-  /* ========================================================================
-     3D-СЦЕНА БЕСКОНЕЧНОСТИ: КОСМОС / НЕБО / ГОРИЗОНТ / ЗЕМЛЯ + ФОН WINDOWS
+     ЕДИНЫЙ ЖИВОЙ КОСМОС СО ЗВЁЗДАМИ, МЕТЕОРИТАМИ И ГИПЕРПРЫЖКАМИ
      ======================================================================== */
   function initInfinityCanvases() {
     const outerCanvas = document.getElementById('outer-bg-canvas');
     const innerCanvas = document.getElementById('infinity-canvas');
-    if (!outerCanvas || !innerCanvas) return;
+    const canvases = [outerCanvas, innerCanvas].filter(Boolean);
+    if (!canvases.length) return;
 
-    const oCtx = outerCanvas.getContext('2d');
-    const iCtx = innerCanvas.getContext('2d');
-
-    const palettes = {
-      cosmos: {
-        base: '#060918',
-        orb1: 'rgba(99, 102, 241, 0.42)',
-        orb2: 'rgba(245, 158, 11, 0.26)',
-        orb3: 'rgba(14, 165, 233, 0.30)',
-        accent: 'rgba(255, 224, 163, 0.55)'
-      },
-      sky: {
-        base: '#050C1F',
-        orb1: 'rgba(56, 189, 248, 0.40)',
-        orb2: 'rgba(129, 140, 248, 0.34)',
-        orb3: 'rgba(251, 191, 36, 0.22)',
-        accent: 'rgba(186, 230, 253, 0.55)'
-      },
-      horizon: {
-        base: '#0D091F',
-        orb1: 'rgba(245, 158, 11, 0.40)',
-        orb2: 'rgba(236, 72, 153, 0.28)',
-        orb3: 'rgba(99, 102, 241, 0.32)',
-        accent: 'rgba(253, 230, 138, 0.60)'
-      },
-      earth: {
-        base: '#051218',
-        orb1: 'rgba(16, 185, 129, 0.38)',
-        orb2: 'rgba(6, 182, 212, 0.30)',
-        orb3: 'rgba(245, 158, 11, 0.20)',
-        accent: 'rgba(167, 243, 208, 0.55)'
-      },
-      humor: {
-        base: '#16071F',
-        orb1: 'rgba(244, 63, 94, 0.48)',
-        orb2: 'rgba(250, 204, 21, 0.36)',
-        orb3: 'rgba(45, 212, 191, 0.36)',
-        accent: 'rgba(254, 240, 138, 0.68)'
-      },
-      books: {
-        base: '#100818',
-        orb1: 'rgba(217, 119, 6, 0.42)',
-        orb2: 'rgba(147, 51, 234, 0.34)',
-        orb3: 'rgba(16, 185, 129, 0.24)',
-        accent: 'rgba(253, 230, 138, 0.62)'
-      },
-      brem: {
-        base: '#170812',
-        orb1: 'rgba(249, 115, 22, 0.48)',
-        orb2: 'rgba(225, 29, 72, 0.38)',
-        orb3: 'rgba(250, 204, 21, 0.32)',
-        accent: 'rgba(254, 243, 199, 0.68)'
-      },
-      pereskaz: {
-        base: '#0B061A',
-        orb1: 'rgba(168, 85, 247, 0.46)',
-        orb2: 'rgba(20, 184, 166, 0.40)',
-        orb3: 'rgba(236, 72, 153, 0.32)',
-        accent: 'rgba(153, 246, 228, 0.65)'
-       },
-      kotel: {
-        base: '#0E0718',
-        orb1: 'rgba(251, 146, 60, 0.46)',
-        orb2: 'rgba(0, 245, 212, 0.34)',
-        orb3: 'rgba(192, 132, 252, 0.36)',
-        accent: 'rgba(255, 209, 102, 0.68)'
-      }
+    const paletteMap = {
+      cosmos:  { top: [4, 7, 18],   bottom: [11, 25, 56],  accent: [120, 175, 255] },
+      sky:     { top: [5, 11, 28],  bottom: [16, 40, 86],  accent: [145, 200, 255] },
+      horizon: { top: [6, 12, 32],  bottom: [20, 48, 98],  accent: [245, 176, 65]  },
+      earth:   { top: [5, 10, 24],  bottom: [14, 34, 74],  accent: [95, 195, 175]  },
+      humor:   { top: [18, 6, 26],  bottom: [48, 12, 54],  accent: [255, 77, 109]  },
+      books:   { top: [5, 16, 22],  bottom: [12, 44, 52],  accent: [52, 211, 153]  },
+      pereskaz:{ top: [4, 15, 28],  bottom: [10, 42, 68],  accent: [0, 245, 212]   },
+      kotel:   { top: [16, 9, 26],  bottom: [44, 22, 52],  accent: [251, 146, 60]  }
     };
 
-    const bokeh = Array.from({ length: 42 }, () => ({
+    const currentColor = {
+      top: [4, 7, 18],
+      bottom: [11, 25, 56],
+      accent: [120, 175, 255]
+    };
+
+    const stars = Array.from({ length: 130 }, (_, i) => ({
       x: Math.random(),
       y: Math.random(),
-      r: 0.8 + Math.random() * 2.6,
-      vx: (Math.random() - 0.5) * 0.008,
-      vy: -(0.004 + Math.random() * 0.01),
-      phase: Math.random() * Math.PI * 2
+      r: 0.6 + (i % 4) * 0.45,
+      speed: 0.004 + Math.random() * 0.012,
+      phase: Math.random() * Math.PI * 2,
+      tint: i % 5 === 0 ? 'rgba(0,245,255,' : (i % 7 === 0 ? 'rgba(255,209,102,' : 'rgba(232,238,245,')
     }));
 
-    function resize() {
-      outerCanvas.width = window.innerWidth;
-      outerCanvas.height = window.innerHeight;
-      const rect = innerCanvas.parentElement.getBoundingClientRect();
-      innerCanvas.width = Math.max(300, Math.floor(rect.width));
-      innerCanvas.height = Math.max(400, Math.floor(rect.height));
+    const meteors = [];
+    let nextMeteorAt = performance.now() + 2600;
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvases.forEach(c => {
+        const rect = c.getBoundingClientRect();
+        c.width = Math.max(1, Math.floor(rect.width * dpr));
+        c.height = Math.max(1, Math.floor(rect.height * dpr));
+      });
     }
 
-    resize();
-    window.addEventListener('resize', resize);
+    resizeCanvases();
+    window.addEventListener('resize', resizeCanvases);
 
-    function drawAuroraMesh(ctx, w, h, tick, isOuter) {
-      const pal = palettes[state.currentTheme] || palettes.cosmos;
-      const pulse = state.isMuted ? 1 : (1 + Math.sin(tick * 2.2) * 0.06);
+    let lastTime = performance.now();
 
-      // Глубокая матовая подложка
-      ctx.fillStyle = pal.base;
-      ctx.fillRect(0, 0, w, h);
+    function drawFrame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now * 0.001;
 
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
+      if (state.warpBoost > 0) {
+        state.warpBoost = Math.max(0, state.warpBoost - dt * 0.72);
+      }
 
-      // 3 плавно дрейфующие световые сферы (Mesh Gradient)
-      const orbs = [
-        {
-          x: w * (0.28 + Math.sin(tick * 0.27) * 0.18),
-          y: h * (0.26 + Math.cos(tick * 0.21) * 0.16),
-          r: Math.max(w, h) * 0.62 * pulse,
-          color: pal.orb1
-        },
-        {
-          x: w * (0.74 + Math.cos(tick * 0.23) * 0.18),
-          y: h * (0.68 + Math.sin(tick * 0.19) * 0.16),
-          r: Math.max(w, h) * 0.65 * pulse,
-          color: pal.orb2
-        },
-        {
-          x: w * (0.50 + Math.sin(tick * 0.17 + 1.5) * 0.22),
-          y: h * (0.48 + Math.cos(tick * 0.25 + 0.8) * 0.20),
-          r: Math.max(w, h) * 0.54,
-          color: pal.orb3
+      const target = paletteMap[state.currentTheme] || paletteMap.cosmos;
+      for (let i = 0; i < 3; i++) {
+        currentColor.top[i] += (target.top[i] - currentColor.top[i]) * dt * 1.6;
+        currentColor.bottom[i] += (target.bottom[i] - currentColor.bottom[i]) * dt * 1.6;
+        currentColor.accent[i] += (target.accent[i] - currentColor.accent[i]) * dt * 1.6;
+      }
+
+      if (now >= nextMeteorAt) {
+        meteors.push({
+          x: 0.15 + Math.random() * 0.85,
+          y: -0.05,
+          vx: -(0.32 + Math.random() * 0.25),
+          vy: 0.45 + Math.random() * 0.3,
+          len: 55 + Math.random() * 55,
+          life: 1
+        });
+        nextMeteorAt = now + 4200 + Math.random() * 5500;
+      }
+
+      for (let m = meteors.length - 1; m >= 0; m--) {
+        const met = meteors[m];
+        met.x += met.vx * dt;
+        met.y += met.vy * dt;
+        met.life -= dt * 0.65;
+        if (met.life <= 0 || met.y > 1.15 || met.x < -0.15) {
+          meteors.splice(m, 1);
         }
-      ];
+      }
 
-      orbs.forEach(o => {
-        const g = ctx.createRadialGradient(o.x, o.y, 4, o.x, o.y, o.r);
-        g.addColorStop(0, o.color);
-        g.addColorStop(0.55, o.color.replace(/[\d.]+\)$/, '0.12)'));
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = g;
+      const topRgb = currentColor.top.map(Math.round).join(',');
+      const botRgb = currentColor.bottom.map(Math.round).join(',');
+      const accRgb = currentColor.accent.map(Math.round).join(',');
+
+      canvases.forEach((c) => {
+        const ctx = c.getContext('2d');
+        const w = c.width;
+        const h = c.height;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, `rgb(${topRgb})`);
+        grad.addColorStop(1, `rgb(${botRgb})`);
+        ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
+
+        const glowX = w * (0.5 + Math.sin(t * 0.22) * 0.14);
+        const glowY = h * (0.42 + Math.cos(t * 0.18) * 0.1);
+        const rad = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, Math.max(w, h) * 0.68);
+        rad.addColorStop(0, `rgba(${accRgb}, 0.16)`);
+        rad.addColorStop(1, `rgba(${accRgb}, 0)`);
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Звёзды (при гиперпрыжке вытягиваются в лучи от центра!)
+        const warp = state.warpBoost;
+        stars.forEach(s => {
+          s.y = (s.y + s.speed * dt * (1 + warp * 14)) % 1;
+          const sx = s.x * w;
+          const sy = s.y * h;
+          const alpha = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(t * 2.2 + s.phase));
+
+          if (warp > 0.05) {
+            const dx = sx - cx;
+            const dy = sy - cy;
+            const dist = Math.hypot(dx, dy) || 1;
+            const streak = warp * 38 * (dist / Math.max(w, h));
+            ctx.strokeStyle = `${s.tint}${(alpha * 0.9).toFixed(2)})`;
+            ctx.lineWidth = s.r * 1.4;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + (dx / dist) * streak, sy + (dy / dist) * streak);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = `${s.tint}${alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        // Падающие метеориты
+        meteors.forEach(met => {
+          const mx = met.x * w;
+          const my = met.y * h;
+          const tailX = mx - met.vx * met.len * 2.4;
+          const tailY = my - met.vy * met.len * 2.4;
+          const mg = ctx.createLinearGradient(mx, my, tailX, tailY);
+          mg.addColorStop(0, `rgba(255, 255, 255, ${met.life.toFixed(2)})`);
+          mg.addColorStop(0.35, `rgba(0, 245, 255, ${(met.life * 0.65).toFixed(2)})`);
+          mg.addColorStop(1, 'rgba(0, 245, 255, 0)');
+          ctx.strokeStyle = mg;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+        });
       });
 
-      // Тонкий световой ореол в верхней трети экрана
-      const topSheen = ctx.createRadialGradient(w * 0.5, h * 0.12, 10, w * 0.5, h * 0.12, w * 0.65);
-      topSheen.addColorStop(0, pal.accent.replace(/[\d.]+\)$/, '0.18)'));
-      topSheen.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = topSheen;
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.restore();
-
-      // Лёгкое мягкое боке (световые пылинки с глубиной резкости)
-      const count = isOuter ? 42 : 26;
-      for (let i = 0; i < count; i++) {
-        const b = bokeh[i];
-        const bx = ((b.x + tick * b.vx) % 1 + 1) % 1 * w;
-        const by = ((b.y + tick * b.vy) % 1 + 1) % 1 * h;
-        const alpha = 0.14 + 0.36 * (0.5 + 0.5 * Math.sin(tick * 1.4 + b.phase));
-        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Мягкая виньетка по краям для эффекта глубины
-      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vig.addColorStop(1, 'rgba(2, 4, 12, 0.58)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, w, h);
+      requestAnimationFrame(drawFrame);
     }
 
-    function renderFrame(now) {
-      const tick = now * 0.001;
-      drawAuroraMesh(iCtx, innerCanvas.width, innerCanvas.height, tick, false);
-      drawAuroraMesh(oCtx, outerCanvas.width, outerCanvas.height, tick, true);
-      requestAnimationFrame(renderFrame);
-    }
-
-    requestAnimationFrame(renderFrame);
+    requestAnimationFrame(drawFrame);
   }
-
   /* ========================================================================
-     ИНИЦИАЛИЗАЦИЯ
+     ОБНОВЛЕНИЕ ИКОНОК НАВИГАЦИИ, МИРОВЫЕ ЧАСЫ И РАБОЧИЙ РОУТЕР ССЫЛОК
      ======================================================================== */
-   /* ========================================================================
-     ОБНОВЛЕНИЕ НАВИГАЦИИ: МИНИ-ПЛАНЕТЫ СВЕРХУ, КНОПКА «ЧАТ» И ЛАПЫ СНИЗУ
-     ======================================================================== */
-   function upgradeNavIconsAndChat() {
-    if (!document.getElementById('bora-top-planets-style')) {
-      const st = document.createElement('style');
-      st.id = 'bora-top-planets-style';
-      st.textContent = `
-        @keyframes boraSunFlare {
-          0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 179, 0, 0.85)) brightness(1); transform: scale(1); }
-          45% { filter: drop-shadow(0 0 15px rgba(255, 224, 102, 1)) brightness(1.18); transform: scale(1.06); }
-          70% { filter: drop-shadow(0 0 10px rgba(255, 111, 0, 0.9)) brightness(1.05); transform: scale(1.02); }
-        }
-        @keyframes boraMoonShimmer {
-          0%, 100% { filter: drop-shadow(0 0 7px rgba(186, 230, 253, 0.7)) brightness(0.95); }
-          50% { filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.98)) brightness(1.16); }
-        }
-        @keyframes boraSaturnPulse {
-          0%, 100% { filter: drop-shadow(0 0 8px rgba(192, 132, 252, 0.78)) brightness(0.96); transform: rotate(-4deg); }
-          50% { filter: drop-shadow(0 0 15px rgba(244, 114, 182, 0.98)) brightness(1.15); transform: rotate(4deg); }
-        }
-        @keyframes boraMercuryPing {
-          0%, 100% { filter: drop-shadow(0 0 7px rgba(0, 245, 255, 0.75)) brightness(0.96); }
-          50% { filter: drop-shadow(0 0 15px rgba(125, 211, 252, 1)) brightness(1.2); }
-        }
-        @keyframes boraSignalSpark {
-          0%, 100% { opacity: 0.25; transform: scale(0.75); }
-          50% { opacity: 1; transform: scale(1.35); }
-        }
-        .top-bar .logo-btn span:last-child {
-          color: #F0F9FF !important;
-          font-weight: 800 !important;
-          letter-spacing: 0.08em !important;
-          -webkit-text-stroke: 0.6px #03152E;
-          text-shadow:
-            0 1px 2px #020817,
-            0 0 5px #FFFFFF,
-            0 0 11px #38BDF8,
-            0 0 18px #0284C7 !important;
-        }
-      `;
-      document.head.appendChild(st);
+  function upgradeNavIconsAndChat() {
+    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+
+    function makeSvg(paths, viewBox = '0 0 24 24', strokeColor = '#00F5FF', glowColor = 'rgba(0, 245, 255, 0.7)') {
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', viewBox);
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', strokeColor);
+      svg.setAttribute('stroke-width', '2.1');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.style.filter = `drop-shadow(0 0 6px ${glowColor})`;
+      paths.forEach(item => {
+        const node = document.createElementNS(svgNS, item.tag || 'path');
+        Object.entries(item.attrs).forEach(([k, v]) => node.setAttribute(k, v));
+        svg.appendChild(node);
+      });
+      return svg;
     }
 
-    const makePlanetSvg = (type) => {
-      const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
-      const svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('viewBox', '0 0 40 40');
-      svg.setAttribute('style', 'width:32px;height:32px;overflow:visible;display:block;');
-
-      const n = (tag, attrs) => {
-        const node = document.createElementNS(svgNS, tag);
-        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
-        return node;
-      };
-
-      if (type === 'sun') {
-        svg.style.animation = 'boraSunFlare 3.2s ease-in-out infinite';
-        svg.append(
-          n('circle', { cx: '20', cy: '20', r: '15', fill: 'rgba(255, 183, 3, 0.22)' }),
-          n('circle', { cx: '20', cy: '20', r: '10.5', fill: '#FFB703', stroke: '#FFF3B0', 'stroke-width': '1.6' }),
-          n('circle', { cx: '17', cy: '17', r: '3.5', fill: '#FFFFFF', opacity: '0.75' }),
-          n('path', { d: 'M20 3 V6 M20 34 V37 M3 20 H6 M34 20 H37 M8 8 L10.5 10.5 M29.5 29.5 L32 32 M32 8 L29.5 10.5 M10.5 29.5 L8 32', stroke: '#FFE599', 'stroke-width': '1.7', 'stroke-linecap': 'round' })
-        );
-      } else if (type === 'moon') {
-        svg.style.animation = 'boraMoonShimmer 3.6s ease-in-out 0.4s infinite';
-        svg.append(
-          n('circle', { cx: '20', cy: '20', r: '11', fill: '#CBD5E1', stroke: '#F8FAFC', 'stroke-width': '1.5' }),
-          n('circle', { cx: '16', cy: '16', r: '2.4', fill: 'rgba(71, 85, 105, 0.45)' }),
-          n('circle', { cx: '23', cy: '22', r: '3.1', fill: 'rgba(71, 85, 105, 0.4)' }),
-          n('circle', { cx: '17', cy: '24', r: '1.6', fill: 'rgba(71, 85, 105, 0.45)' }),
-          n('circle', { cx: '30', cy: '10', r: '1.6', fill: '#FFFFFF', style: 'transform-origin:30px 10px;animation:boraSignalSpark 2.4s ease-in-out infinite;' })
-        );
-      } else if (type === 'saturn') {
-        svg.style.animation = 'boraSaturnPulse 3.8s ease-in-out 0.8s infinite';
-        svg.append(
-          n('ellipse', { cx: '20', cy: '20', rx: '17', ry: '5.5', transform: 'rotate(-22 20 20)', fill: 'none', stroke: '#F472B6', 'stroke-width': '1.8' }),
-          n('circle', { cx: '20', cy: '20', r: '9.5', fill: '#A855F7', stroke: '#F3E8FF', 'stroke-width': '1.4' }),
-          n('path', { d: 'M5 25 Q20 19 35 15', fill: 'none', stroke: '#FBCFE8', 'stroke-width': '1.5', 'stroke-linecap': 'round' }),
-          n('circle', { cx: '9', cy: '12', r: '1.5', fill: '#FFFFFF', style: 'transform-origin:9px 12px;animation:boraSignalSpark 2.1s ease-in-out 0.6s infinite;' })
-        );
-      } else {
-        svg.style.animation = 'boraMercuryPing 3.0s ease-in-out 0.2s infinite';
-        svg.append(
-          n('circle', { cx: '20', cy: '20', r: '10', fill: '#0284C7', stroke: '#7DD3FC', 'stroke-width': '1.6' }),
-          n('path', { d: 'M13 17 Q20 14 27 18 M14 23 Q20 26 26 22', fill: 'none', stroke: '#BAE6FD', 'stroke-width': '1.3', 'stroke-linecap': 'round' }),
-          n('ellipse', { cx: '20', cy: '20', rx: '16', ry: '7', transform: 'rotate(28 20 20)', fill: 'none', stroke: 'rgba(0, 245, 255, 0.55)', 'stroke-width': '1.2', 'stroke-dasharray': '4 3' }),
-          n('circle', { cx: '32', cy: '13', r: '2.1', fill: '#00F5FF', style: 'transform-origin:32px 13px;animation:boraSignalSpark 1.7s ease-in-out infinite;' })
-        );
-      }
-      return svg;
+    const iconsMap = {
+      know: makeSvg([
+        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '9' } },
+        { tag: 'path', attrs: { d: 'M12 11v5' } },
+        { tag: 'circle', attrs: { cx: '12', cy: '8', r: '1', fill: '#39FF14', stroke: 'none' } }
+      ], '0 0 24 24', '#39FF14', 'rgba(57, 255, 20, 0.75)'),
+      games: makeSvg([
+        { tag: 'rect', attrs: { x: '3', y: '7', width: '18', height: '10', rx: '5' } },
+        { tag: 'path', attrs: { d: 'M7 12h4M9 10v4' } },
+        { tag: 'circle', attrs: { cx: '15.5', cy: '11', r: '1.1', fill: '#FF2E93', stroke: 'none' } },
+        { tag: 'circle', attrs: { cx: '17.5', cy: '13', r: '1.1', fill: '#00F5FF', stroke: 'none' } }
+      ], '0 0 24 24', '#FF2E93', 'rgba(255, 46, 147, 0.75)'),
+      sound: makeSvg([
+        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '8' } },
+        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3' } },
+        { tag: 'path', attrs: { d: 'M12 2v2M12 20v2M2 12h2M20 12h2' } }
+      ], '0 0 24 24', '#FF4D6D', 'rgba(255, 77, 109, 0.75)'),
+      media: makeSvg([
+        { tag: 'rect', attrs: { x: '3', y: '5', width: '18', height: '14', rx: '3' } },
+        { tag: 'polygon', attrs: { points: '10,9 16,12 10,15', fill: '#BC13FE', stroke: 'none' } }
+      ], '0 0 24 24', '#BC13FE', 'rgba(188, 19, 254, 0.75)'),
+      shara: makeSvg([
+        { tag: 'path', attrs: { d: 'M12 3v3M12 18v3M3 12h3M18 12h3' } },
+        { tag: 'path', attrs: { d: 'M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1' } },
+        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3.5' } }
+      ], '0 0 24 24', '#FF9F1C', 'rgba(255, 159, 28, 0.75)'),
+      mix: makeSvg([
+        { tag: 'path', attrs: { d: 'M12 3v3M12 18v3M3 12h3M18 12h3' } },
+        { tag: 'path', attrs: { d: 'M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1' } },
+        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3.5' } }
+      ], '0 0 24 24', '#FF9F1C', 'rgba(255, 159, 28, 0.75)')
     };
 
+    const labelOverrides = {
+      shara: 'Микс',
+      mix: 'Микс'
+    };
+
+    dockBtns.forEach(btn => {
+      const tab = btn.dataset.tab;
+      if (tab === 'order') {
+        btn.dataset.tab = 'know';
+        const span = btn.querySelector('span');
+        if (span) span.textContent = 'Знай';
+      }
+      const actualTab = btn.dataset.tab;
+      if (labelOverrides[actualTab]) {
+        const span = btn.querySelector('span');
+        if (span) span.textContent = labelOverrides[actualTab];
+      }
+      if (iconsMap[actualTab]) {
+        const oldIcon = btn.querySelector('svg, .paw-icon');
+        if (oldIcon) oldIcon.replaceWith(iconsMap[actualTab]);
+      }
+    });
+
     if (navRadioBtn) {
-      const oldSvg = navRadioBtn.querySelector('svg');
-      if (oldSvg) oldSvg.remove();
-      navRadioBtn.prepend(makePlanetSvg('sun'));
+      const oldRadioSvg = navRadioBtn.querySelector('svg');
+      if (oldRadioSvg) {
+        oldRadioSvg.replaceWith(makeSvg([
+          { tag: 'circle', attrs: { cx: '12', cy: '12', r: '2.5', fill: '#00F5FF', stroke: 'none' } },
+          { tag: 'path', attrs: { d: 'M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4' } },
+          { tag: 'path', attrs: { d: 'M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2' } }
+        ], '0 0 24 24', '#00F5FF', 'rgba(0, 245, 255, 0.8)'));
+      }
     }
 
     if (navPlaylistBtn) {
-      const oldSvg = navPlaylistBtn.querySelector('svg');
-      if (oldSvg) oldSvg.remove();
-      navPlaylistBtn.prepend(makePlanetSvg('moon'));
+      const oldPlSvg = navPlaylistBtn.querySelector('svg');
+      if (oldPlSvg) {
+        oldPlSvg.replaceWith(makeSvg([
+          { tag: 'path', attrs: { d: 'M9 17V6l10-2v11' } },
+          { tag: 'circle', attrs: { cx: '6.5', cy: '17.5', r: '2.5' } },
+          { tag: 'circle', attrs: { cx: '16.5', cy: '15.5', r: '2.5' } }
+        ], '0 0 24 24', '#FFD166', 'rgba(255, 209, 102, 0.8)'));
+      }
 
-      const topBar = navPlaylistBtn.parentElement;
-      const brandCenter = topBar ? topBar.querySelector('.brand-center') : null;
+      if (!document.getElementById('nav-chat')) {
+        let rightGroup = navPlaylistBtn.parentElement;
+        if (!rightGroup || !rightGroup.classList.contains('top-right-group')) {
+          rightGroup = el('div', 'top-right-group');
+          navPlaylistBtn.parentNode.insertBefore(rightGroup, navPlaylistBtn);
+          rightGroup.appendChild(navPlaylistBtn);
+        }
 
-      if (topBar && !document.getElementById('nav-links')) {
-        const leftGroup = el('div', 'top-right-group');
-        leftGroup.append(navRadioBtn, navPlaylistBtn);
-
-        const rightGroup = el('div', 'top-right-group');
-
-        const chatBtn = el('button', 'logo-btn');
+        const chatBtn = el('button', 'top-action-btn');
         chatBtn.id = 'nav-chat';
         chatBtn.setAttribute('aria-label', 'Чат');
-        chatBtn.append(makePlanetSvg('saturn'), el('span', '', 'Чат'));
+        chatBtn.append(
+          makeSvg([
+            { tag: 'path', attrs: { d: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z' } },
+            { tag: 'circle', attrs: { cx: '9.5', cy: '12', r: '1', fill: '#00F5FF', stroke: 'none' } },
+            { tag: 'circle', attrs: { cx: '12.5', cy: '12', r: '1', fill: '#BC13FE', stroke: 'none' } },
+            { tag: 'circle', attrs: { cx: '15.5', cy: '12', r: '1', fill: '#39FF14', stroke: 'none' } }
+          ], '0 0 24 24', '#00F5FF', 'rgba(0, 245, 255, 0.8)'),
+          el('span', '', 'Чат')
+        );
         chatBtn.addEventListener('click', () => {
           stopCardMedia();
           switchView('chat');
         });
+        rightGroup.appendChild(chatBtn);
 
-        const linksBtn = el('button', 'logo-btn');
+        const linksBtn = el('button', 'top-action-btn');
         linksBtn.id = 'nav-links';
-        linksBtn.setAttribute('aria-label', 'Связь');
-        linksBtn.append(makePlanetSvg('mercury'), el('span', '', 'Связь'));
+        linksBtn.setAttribute('aria-label', 'Связь и радиоприложения');
+        linksBtn.append(
+          makeSvg([
+            { tag: 'circle', attrs: { cx: '12', cy: '12', r: '9' } },
+            { tag: 'ellipse', attrs: { cx: '12', cy: '12', rx: '4', ry: '9' } },
+            { tag: 'path', attrs: { d: 'M3.5 9.5h17M3.5 14.5h17' } }
+          ], '0 0 24 24', '#FF9F1C', 'rgba(255, 159, 28, 0.8)'),
+          el('span', '', 'Связь')
+        );
         linksBtn.addEventListener('click', () => {
           stopCardMedia();
           switchView('links');
         });
-
-        rightGroup.append(chatBtn, linksBtn);
-
-        if (brandCenter) {
-          topBar.insertBefore(leftGroup, brandCenter);
-          topBar.appendChild(rightGroup);
-        } else {
-          topBar.append(leftGroup, rightGroup);
-        }
+        rightGroup.appendChild(linksBtn);
       }
     }
+  }
 
-          const bottomDock = document.querySelector('.bottom-dock');
+  /* ========================================================================
+     СЕКРЕТНЫЙ АДМИН-РЕЖИМ (FARO SHUFFLE 74 + 74 + РЕЖИМ АВТОРА В ЧАТЕ)
+     ======================================================================== */
+  function openAdminModal() {
+    if (document.querySelector('.admin-modal')) return;
 
-    if (bottomDock) {
-      bottomDock.textContent = '';
-
-       if (!document.getElementById('bora-dock-live-style')) {
-        const st = document.createElement('style');
-        st.id = 'bora-dock-live-style';
-        st.textContent = `
-          @keyframes boraDockFloat {
-            0%, 100% { transform: translateY(0px) scale(1); }
-            50% { transform: translateY(-4px) scale(1.06); }
-          }
-          @keyframes boraScaleRock {
-            0%, 100% { transform: rotate(-6deg); }
-            50% { transform: rotate(6deg); }
-          }
-          @keyframes boraPulseGlow {
-            0%, 100% { opacity: 0.35; transform: scale(0.92); }
-            50% { opacity: 1; transform: scale(1.12); }
-          }
-          @keyframes boraGrassSway {
-            0%, 100% { transform: skewX(-5deg); }
-            50% { transform: skewX(6deg); }
-          }
-          .dock-btn .paw-icon {
-            width: 36px !important;
-            height: 36px !important;
-            overflow: visible;
-            animation: boraDockFloat 3.1s ease-in-out var(--dock-delay, 0s) infinite;
-            transition: transform 0.2s ease, filter 0.2s ease;
-          }
-          .dock-btn.active .paw-icon {
-            transform: scale(1.12);
-          }
-        `;
-        document.head.appendChild(st);
-      }
-
-      const tabs = [
-        {
-          tab: 'know',
-          label: 'Знай',
-          glow: 'rgba(0, 245, 255, 0.85)',
-          delay: '0s',
-          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <line x1="18" y1="6" x2="18" y2="30" stroke="#00F5FF" stroke-width="2.4" stroke-linecap="round"/>
-            <line x1="10" y1="30" x2="26" y2="30" stroke="#00F5FF" stroke-width="2.6" stroke-linecap="round"/>
-            <g style="transform-origin:18px 12px;animation:boraScaleRock 2.8s ease-in-out infinite;">
-              <line x1="6" y1="12" x2="30" y2="12" stroke="#E0F2FE" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M6 12 L3 21 Q6 24 9 21 Z" fill="rgba(0,245,255,0.34)" stroke="#00F5FF" stroke-width="1.8"/>
-              <path d="M30 12 L27 21 Q30 24 33 21 Z" fill="rgba(0,245,255,0.34)" stroke="#00F5FF" stroke-width="1.8"/>
-            </g>
-          </svg>`
-        },
-        {
-          tab: 'games',
-          label: 'Игры',
-          glow: 'rgba(56, 189, 248, 0.85)',
-          delay: '0.25s',
-          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <path d="M7 27 L10 13 L18 7 L26 13 L29 27 L21 30 L15 30 Z" fill="rgba(56,189,248,0.28)" stroke="#7DD3FC" stroke-width="2.2" stroke-linejoin="round"/>
-            <polygon points="18,12 23,19 18,25 13,19" fill="rgba(224,242,254,0.35)" stroke="#FFFFFF" stroke-width="1.6" style="transform-origin:18px 19px;animation:boraPulseGlow 2.2s ease-in-out infinite;"/>
-          </svg>`
-        },
-        {
-          tab: 'sound',
-          label: 'Звук',
-          glow: 'rgba(255, 46, 99, 0.9)',
-          delay: '0.5s',
-          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <path d="M11 10 H25 V20 A7 7 0 0 1 11 20 Z" fill="rgba(255,46,99,0.36)" stroke="#FF2E63" stroke-width="2.3" stroke-linejoin="round"/>
-            <line x1="18" y1="10" x2="18" y2="23" stroke="#FFD1DC" stroke-width="2" stroke-linecap="round"/>
-            <path d="M6 14 Q4 18 6 22 M30 14 Q32 18 30 22" fill="none" stroke="#FF7597" stroke-width="1.8" stroke-linecap="round" style="transform-origin:18px 18px;animation:boraPulseGlow 1.8s ease-in-out infinite;"/>
-          </svg>`
-        },
-        {
-          tab: 'media',
-          label: 'Медиа',
-          glow: 'rgba(192, 132, 252, 0.88)',
-          delay: '0.75s',
-          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <ellipse cx="18" cy="24" rx="13" ry="5.5" fill="rgba(192,132,252,0.28)" stroke="#C084FC" stroke-width="2.1"/>
-            <ellipse cx="18" cy="24" rx="7" ry="2.8" fill="none" stroke="#F3E8FF" stroke-width="1.5" style="transform-origin:18px 24px;animation:boraPulseGlow 2.4s ease-in-out infinite;"/>
-            <path d="M18 6 C18 6 22 11.5 22 14 A4 4 0 1 1 14 14 C14 11.5 18 6 18 6 Z" fill="#E9D5FF" stroke="#C084FC" stroke-width="1.4"/>
-          </svg>`
-        },
-        {
-          tab: 'mix',
-          label: 'Микс',
-          glow: 'rgba(57, 255, 20, 0.9)',
-          delay: '1s',
-          svg: `<svg viewBox="0 0 36 36" class="paw-icon">
-            <g style="transform-origin:18px 29px;animation:boraGrassSway 2.6s ease-in-out infinite;">
-              <path d="M10 29 Q9 17 6 11" fill="none" stroke="#39FF14" stroke-width="2.4" stroke-linecap="round"/>
-              <path d="M18 29 Q18 14 19 7" fill="none" stroke="#BBF7D0" stroke-width="2.6" stroke-linecap="round"/>
-              <path d="M26 29 Q27 18 30 12" fill="none" stroke="#39FF14" stroke-width="2.4" stroke-linecap="round"/>
-            </g>
-            <line x1="6" y1="29" x2="30" y2="29" stroke="#39FF14" stroke-width="2.2" stroke-linecap="round"/>
-          </svg>`
-        }
-      ];
-
-      dockBtns.length = 0;
-      tabs.forEach(item => {
-        const btn = el('button', 'dock-btn');
-        btn.dataset.tab = item.tab;
-        btn.setAttribute('aria-label', item.label);
-        const holder = document.createElement('div');
-        holder.innerHTML = item.svg;
-        const svgEl = holder.firstElementChild;
-        svgEl.style.setProperty('--dock-delay', item.delay);
-        svgEl.style.filter = `drop-shadow(0 0 8px ${item.glow}) drop-shadow(0 0 2px #FFFFFF)`;
-        const lbl = el('span', '', item.label);
-        lbl.style.cssText = 'font-weight:700;letter-spacing:0.03em;';
-        btn.append(svgEl, lbl);
-        btn.addEventListener('click', () => {
-          stopCardMedia();
-          switchView(item.tab);
-        });
-        bottomDock.appendChild(btn);
-        dockBtns.push(btn);
-      });
-    }
-     }
-
-  function unlockRadioOnFirstGesture() {
-    const tryStart = () => {
-      if (!state.isMuted && radioAudio && radioAudio.paused) {
-        const live = getLiveBroadcastState();
-        if (live) playRadioAtCurrentTime(live);
-      }
-      if (!radioAudio.paused) {
-        ['pointerdown', 'touchstart', 'click'].forEach(ev =>
-          document.removeEventListener(ev, tryStart, true)
-        );
-      }
-    };
-    ['pointerdown', 'touchstart', 'click'].forEach(ev =>
-      document.addEventListener(ev, tryStart, true)
+    const modal = el('div', 'admin-modal');
+    const title = el('h3', '', 'Админ-панель BORA FM • Эфир и Чат');
+    const desc = el(
+      'p',
+      'staff-node-meta',
+      'Faro Shuffle делит каталог пополам и перетасовывает 1 через 1. Статус «Автор» позволяет публиковать новости и удалять сообщения в чате.'
     );
-  }
-    
 
-  async function init() {
-    initInfinityCanvases();
+    const controls = el('div', 'admin-controls');
+    const btnShuffle = el('button', 'admin-btn', 'Faro Shuffle (1 через 1)');
+    const btnReset = el('button', 'admin-btn', 'Сброс в хронологию');
+    const btnAuthor = el('button', 'admin-btn', isChatAuthorMode ? 'Чат: Автор ВКЛ ★' : 'Чат: Режим Автора');
+    const btnClose = el('button', 'admin-btn', 'Закрыть');
 
-      if (navRadioBtn) {
-    navRadioBtn.addEventListener('click', () => {
-      stopCardMedia();
-      if (state.activeView === 'radio') {
-        toggleRadioMute();
-      } else {
-        switchView('radio');
-      }
-    });
-  }
-
-
-
-      if (navPlaylistBtn) {
-    navPlaylistBtn.addEventListener('click', () => {
-      stopCardMedia();
-      state.selectedExtraKey = null;
-      state.playlistStep = 'eras';
-      switchView('playlist');
-    });
-  }
-  const chatOpenBtn = document.getElementById('chat-open-btn');
-  if (chatOpenBtn) {
-    chatOpenBtn.addEventListener('click', () => {
-      stopCardMedia();
-      switchView('chat');
-    });
-  }
-
-  const contactsOpenBtn = document.getElementById('contacts-open-btn');
-  if (contactsOpenBtn) {
-    contactsOpenBtn.addEventListener('click', () => {
-      stopCardMedia();
-      switchView('links');
-    });
-  }
-
-
-    dockBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        stopCardMedia();
-        switchView(btn.dataset.tab);
-      });
-    });
-
-    if (brandTitle) {
-      brandTitle.addEventListener('click', () => {
-        state.adminClicks += 1;
-        clearTimeout(state.adminClickTimer);
-        state.adminClickTimer = setTimeout(() => {
-          state.adminClicks = 0;
-        }, 1200);
-
-        if (state.adminClicks >= 5) {
-          state.adminClicks = 0;
-          isChatAuthorMode = true;
-          if (state.activeView === 'chat') renderChatView();
-          openAdminFaroModal();
-        }
-      });
+    if (isChatAuthorMode) {
+      btnAuthor.style.borderColor = '#FFD166';
+      btnAuthor.style.color = '#FFD166';
     }
 
-    document.addEventListener('keydown', (e) => {
-      if (state.activeView !== 'media') return;
-      if (e.key === 'ArrowLeft') stepMedia(-1);
-      if (e.key === 'ArrowRight') stepMedia(1);
+    const output = el('textarea', 'admin-output');
+    output.readOnly = true;
+
+    function updateOutputText() {
+      output.value = JSON.stringify(
+        state.broadcastOrder.map((t, i) => `${i + 1}. [${t.year || ''}] ${t.title} (${t.audioUrl})`),
+        null,
+        2
+      );
+    }
+
+    btnShuffle.addEventListener('click', () => {
+      const list = [...state.broadcastOrder];
+      const half = Math.ceil(list.length / 2);
+      const firstHalf = list.slice(0, half);
+      const secondHalf = list.slice(half);
+      const interleaved = [];
+
+      for (let i = 0; i < half; i++) {
+        if (firstHalf[i]) interleaved.push(firstHalf[i]);
+        if (secondHalf[i]) interleaved.push(secondHalf[i]);
+      }
+
+      state.broadcastOrder = interleaved;
+      localStorage.setItem('bora_broadcast_order', JSON.stringify(interleaved.map(t => t.audioUrl)));
+      updateOutputText();
+      syncRadioStream(true);
+      updateRadioUI();
     });
 
-   // upgradeNavIconsAndChat();
+    btnReset.addEventListener('click', () => {
+      localStorage.removeItem('bora_broadcast_order');
+      state.broadcastOrder = buildDefaultBroadcastOrder(state.allTracks, state.extraTracks);
+      updateOutputText();
+      syncRadioStream(true);
+      updateRadioUI();
+    });
 
-    // 1. Мгновенно поднимаем кэш, если он есть — сфера и звук стартуют за 0.05 сек!
-    try {
-      const cached = localStorage.getItem(CATALOG_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed.categories && parsed.extraTracks) {
-          applyLoadedData(parsed.categories, parsed.extraTracks);
-        }
+    btnAuthor.addEventListener('click', () => {
+      isChatAuthorMode = !isChatAuthorMode;
+      btnAuthor.textContent = isChatAuthorMode ? 'Чат: Автор ВКЛ ★' : 'Чат: Режим Автора';
+      btnAuthor.style.borderColor = isChatAuthorMode ? '#FFD166' : 'rgba(245, 176, 65, 0.7)';
+      btnAuthor.style.color = isChatAuthorMode ? '#FFD166' : 'var(--text-main)';
+      if (state.activeView === 'chat') {
+        renderChatView(false);
       }
-    } catch (_) {}
+    });
 
-    const openInitialRoute = () => {
+    btnClose.addEventListener('click', () => modal.remove());
+
+    controls.append(btnShuffle, btnReset, btnAuthor, btnClose);
+    modal.append(title, desc, controls, output);
+    updateOutputText();
+
+    const centerStage = document.querySelector('.center-stage') || stageContent;
+    centerStage.appendChild(modal);
+  }
+
+  /* ========================================================================
+     МИРОВЫЕ ЧАСЫ ПО МОСКВЕ (4 КРУГА, ВНУТРИ — ЗЕМЛЯ)
+     ======================================================================== */
+  function initMoscowWorldClock() {
+    const dock = document.querySelector('.bottom-dock');
+    if (!dock || document.getElementById('bora-msk-clock')) return;
+
+    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+    const createSvgEl = (tag, attrs = {}) => {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    };
+
+    const wrap = document.createElement('div');
+    wrap.id = 'bora-msk-clock';
+    wrap.className = 'bora-msk-clock';
+    wrap.setAttribute('aria-label', 'Мировое время по Москве');
+
+    const svg = createSvgEl('svg', { viewBox: '0 0 120 120' });
+    const defs = createSvgEl('defs');
+
+    const earthGrad = createSvgEl('radialGradient', { id: 'boraEarthGrad', cx: '38%', cy: '32%', r: '68%' });
+    earthGrad.append(
+      createSvgEl('stop', { offset: '0%', 'stop-color': '#5CE1E6' }),
+      createSvgEl('stop', { offset: '45%', 'stop-color': '#1D6FA5' }),
+      createSvgEl('stop', { offset: '85%', 'stop-color': '#0B2B5B' }),
+      createSvgEl('stop', { offset: '100%', 'stop-color': '#05122B' })
+    );
+
+    const earthClip = createSvgEl('clipPath', { id: 'boraEarthClip' });
+    earthClip.append(createSvgEl('circle', { cx: '60', cy: '60', r: '18' }));
+
+    defs.append(earthGrad, earthClip);
+    svg.append(defs);
+
+    const secArc = createSvgEl('circle', {
+      cx: '60', cy: '60', r: '55',
+      fill: 'none', stroke: '#39FF14', 'stroke-width': '2.6',
+      'stroke-linecap': 'round',
+      transform: 'rotate(-90 60 60)'
+    });
+
+    const minArc = createSvgEl('circle', {
+      cx: '60', cy: '60', r: '46',
+      fill: 'none', stroke: '#00F5FF', 'stroke-width': '3',
+      'stroke-linecap': 'round',
+      transform: 'rotate(-90 60 60)'
+    });
+
+    const hourArc = createSvgEl('circle', {
+      cx: '60', cy: '60', r: '37',
+      fill: 'none', stroke: '#FFD166', 'stroke-width': '3.4',
+      'stroke-linecap': 'round',
+      transform: 'rotate(-90 60 60)'
+    });
+
+    const dayArc = createSvgEl('circle', {
+      cx: '60', cy: '60', r: '28',
+      fill: 'none', stroke: '#FF2E93', 'stroke-width': '3.2',
+      'stroke-linecap': 'round',
+      transform: 'rotate(-90 60 60)'
+    });
+
+    [55, 46, 37, 28].forEach((r, idx) => {
+      const trackColors = [
+        'rgba(57,255,20,0.16)',
+        'rgba(0,245,255,0.16)',
+        'rgba(255,209,102,0.16)',
+        'rgba(255,46,147,0.16)'
+      ];
+      svg.append(createSvgEl('circle', {
+        cx: '60', cy: '60', r: String(r),
+        fill: 'none', stroke: trackColors[idx], 'stroke-width': '2.4'
+      }));
+    });
+
+    svg.append(secArc, minArc, hourArc, dayArc);
+
+    const earthGroup = createSvgEl('g', { 'clip-path': 'url(#boraEarthClip)' });
+    earthGroup.append(createSvgEl('circle', { cx: '60', cy: '60', r: '18', fill: 'url(#boraEarthGrad)' }));
+
+    const continents = createSvgEl('g', { fill: '#39FF14', opacity: '0.68' });
+    continents.append(
+      createSvgEl('path', { d: 'M46,50 Q52,46 57,51 T64,55 Q59,61 52,58 T46,50 Z' }),
+      createSvgEl('path', { d: 'M65,49 Q72,48 76,54 T71,65 Q65,64 64,57 Z' }),
+      createSvgEl('path', { d: 'M51,63 Q57,62 60,68 T55,75 Q49,72 51,63 Z' }),
+      createSvgEl('path', { d: 'M82,50 Q88,46 93,51 T100,55 Q95,61 88,58 T82,50 Z' })
+    );
+    earthGroup.append(continents);
+    svg.append(earthGroup);
+
+    svg.append(createSvgEl('circle', {
+      cx: '60', cy: '60', r: '18',
+      fill: 'none', stroke: 'rgba(92,225,230,0.85)', 'stroke-width': '1.2'
+    }));
+
+    const timeText = createSvgEl('text', {
+      x: '60', y: '62',
+      'text-anchor': 'middle',
+      fill: '#FFFFFF',
+      'font-size': '8.4',
+      'font-weight': '800',
+      'font-family': 'system-ui, -apple-system, sans-serif',
+      style: 'text-shadow: 0 1px 3px rgba(0,0,0,0.95);'
+    });
+    const dateText = createSvgEl('text', {
+      x: '60', y: '70',
+      'text-anchor': 'middle',
+      fill: '#FFE599',
+      'font-size': '6.2',
+      'font-weight': '700',
+      'font-family': 'system-ui, -apple-system, sans-serif'
+    });
+    svg.append(timeText, dateText);
+
+    wrap.append(svg);
+    dock.append(wrap);
+
+    const C_SEC = 2 * Math.PI * 55;
+    const C_MIN = 2 * Math.PI * 46;
+    const C_HOUR = 2 * Math.PI * 37;
+    const C_DAY = 2 * Math.PI * 28;
+
+    secArc.setAttribute('stroke-dasharray', String(C_SEC));
+    minArc.setAttribute('stroke-dasharray', String(C_MIN));
+    hourArc.setAttribute('stroke-dasharray', String(C_HOUR));
+    dayArc.setAttribute('stroke-dasharray', String(C_DAY));
+
+    const pad2 = n => String(n).padStart(2, '0');
+
+    function tickClock() {
+      const nowMs = Date.now();
+      const mskDate = new Date(nowMs + 3 * 3600 * 1000);
+      const hrs = mskDate.getUTCHours();
+      const mins = mskDate.getUTCMinutes();
+      const secs = mskDate.getUTCSeconds();
+      const ms = mskDate.getUTCMilliseconds();
+      const day = mskDate.getUTCDate();
+      const month = mskDate.getUTCMonth();
+      const year = mskDate.getUTCFullYear();
+      const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+
+      const secProgress = (secs + ms / 1000) / 60;
+      const minProgress = (mins + secProgress) / 60;
+      const hourProgress = ((hrs % 12) + minProgress) / 12;
+      const dayProgress = Math.min(1, Math.max(0.03, day / daysInMonth));
+
+      secArc.setAttribute('stroke-dashoffset', String(C_SEC * (1 - secProgress)));
+      minArc.setAttribute('stroke-dashoffset', String(C_MIN * (1 - minProgress)));
+      hourArc.setAttribute('stroke-dashoffset', String(C_HOUR * (1 - hourProgress)));
+      dayArc.setAttribute('stroke-dashoffset', String(C_DAY * (1 - dayProgress)));
+
+      const spinX = -((nowMs / 450) % 36);
+      continents.setAttribute('transform', `translate(${spinX.toFixed(2)}, 0)`);
+
+      timeText.textContent = `${pad2(hrs)}:${pad2(mins)}`;
+      dateText.textContent = `${pad2(day)}.${pad2(month + 1)}`;
+
+      requestAnimationFrame(tickClock);
+    }
+
+    requestAnimationFrame(tickClock);
+  }
+
+  /* ========================================================================
+     РАБОЧИЙ РОУТЕР ПРЯМЫХ ССЫЛОК (?game=, ?track=, ?mix=, ?clips=, ?best=...)
+     ======================================================================== */
+  async function openInitialRoute() {
+    try {
       const params = new URLSearchParams(window.location.search);
-             
-             const seriesParam = (params.get('series') || '').trim().toLowerCase();
-      if (seriesParam) {
-        const sObj = SERIES_CATALOG.find(s => s.key === seriesParam);
-        if (sObj) {
-          state.media.mode = 'video';
-          state.media.videoCategory = 'series';
-          state.media.seriesKey = sObj.key;
-          state.media.seriesEp = Math.min(sObj.count, Math.max(1, Number(params.get('ep') || 1)));
-          state.activeView = 'media';
-          setActiveNavHighlight();
-          renderVideoSection();
+
+      // 1. Прямая ссылка на игру (?game=evo | duo | bam | lucy | chin)
+      const gameParam = (params.get('game') || '').trim().toLowerCase();
+      if (gameParam) {
+        muteRadioForExternalMedia();
+        state.activeView = 'games';
+        setActiveNavHighlight();
+        clearStage(true);
+        if (gameParam === 'evo' && window.BoraGameLuca) {
+          window.BoraGameLuca.mount(stageContent);
           return;
         }
+        if (gameParam === 'duo' && window.BoraGameDuo) {
+          window.BoraGameDuo.mount(stageContent, renderGamesHub);
+          return;
+        }
+        if (gameParam === 'bam' && window.BoraGameBam) {
+          window.BoraGameBam.mount(stageContent, renderGamesHub);
+          return;
+        }
+        if (gameParam === 'lucy' && window.BoraEpochsGame) {
+          window.BoraEpochsGame.mount(stageContent, { onExit: renderGamesHub });
+          return;
+        }
+        if (gameParam === 'chin') {
+          const CHIN_GAME_URL = 'https:' + SLASH + SLASH + AUDIO_USER + '.github.io' + SLASH + 'Bora-games' + SLASH;
+          const wrap = el('div', '');
+          wrap.style.cssText = 'position:relative;width:100%;height:100%;display:flex;flex-direction:column;';
+          const backBtn = el('button', 'playlist-back-btn', '← Игры');
+          backBtn.style.cssText = 'position:absolute;top:10px;left:10px;z-index:20;background:rgba(10,14,28,0.82);backdrop-filter:blur(8px);';
+          backBtn.addEventListener('click', renderGamesHub);
+          const frame = document.createElement('iframe');
+          frame.src = CHIN_GAME_URL;
+          frame.allow = 'autoplay; fullscreen';
+          frame.style.cssText = 'width:100%;height:100%;border:none;border-radius:16px;background:#000;';
+          wrap.append(backBtn, frame);
+          stageContent.appendChild(wrap);
+          return;
+        }
+        renderGamesHub();
+        return;
       }
 
-       const shortsParam = Number(params.get('shorts') || 0);
-      if (shortsParam >= 1 && shortsParam <= SHORTS_TOTAL_COUNT) {
+      // 2. Сериал (?series=...&ep=...)
+      const seriesParam = params.get('series');
+      if (seriesParam) {
+        const sObj = SERIES_CATALOG.find(s => s.key === seriesParam) || SERIES_CATALOG[0];
+        const epNum = Math.min(sObj.count, Math.max(1, parseInt(params.get('ep') || '1', 10) || 1));
         state.media.mode = 'video';
-        state.media.videoCategory = 'shorts';
-        state.media.shortsIndex = shortsParam;
+        state.media.videoCategory = 'series';
+        state.media.seriesKey = sObj.key;
+        state.media.seriesEp = epNum;
         state.activeView = 'media';
         setActiveNavHighlight();
         renderVideoSection();
         return;
       }
-         
-           const multParam = (params.get('mult') || '').trim().toLowerCase();
-      if (multParam) {
-        const mObj = MULT_CATALOG.find(m => m.key === multParam);
-        if (mObj) {
+
+      // 3. Шортс (?shorts=...)
+      const shortsParam = params.get('shorts');
+      if (shortsParam) {
+        const num = parseInt(shortsParam, 10);
+        if (num >= 1 && num <= SHORTS_TOTAL_COUNT) {
           state.media.mode = 'video';
-          state.media.videoCategory = 'cartoons';
-          state.media.multKey = mObj.key;
-          state.media.multEp = Math.min(mObj.count, Math.max(1, Number(params.get('ep') || 1)));
+          state.media.videoCategory = 'shorts';
+          state.media.shortsIndex = num;
           state.activeView = 'media';
           setActiveNavHighlight();
           renderVideoSection();
@@ -6839,52 +5316,74 @@ const descBox = el('div', 'song-card-desc', cleanFact);
         }
       }
 
+      // 4. Клипы и Best Music (?clips=... / ?best=...)
+      const clipsParam = params.get('clips');
+      if (clipsParam) {
+        const num = Math.min(CLIPS_TOTAL_COUNT, Math.max(1, parseInt(clipsParam, 10) || 1));
+        state.media.mode = 'video';
+        state.media.videoCategory = 'clips';
+        state.media.clipsIndex = num;
+        state.activeView = 'media';
+        setActiveNavHighlight();
+        renderVideoSection();
+        return;
+      }
 
-      
+      const bestParam = params.get('best');
+      if (bestParam) {
+        const num = Math.min(BEST_TOTAL_COUNT, Math.max(1, parseInt(bestParam, 10) || 1));
+        state.media.mode = 'video';
+        state.media.videoCategory = 'best';
+        state.media.bestIndex = num;
+        state.activeView = 'media';
+        setActiveNavHighlight();
+        renderVideoSection();
+        return;
+      }
 
-             const mixParam = (params.get('mix') || '').trim().toLowerCase();
-      if (mixParam) {
-        const mixSec = MIX_SECTIONS.find(s => s.key === mixParam);
-        if (mixSec) {
-          const subParam = (params.get('sub') || '').trim().toLowerCase();
-          const itemParam = (params.get('item') || '').trim();
-          switchView('mix');
-          openMixSection(mixSec).then(async () => {
-            if (subParam === 'brem') {
-              state.mix.subFolder = 'brem';
-              state.currentTheme = 'brem';
-              if (!state.mix.cache.brem) {
-                try {
-                  const res = await fetch('mix-brem.json', { cache: 'no-cache' });
-                  if (res.ok) {
-                    const raw = safeParseJsonArray(await res.text());
-                    state.mix.cache.brem = raw.map((t, i) => ({
-                      ...t,
-                      id: t.id || i + 1,
-                      fullAudioUrl: resolveAudioUrl(t.audioUrl || t.file || '')
-                    }));
-                  }
-                } catch (_) {}
-              }
-            }
-            if (itemParam) {
-              const numId = Number(itemParam);
-              state.mix.selectedItemId = Number.isNaN(numId) ? itemParam : numId;
-            }
-            renderMixView();
-          });
+      // 5. Мультфильмы (?mult=...&ep=...)
+      const multParam = params.get('mult');
+      if (multParam) {
+        const mObj = MULT_CATALOG.find(m => m.key === multParam) || MULT_CATALOG[0];
+        const epNum = Math.min(mObj.count, Math.max(1, parseInt(params.get('ep') || '1', 10) || 1));
+        state.media.mode = 'video';
+        state.media.videoCategory = 'cartoons';
+        state.media.multKey = mObj.key;
+        state.media.multEp = epNum;
+        state.activeView = 'media';
+        setActiveNavHighlight();
+        renderVideoSection();
+        return;
+      }
+
+      // 6. Раздел «Микс» (?mix=...&item=...)
+      const mixKey = params.get('mix');
+      if (mixKey) {
+        const sec = MIX_SECTIONS.find(s => s.key === mixKey);
+        if (sec && !sec.comingSoon) {
+          state.activeView = 'mix';
+          setActiveNavHighlight();
+          await openMixSection(sec);
+          const tracks = state.mix.cache[sec.key] || [];
+          const itemNum = parseInt(params.get('item') || '0', 10);
+          if (itemNum >= 1 && itemNum <= tracks.length) {
+            renderMixTrackCard(sec, tracks, itemNum - 1);
+          }
           return;
         }
       }
 
-      const trackParam = (params.get('track') || '').trim().toLowerCase();
-      if (trackParam) {
-        const allExtra = Object.values(state.extraTracks).flat();
-        const pool = [...state.allTracks, ...allExtra];
-        const found = pool.find(t => {
-          const raw = (t.audioUrl || '').replace(/\.m4a$/i, '').toLowerCase();
-          const prefix = raw.split('-')[0];
-          return raw === trackParam || prefix === trackParam || String(parseInt(prefix, 10)) === trackParam;
+      // 7. Песня из Плейлиста / Гильгамеша / Спорта (?track=...)
+      const trackSlug = (params.get('track') || '').trim().toLowerCase();
+      const fullPool = [
+        ...state.allTracks,
+        ...(state.extraTracks.sport || []),
+        ...(state.extraTracks.gilgamesh || [])
+      ];
+      if (trackSlug && fullPool.length) {
+        const found = fullPool.find(t => {
+          const urlSlug = (t.audioUrl || '').replace(/\.m4a$/i, '').split('-')[0].toLowerCase();
+          return urlSlug === trackSlug || String(t.id) === trackSlug || (t.audioUrl || '').toLowerCase().startsWith(trackSlug);
         });
         if (found) {
           state.selectedTrack = found;
@@ -6894,46 +5393,81 @@ const descBox = el('div', 'song-card-desc', cleanFact);
           return;
         }
       }
-      switchView('radio');
-      syncRadioStream(true);
-    };
+    } catch (_) {}
 
-    if (state.allTracks.length) {
-      openInitialRoute();
-      loadCatalog().then(() => updateRadioUI());
-    } else {
-      await loadCatalog();
-      openInitialRoute();
+    switchView('radio');
+  }
+
+  /* ========================================================================
+     ЗАПУСК ПРИЛОЖЕНИЯ И ПРИВЯЗКА СОБЫТИЙ
+     ======================================================================== */
+  async function init() {
+    initInfinityCanvases();
+    upgradeNavIconsAndChat();
+    initMoscowWorldClock();
+
+    if (navRadioBtn) {
+      navRadioBtn.addEventListener('click', () => {
+        stopCardMedia();
+        switchView('radio');
+      });
     }
 
-    unlockRadioOnFirstGesture();
+    if (navPlaylistBtn) {
+      navPlaylistBtn.addEventListener('click', () => {
+        stopCardMedia();
+        state.selectedExtraKey = null;
+        state.playlistStep = 'eras';
+        switchView('playlist');
+      });
+    }
+
+    dockBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopCardMedia();
+        const tab = btn.dataset.tab;
+        switchView(tab);
+      });
+    });
+
+    if (brandTitle) {
+      brandTitle.style.cursor = 'pointer';
+      brandTitle.addEventListener('click', () => {
+        state.adminClicks += 1;
+        clearTimeout(state.adminClickTimer);
+        state.adminClickTimer = setTimeout(() => {
+          state.adminClicks = 0;
+        }, 2000);
+
+        if (state.adminClicks >= 5) {
+          state.adminClicks = 0;
+          openAdminModal();
+        }
+      });
+    }
+
+    await loadCatalog();
+    await openInitialRoute();
+
+    const unlockAudio = () => {
+      initNeonAudioAnalyser();
+      if (neonAudioCtx && neonAudioCtx.state === 'suspended') {
+        neonAudioCtx.resume().catch(() => {});
+      }
+      if (!state.isMuted && radioAudio.paused) {
+        const live = getLiveBroadcastState();
+        playRadioAtCurrentTime(live);
+      }
+      document.removeEventListener('pointerdown', unlockAudio);
+      document.removeEventListener('keydown', unlockAudio);
+    };
+    document.addEventListener('pointerdown', unlockAudio);
+    document.addEventListener('keydown', unlockAudio);
 
     setInterval(() => {
       syncRadioStream(false);
       updateRadioUI();
     }, 1000);
-
-    initCookieNotice();
-  }
-
-
-  function initCookieNotice() {
-    if (localStorage.getItem('bora_cookie_ok') === '1') return;
-
-    const banner = el('div', 'cookie-banner');
-    banner.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;max-width:420px;width:calc(100% - 24px);background:rgba(7,11,25,0.94);backdrop-filter:blur(10px);border:1px solid rgba(245,176,65,0.45);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 28px rgba(0,0,0,0.7);font-size:0.78rem;line-height:1.35;color:#E8EEF5;';
-
-    const text = el('span', '', 'Мы используем файлы cookie и Яндекс Метрику для работы плеера и статистики.');
-    const btn = el('button', 'admin-btn', 'Понятно');
-    btn.style.cssText = 'flex-shrink:0;padding:6px 12px;border-color:#F5B041;color:#FFE599;cursor:pointer;';
-
-    btn.addEventListener('click', () => {
-      localStorage.setItem('bora_cookie_ok', '1');
-      banner.remove();
-    });
-
-    banner.append(text, btn);
-    document.body.appendChild(banner);
   }
 
   if (document.readyState === 'loading') {
@@ -6941,175 +5475,4 @@ const descBox = el('div', 'song-card-desc', cleanFact);
   } else {
     init();
   }
-
-     /* ==== МИРОВЫЕ ЧАСЫ ПО МОСКВЕ (4 КРУГА, ОСНОВА — ЗЕМЛЯ) ==== */
-  (function initMoscowEarthClock() {
-    if (document.getElementById('bora-msk-clock')) return;
-
-    const wrap = document.createElement('div');
-    wrap.id = 'bora-msk-clock';
-    wrap.className = 'bora-msk-clock';
-
-    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 140 140');
-
-    const elSvg = (tag, attrs, text) => {
-      const n = document.createElementNS(svgNS, tag);
-      Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
-      if (text !== undefined) n.textContent = text;
-      return n;
-    };
-
-    const defs = elSvg('defs');
-    const grad = elSvg('radialGradient', { id: 'boraEarthGrad', cx: '42%', cy: '38%', r: '62%' });
-    grad.append(
-      elSvg('stop', { offset: '0%', 'stop-color': '#38BDF8', 'stop-opacity': '0.5' }),
-      elSvg('stop', { offset: '55%', 'stop-color': '#0EA5E9', 'stop-opacity': '0.26' }),
-      elSvg('stop', { offset: '100%', 'stop-color': '#061024', 'stop-opacity': '0.95' })
-    );
-    defs.appendChild(grad);
-    svg.appendChild(defs);
-
-    // Основа — планета Земля
-    svg.append(
-      elSvg('circle', { cx: '70', cy: '70', r: '65', fill: 'url(#boraEarthGrad)', stroke: 'rgba(56,189,248,0.45)', 'stroke-width': '1.2' }),
-      elSvg('ellipse', { cx: '70', cy: '70', rx: '34', ry: '64', fill: 'none', stroke: 'rgba(56,189,248,0.18)', 'stroke-width': '0.9' }),
-      elSvg('ellipse', { cx: '70', cy: '70', rx: '64', ry: '28', fill: 'none', stroke: 'rgba(56,189,248,0.18)', 'stroke-width': '0.9' }),
-      elSvg('path', { d: 'M42 48 Q54 40 64 49 T58 66 Q46 68 42 56 Z', fill: 'rgba(56,189,248,0.16)', stroke: 'rgba(56,189,248,0.32)', 'stroke-width': '0.9' }),
-      elSvg('path', { d: 'M78 44 Q94 42 98 56 T84 74 Q74 66 78 44 Z', fill: 'rgba(56,189,248,0.14)', stroke: 'rgba(56,189,248,0.28)', 'stroke-width': '0.9' })
-    );
-
-    // 4 круга-орбиты (Год — белый, Часы — красный, Минуты — ярко-жёлтый, Секунды — зелёный неон)
-    const rings = [
-      { r: 22, color: 'rgba(255, 255, 255, 0.42)' },
-      { r: 35, color: 'rgba(255, 59, 59, 0.5)' },
-      { r: 49, color: 'rgba(255, 230, 0, 0.55)' },
-      { r: 63, color: 'rgba(57, 255, 20, 0.35)' }
-    ];
-    rings.forEach(ring => {
-      svg.appendChild(elSvg('circle', {
-        cx: '70', cy: '70', r: String(ring.r),
-        fill: 'none', stroke: ring.color, 'stroke-width': '1.1', 'stroke-dasharray': '3 2'
-      }));
-    });
-
-    // Зелёный неоновый шлейф секунд по внешнему 4-му кругу
-    const secTrail = elSvg('path', {
-      d: '',
-      fill: 'none',
-      stroke: '#39FF14',
-      'stroke-width': '3.4',
-      'stroke-linecap': 'round',
-      style: 'filter: drop-shadow(0 0 6px #39FF14);'
-    });
-    const secDot = elSvg('circle', {
-      cx: '70', cy: '7', r: '3.6', fill: '#39FF14',
-      style: 'filter: drop-shadow(0 0 8px #39FF14);'
-    });
-
-         // Газоразрядные лампы с тёмной колбой и чёрной окантовкой для всех 4 значений
-    const makeNixiePill = (x, y, w, h, borderCol) => elSvg('rect', {
-      x: String(x - w / 2), y: String(y - h / 2),
-      width: String(w), height: String(h), rx: '5',
-      fill: 'rgba(3, 7, 18, 0.88)',
-      stroke: borderCol,
-      'stroke-width': '1.1'
-    });
-
-    const nixieFont = "'Courier New', Consolas, monospace";
-    const darkOutline = 'paint-order: stroke; stroke: #030610; stroke-width: 2.6px; stroke-linejoin: round;';
-
-    // 1. Сверху — Секунды (зелёный газовый неон, крупно)
-    const secPill = makeNixiePill(70, 20, 34, 22, 'rgba(57, 255, 20, 0.7)');
-    const secTxt = elSvg('text', {
-      x: '70', y: '26', 'text-anchor': 'middle', fill: '#39FF14',
-      'font-family': nixieFont, 'font-size': '19', 'font-weight': '900',
-      style: `${darkOutline} filter: drop-shadow(0 0 5px #39FF14);`
-    }, '00');
-
-    // 2. Справа — Минуты (ярко-жёлтый неон)
-    const minPill = makeNixiePill(113, 70, 34, 18, 'rgba(255, 230, 0, 0.65)');
-    const minTxt = elSvg('text', {
-      x: '113', y: '74.5', 'text-anchor': 'middle', fill: '#FFE600',
-      'font-family': nixieFont, 'font-size': '13', 'font-weight': '900',
-      style: `${darkOutline} filter: drop-shadow(0 0 4px #FFE600);`
-    }, '00м');
-
-    // 3. Снизу — Часы 24 (голубой неон)
-    const hourPill = makeNixiePill(70, 113, 36, 19, 'rgba(0, 245, 255, 0.75)');
-    const hourTxt = elSvg('text', {
-      x: '70', y: '118', 'text-anchor': 'middle', fill: '#00F5FF',
-      'font-family': nixieFont, 'font-size': '14', 'font-weight': '900',
-      style: `${darkOutline} filter: drop-shadow(0 0 5px #00F5FF);`
-    }, '00ч');
-
-    // 4. Слева — Год (белый неон, мелко)
-    const yearPill = makeNixiePill(28, 70, 30, 15, 'rgba(255, 255, 255, 0.55)');
-    const yearTxt = elSvg('text', {
-      x: '28', y: '73.5', 'text-anchor': 'middle', fill: '#FFFFFF',
-      'font-family': nixieFont, 'font-size': '9.5', 'font-weight': '800',
-      style: `${darkOutline} filter: drop-shadow(0 0 3px rgba(255,255,255,0.8));`
-    }, '2026');
-
-    const mskLabel = elSvg('text', {
-      x: '70', y: '73', 'text-anchor': 'middle', fill: 'rgba(244,247,251,0.82)',
-      'font-size': '7.2', 'font-weight': '800', 'letter-spacing': '0.1em',
-      style: darkOutline
-    }, 'MSK');
-
-    svg.append(
-      secTrail, secDot,
-      secPill, minPill, hourPill, yearPill,
-      yearTxt, hourTxt, minTxt, secTxt, mskLabel
-    );
-    wrap.appendChild(svg);
-
-    const mountHost = document.querySelector('.bottom-dock') || document.body;
-    mountHost.appendChild(wrap);
-
-    const fmt = new Intl.DateTimeFormat('ru-RU', {
-      timeZone: 'Europe/Moscow',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    });
-
-
-    function tickMoscowClock() {
-      const parts = fmt.formatToParts(new Date());
-      const map = {};
-      parts.forEach(p => { map[p.type] = p.value; });
-
-      const y = map.year || '2026';
-      const h = (map.hour || '00').padStart(2, '0');
-      const m = (map.minute || '00').padStart(2, '0');
-      const s = (map.second || '00').padStart(2, '0');
-
-      yearTxt.textContent = y;
-      hourTxt.textContent = `${h}ч`;
-      minTxt.textContent = `${m}м`;
-      secTxt.textContent = s;
-
-      const secNum = Number(s) || 0;
-      const r = 63;
-      const endAng = (secNum / 60) * Math.PI * 2 - Math.PI / 2;
-      const trailSpan = Math.PI * 0.45; // длина светящегося шлейфа
-      const startAng = endAng - trailSpan;
-
-      const x1 = 70 + Math.cos(startAng) * r;
-      const y1 = 70 + Math.sin(startAng) * r;
-      const x2 = 70 + Math.cos(endAng) * r;
-      const y2 = 70 + Math.sin(endAng) * r;
-
-      secTrail.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
-      secDot.setAttribute('cx', x2.toFixed(1));
-      secDot.setAttribute('cy', y2.toFixed(1));
-     }
-  
-    tickMoscowClock();
-    setInterval(tickMoscowClock, 1000);
-  })();
 })();
