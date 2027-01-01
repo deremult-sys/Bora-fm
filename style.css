@@ -1423,3 +1423,4 @@ html, body {
 .cosmic-body-btn.active .cb-orb {
   transform: scale(1.16);
 }
+.planet-shortcut-btn { display: none !important; }
