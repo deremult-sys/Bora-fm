@@ -5193,28 +5193,30 @@
     earthGroup.append(continents);
     svg.append(earthGroup);
 
-    svg.append(createSvgEl('circle', {
+       svg.append(createSvgEl('circle', {
       cx: '60', cy: '60', r: '18',
-      fill: 'none', stroke: 'rgba(92,225,230,0.85)', 'stroke-width': '1.2'
+      fill: 'rgba(3, 8, 22, 0.62)', stroke: 'rgba(92,225,230,0.95)', 'stroke-width': '1.4'
     }));
 
     const timeText = createSvgEl('text', {
-      x: '60', y: '62',
+      x: '60', y: '61.5',
       'text-anchor': 'middle',
       fill: '#FFFFFF',
-      'font-size': '8.4',
-      'font-weight': '800',
+      'font-size': '11.2',
+      'font-weight': '900',
       'font-family': 'system-ui, -apple-system, sans-serif',
-      style: 'text-shadow: 0 1px 3px rgba(0,0,0,0.95);'
+      style: 'text-shadow: 0 1px 4px #000, 0 0 6px rgba(0, 245, 255, 0.85);'
     });
     const dateText = createSvgEl('text', {
-      x: '60', y: '70',
+      x: '60', y: '71',
       'text-anchor': 'middle',
       fill: '#FFE599',
-      'font-size': '6.2',
-      'font-weight': '700',
-      'font-family': 'system-ui, -apple-system, sans-serif'
+      'font-size': '7.6',
+      'font-weight': '800',
+      'font-family': 'system-ui, -apple-system, sans-serif',
+      style: 'text-shadow: 0 1px 3px #000;'
     });
+
     svg.append(timeText, dateText);
 
     wrap.append(svg);
