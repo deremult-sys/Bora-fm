@@ -746,8 +746,14 @@
     }
   }
 
-  function toggleRadioMute() {
+   function toggleRadioMute() {
     stopCardMedia();
+    if (!state.isMuted && radioAudio.paused) {
+      const live = getLiveBroadcastState();
+      playRadioAtCurrentTime(live);
+      updateRadioUI();
+      return;
+    }
     state.isMuted = !state.isMuted;
 
     if (state.isMuted) {
@@ -762,6 +768,7 @@
     }
     updateRadioUI();
   }
+
 
   function setActiveNavHighlight() {
     if (navRadioBtn) navRadioBtn.classList.toggle('active', state.activeView === 'radio');
@@ -4943,14 +4950,18 @@
         ], '0 0 24 24', '#FFD166', 'rgba(255, 209, 102, 0.8)'));
       }
 
-      if (!document.getElementById('nav-chat')) {
-        let rightGroup = navPlaylistBtn.parentElement;
-        if (!rightGroup || !rightGroup.classList.contains('top-right-group')) {
-          rightGroup = el('div', 'top-right-group');
-          navPlaylistBtn.parentNode.insertBefore(rightGroup, navPlaylistBtn);
-          rightGroup.appendChild(navPlaylistBtn);
-        }
+      let rightGroup = navPlaylistBtn.parentElement;
+      if (!rightGroup || !rightGroup.classList.contains('top-right-group')) {
+        rightGroup = el('div', 'top-right-group');
+        navPlaylistBtn.parentNode.insertBefore(rightGroup, navPlaylistBtn);
+        rightGroup.appendChild(navPlaylistBtn);
+      }
 
+      const existingTopBtns = Array.from(rightGroup.querySelectorAll('button'));
+      const hasChat = existingTopBtns.some(b => /чат/i.test(b.textContent || ''));
+      const hasLinks = existingTopBtns.some(b => /связь/i.test(b.textContent || ''));
+
+      if (!hasChat) {
         const chatBtn = el('button', 'top-action-btn');
         chatBtn.id = 'nav-chat';
         chatBtn.setAttribute('aria-label', 'Чат');
@@ -4968,7 +4979,9 @@
           switchView('chat');
         });
         rightGroup.appendChild(chatBtn);
+      }
 
+      if (!hasLinks) {
         const linksBtn = el('button', 'top-action-btn');
         linksBtn.id = 'nav-links';
         linksBtn.setAttribute('aria-label', 'Связь и радиоприложения');
@@ -4986,8 +4999,6 @@
         });
         rightGroup.appendChild(linksBtn);
       }
-    }
-  }
 
   /* ========================================================================
      СЕКРЕТНЫЙ АДМИН-РЕЖИМ (FARO SHUFFLE 74 + 74 + РЕЖИМ АВТОРА В ЧАТЕ)
