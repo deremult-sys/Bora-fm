@@ -4841,156 +4841,163 @@
   /* ========================================================================
      ОБНОВЛЕНИЕ ИКОНОК НАВИГАЦИИ, МИРОВЫЕ ЧАСЫ И РАБОЧИЙ РОУТЕР ССЫЛОК
      ======================================================================== */
-  function upgradeNavIconsAndChat() {
-    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+    function upgradeNavIconsAndChat() {
+    const appShell = document.getElementById('app') || document.querySelector('.app-shell');
+    const topBar = document.querySelector('.top-bar');
+    const centerStage = document.querySelector('.center-stage');
+    const bottomDock = document.querySelector('.bottom-dock');
+    if (!appShell || !topBar || !centerStage || !bottomDock) return;
 
-    function makeSvg(paths, viewBox = '0 0 24 24', strokeColor = '#00F5FF', glowColor = 'rgba(0, 245, 255, 0.7)') {
-      const svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('viewBox', viewBox);
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('stroke', strokeColor);
-      svg.setAttribute('stroke-width', '2.1');
-      svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('stroke-linejoin', 'round');
-      svg.style.filter = `drop-shadow(0 0 6px ${glowColor})`;
-      paths.forEach(item => {
-        const node = document.createElementNS(svgNS, item.tag || 'path');
-        Object.entries(item.attrs).forEach(([k, v]) => node.setAttribute(k, v));
-        svg.appendChild(node);
+    const brandContainer = topBar.querySelector('.brand-center') || topBar.querySelector('.brand-title');
+    if (brandContainer && !brandContainer.querySelector('.bora-logo-lockup')) {
+      brandContainer.textContent = '';
+      const lockup = el('div', 'bora-logo-lockup');
+      lockup.append(
+        el('span', 'bora-logo-main', 'Bora-fm'),
+        el('span', 'bora-logo-ru', '.ru')
+      );
+      const sub = el('div', 'bora-logo-sub', 'Самые первые в истории');
+      brandContainer.append(lockup, sub);
+    }
+
+    function makeCosmicBodyVisual(item) {
+      const wrap = document.createElement('div');
+      wrap.className = 'cb-orb';
+      wrap.style.cssText = 'position:relative;width:32px;height:32px;display:flex;align-items:center;justify-content:center;transition:transform 0.25s ease;';
+
+      if (item.kind === 'meteor') {
+        const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 40 40');
+        svg.style.cssText = 'width:32px;height:32px;overflow:visible;filter:drop-shadow(0 0 8px #39FF14);';
+        const tail = document.createElementNS(svgNS, 'path');
+        tail.setAttribute('d', 'M28 8 L14 22 L18 26 L32 12 Z');
+        tail.setAttribute('fill', 'rgba(57,255,20,0.45)');
+        const spark = document.createElementNS(svgNS, 'path');
+        spark.setAttribute('d', 'M34 6 L20 20');
+        spark.setAttribute('stroke', '#AEFF80');
+        spark.setAttribute('stroke-width', '2');
+        spark.setAttribute('stroke-linecap', 'round');
+        const head = document.createElementNS(svgNS, 'circle');
+        head.setAttribute('cx', '14');
+        head.setAttribute('cy', '26');
+        head.setAttribute('r', '6.5');
+        head.setAttribute('fill', '#39FF14');
+        head.setAttribute('stroke', '#FFFFFF');
+        head.setAttribute('stroke-width', '1.4');
+        svg.append(tail, spark, head);
+        wrap.appendChild(svg);
+        return wrap;
+      }
+
+      if (item.kind === 'satellite') {
+        const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 40 40');
+        svg.style.cssText = 'width:32px;height:32px;overflow:visible;filter:drop-shadow(0 0 8px #FF9F1C);';
+        const make = (t, a) => {
+          const n = document.createElementNS(svgNS, t);
+          Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v));
+          return n;
+        };
+        svg.append(
+          make('rect', { x: '4', y: '14', width: '9', height: '12', rx: '2', fill: 'rgba(0,245,255,0.35)', stroke: '#00F5FF', 'stroke-width': '1.6' }),
+          make('rect', { x: '27', y: '14', width: '9', height: '12', rx: '2', fill: 'rgba(0,245,255,0.35)', stroke: '#00F5FF', 'stroke-width': '1.6' }),
+          make('rect', { x: '15', y: '12', width: '10', height: '16', rx: '3', fill: '#FFD166', stroke: '#FFFFFF', 'stroke-width': '1.4' }),
+          make('path', { d: 'M16 32 A6 6 0 0 0 24 32', fill: 'none', stroke: '#FF9F1C', 'stroke-width': '1.8', 'stroke-linecap': 'round' })
+        );
+        wrap.appendChild(svg);
+        return wrap;
+      }
+
+      const orb = document.createElement('div');
+      orb.style.cssText = [
+        'position:relative',
+        'width:26px',
+        'height:26px',
+        'border-radius:50%',
+        `background:radial-gradient(circle at 30% 28%, #FFFFFF 0%, ${item.c1} 38%, ${item.c2} 86%, #030612 100%)`,
+        `box-shadow:0 0 11px ${item.c1}aa, inset -3px -4px 7px rgba(0,0,0,0.65)`
+      ].join(';');
+
+      if (item.ring) {
+        const ring = document.createElement('div');
+        ring.style.cssText = [
+          'position:absolute',
+          'left:50%',
+          'top:50%',
+          'width:38px',
+          'height:11px',
+          'transform:translate(-50%, -50%) rotate(-24deg)',
+          'border-radius:50%',
+          `border:1.4px solid ${item.c1}`,
+          `box-shadow:0 0 6px ${item.c1}88`,
+          'pointer-events:none'
+        ].join(';');
+        orb.appendChild(ring);
+      }
+
+      wrap.appendChild(orb);
+      return wrap;
+    }
+
+    function createCosmicBtn(item) {
+      const btn = el('button', 'cosmic-body-btn');
+      btn.type = 'button';
+      btn.dataset.view = item.view;
+      const orbEl = makeCosmicBodyVisual(item);
+      const lbl = el('span', 'cb-label', item.label);
+      btn.append(orbEl, lbl);
+
+      btn.addEventListener('click', () => {
+        stopCardMedia();
+        if (item.view === 'playlist') {
+          state.selectedExtraKey = null;
+          state.playlistStep = 'eras';
+        }
+        if (state.activeView === item.view) {
+          switchView(item.view);
+        } else {
+          flyIntoTarget(orbEl, () => switchView(item.view));
+        }
+        setTimeout(() => {
+          const cur = state.activeView === 'shara' ? 'mix' : state.activeView;
+          document.querySelectorAll('.cosmic-body-btn').forEach(b => b.classList.toggle('active', b.dataset.view === cur));
+        }, 1500);
       });
-      return svg;
+      return btn;
     }
 
-    const iconsMap = {
-      know: makeSvg([
-        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '9' } },
-        { tag: 'path', attrs: { d: 'M12 11v5' } },
-        { tag: 'circle', attrs: { cx: '12', cy: '8', r: '1', fill: '#39FF14', stroke: 'none' } }
-      ], '0 0 24 24', '#39FF14', 'rgba(57, 255, 20, 0.75)'),
-      games: makeSvg([
-        { tag: 'rect', attrs: { x: '3', y: '7', width: '18', height: '10', rx: '5' } },
-        { tag: 'path', attrs: { d: 'M7 12h4M9 10v4' } },
-        { tag: 'circle', attrs: { cx: '15.5', cy: '11', r: '1.1', fill: '#FF2E93', stroke: 'none' } },
-        { tag: 'circle', attrs: { cx: '17.5', cy: '13', r: '1.1', fill: '#00F5FF', stroke: 'none' } }
-      ], '0 0 24 24', '#FF2E93', 'rgba(255, 46, 147, 0.75)'),
-      sound: makeSvg([
-        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '8' } },
-        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3' } },
-        { tag: 'path', attrs: { d: 'M12 2v2M12 20v2M2 12h2M20 12h2' } }
-      ], '0 0 24 24', '#FF4D6D', 'rgba(255, 77, 109, 0.75)'),
-      media: makeSvg([
-        { tag: 'rect', attrs: { x: '3', y: '5', width: '18', height: '14', rx: '3' } },
-        { tag: 'polygon', attrs: { points: '10,9 16,12 10,15', fill: '#BC13FE', stroke: 'none' } }
-      ], '0 0 24 24', '#BC13FE', 'rgba(188, 19, 254, 0.75)'),
-      shara: makeSvg([
-        { tag: 'path', attrs: { d: 'M12 3v3M12 18v3M3 12h3M18 12h3' } },
-        { tag: 'path', attrs: { d: 'M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1' } },
-        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3.5' } }
-      ], '0 0 24 24', '#FF9F1C', 'rgba(255, 159, 28, 0.75)'),
-      mix: makeSvg([
-        { tag: 'path', attrs: { d: 'M12 3v3M12 18v3M3 12h3M18 12h3' } },
-        { tag: 'path', attrs: { d: 'M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1' } },
-        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3.5' } }
-      ], '0 0 24 24', '#FF9F1C', 'rgba(255, 159, 28, 0.75)')
-    };
-
-    const labelOverrides = {
-      shara: 'Микс',
-      mix: 'Микс'
-    };
-
-    dockBtns.forEach(btn => {
-      const tab = btn.dataset.tab;
-      if (tab === 'order') {
-        btn.dataset.tab = 'know';
-        const span = btn.querySelector('span');
-        if (span) span.textContent = 'Знай';
-      }
-      const actualTab = btn.dataset.tab;
-      if (labelOverrides[actualTab]) {
-        const span = btn.querySelector('span');
-        if (span) span.textContent = labelOverrides[actualTab];
-      }
-      if (iconsMap[actualTab]) {
-        const oldIcon = btn.querySelector('svg, .paw-icon');
-        if (oldIcon) oldIcon.replaceWith(iconsMap[actualTab]);
-      }
-    });
-
-    if (navRadioBtn) {
-      const oldRadioSvg = navRadioBtn.querySelector('svg');
-      if (oldRadioSvg) {
-        oldRadioSvg.replaceWith(makeSvg([
-          { tag: 'circle', attrs: { cx: '12', cy: '12', r: '2.5', fill: '#00F5FF', stroke: 'none' } },
-          { tag: 'path', attrs: { d: 'M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4' } },
-          { tag: 'path', attrs: { d: 'M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2' } }
-        ], '0 0 24 24', '#00F5FF', 'rgba(0, 245, 255, 0.8)'));
-      }
+    if (!document.getElementById('cosmic-nav-top')) {
+      const topNav = el('div', 'cosmic-nav-top');
+      topNav.id = 'cosmic-nav-top';
+      const TOP_4 = [
+        { view: 'radio',    label: 'Эфир',    kind: 'planet',    c1: '#00F5FF', c2: '#0284C7', ring: true  },
+        { view: 'playlist', label: 'Хроники', kind: 'planet',    c1: '#FFD166', c2: '#B45309', ring: false },
+        { view: 'know',     label: 'Знай',    kind: 'meteor' },
+        { view: 'links',    label: 'Связь',   kind: 'satellite' }
+      ];
+      TOP_4.forEach(item => topNav.appendChild(createCosmicBtn(item)));
+      appShell.insertBefore(topNav, centerStage);
     }
 
-    if (navPlaylistBtn) {
-      const oldPlSvg = navPlaylistBtn.querySelector('svg');
-      if (oldPlSvg) {
-        oldPlSvg.replaceWith(makeSvg([
-          { tag: 'path', attrs: { d: 'M9 17V6l10-2v11' } },
-          { tag: 'circle', attrs: { cx: '6.5', cy: '17.5', r: '2.5' } },
-          { tag: 'circle', attrs: { cx: '16.5', cy: '15.5', r: '2.5' } }
-        ], '0 0 24 24', '#FFD166', 'rgba(255, 209, 102, 0.8)'));
-      }
-
-      let rightGroup = navPlaylistBtn.parentElement;
-      if (!rightGroup || !rightGroup.classList.contains('top-right-group')) {
-        rightGroup = el('div', 'top-right-group');
-        navPlaylistBtn.parentNode.insertBefore(rightGroup, navPlaylistBtn);
-        rightGroup.appendChild(navPlaylistBtn);
-      }
-
-          const topBarEl = document.querySelector('.top-bar') || document;
-      const existingTopBtns = Array.from(topBarEl.querySelectorAll('button'));
-
-      const hasChat = existingTopBtns.some(b => /чат/i.test(b.textContent || ''));
-      const hasLinks = existingTopBtns.some(b => /связь/i.test(b.textContent || ''));
-
-      if (!hasChat) {
-        const chatBtn = el('button', 'top-action-btn');
-        chatBtn.id = 'nav-chat';
-        chatBtn.setAttribute('aria-label', 'Чат');
-        chatBtn.append(
-          makeSvg([
-            { tag: 'path', attrs: { d: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z' } },
-            { tag: 'circle', attrs: { cx: '9.5', cy: '12', r: '1', fill: '#00F5FF', stroke: 'none' } },
-            { tag: 'circle', attrs: { cx: '12.5', cy: '12', r: '1', fill: '#BC13FE', stroke: 'none' } },
-            { tag: 'circle', attrs: { cx: '15.5', cy: '12', r: '1', fill: '#39FF14', stroke: 'none' } }
-          ], '0 0 24 24', '#00F5FF', 'rgba(0, 245, 255, 0.8)'),
-          el('span', '', 'Чат')
-        );
-        chatBtn.addEventListener('click', () => {
-          stopCardMedia();
-          switchView('chat');
-        });
-        rightGroup.appendChild(chatBtn);
-      }
-
-      if (!hasLinks) {
-        const linksBtn = el('button', 'top-action-btn');
-        linksBtn.id = 'nav-links';
-        linksBtn.setAttribute('aria-label', 'Связь и радиоприложения');
-        linksBtn.append(
-          makeSvg([
-            { tag: 'circle', attrs: { cx: '12', cy: '12', r: '9' } },
-            { tag: 'ellipse', attrs: { cx: '12', cy: '12', rx: '4', ry: '9' } },
-            { tag: 'path', attrs: { d: 'M3.5 9.5h17M3.5 14.5h17' } }
-          ], '0 0 24 24', '#FF9F1C', 'rgba(255, 159, 28, 0.8)'),
-          el('span', '', 'Связь')
-        );
-        linksBtn.addEventListener('click', () => {
-          stopCardMedia();
-          switchView('links');
-        });
-        rightGroup.appendChild(linksBtn);
-      }
+    if (!document.getElementById('cosmic-nav-bottom')) {
+      const botNav = el('div', 'cosmic-nav-bottom');
+      botNav.id = 'cosmic-nav-bottom';
+      const BOTTOM_5 = [
+        { view: 'games', label: 'Игры',  kind: 'planet', c1: '#39FF14', c2: '#065F46', ring: true  },
+        { view: 'sound', label: 'Звук',  kind: 'planet', c1: '#FF4D6D', c2: '#881337', ring: false },
+        { view: 'media', label: 'Медиа', kind: 'planet', c1: '#C084FC', c2: '#4C1D95', ring: true  },
+        { view: 'mix',   label: 'Микс',  kind: 'planet', c1: '#FB923C', c2: '#7C2D12', ring: false },
+        { view: 'chat',  label: 'Чат',   kind: 'planet', c1: '#38BDF8', c2: '#0E7490', ring: true  }
+      ];
+      BOTTOM_5.forEach(item => botNav.appendChild(createCosmicBtn(item)));
+      bottomDock.insertBefore(botNav, bottomDock.firstChild);
     }
+
+    document.querySelectorAll('.cosmic-body-btn').forEach(b => b.classList.toggle('active', b.dataset.view === 'radio'));
   }
+
 
          
   /* ========================================================================
