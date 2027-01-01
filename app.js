@@ -4998,7 +4998,11 @@
           switchView('links');
         });
         rightGroup.appendChild(linksBtn);
+      }         rightGroup.appendChild(linksBtn);
       }
+    }
+  }
+
 
   /* ========================================================================
      СЕКРЕТНЫЙ АДМИН-РЕЖИМ (FARO SHUFFLE 74 + 74 + РЕЖИМ АВТОРА В ЧАТЕ)
