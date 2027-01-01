@@ -723,11 +723,9 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
         state.currentTheme = live.track.theme || 'cosmos';
       }
     }
-    if (state.isMuted) {
-      if (radioAudio.paused && !isRadioLoading) {
-   isRadioLoading = true;
-
-      return;
+   if (state.isMuted) {
+   if (!radioAudio.paused) radioAudio.pause();
+   return;
     }
     if (radioAudio.paused && !isRadioLoading) {
       playRadioAtCurrentTime(live);
