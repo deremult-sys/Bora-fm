@@ -849,22 +849,10 @@
   let neonAnalyser = null;
   let neonDataArray = null;
 
-  function initNeonAudioAnalyser() {
-    if (neonAnalyser || !radioAudio) return;
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      neonAudioCtx = new AudioCtx();
-      const source = neonAudioCtx.createMediaElementSource(radioAudio);
-      neonAnalyser = neonAudioCtx.createAnalyser();
-      neonAnalyser.fftSize = 128;
-      source.connect(neonAnalyser);
-      neonAnalyser.connect(neonAudioCtx.destination);
-      neonDataArray = new Uint8Array(neonAnalyser.frequencyBinCount);
-    } catch (_) {
-      neonAnalyser = null;
-    }
+   function initNeonAudioAnalyser() {
+    neonAnalyser = null;
   }
+
 
   function getNeonShapeCoords(shapeIdx, i, total) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / total);
@@ -4957,7 +4945,9 @@
         rightGroup.appendChild(navPlaylistBtn);
       }
 
-      const existingTopBtns = Array.from(rightGroup.querySelectorAll('button'));
+          const topBarEl = document.querySelector('.top-bar') || document;
+      const existingTopBtns = Array.from(topBarEl.querySelectorAll('button'));
+
       const hasChat = existingTopBtns.some(b => /чат/i.test(b.textContent || ''));
       const hasLinks = existingTopBtns.some(b => /связь/i.test(b.textContent || ''));
 
