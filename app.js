@@ -1457,7 +1457,7 @@
     }
   }
 
-  function renderStaffEras() {
+   function renderStaffEras() {
     clearStage(true);
     state.currentTheme = 'sky';
 
@@ -1475,12 +1475,13 @@
     }
 
     const header = el('div', 'playlist-header');
-    const crumb = el('span', 'playlist-breadcrumb', `Нотный стан • Эпохи (${state.allTracks.length})`);
+    header.style.marginBottom = '2px';
+    const crumb = el('span', 'playlist-breadcrumb', `Хроники • Каталог (${state.allTracks.length})`);
     crumb.style.textAlign = 'center';
     header.appendChild(crumb);
 
-    const grid = el('div', 'playlist-artifacts-grid');
-    grid.style.cssText = 'flex:1;display:grid;grid-template-columns:repeat(2, 1fr);gap:6px 10px;justify-items:center;align-items:center;padding:2px 4px;';
+    const wrap = el('div', '');
+    wrap.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px;padding:0 2px;overflow:hidden;';
 
     let cardIndex = 0;
     const buildArtifactCard = (key, titleText, subText, onClick) => {
@@ -1497,7 +1498,7 @@
       btn.type = 'button';
       btn.style.cssText = [
         'width: 100%',
-        'padding: 6px 4px',
+        'padding: 3px 2px',
         'border: none',
         'background: transparent',
         'box-shadow: none',
@@ -1508,21 +1509,30 @@
         'flex-direction: column',
         'align-items: center',
         'justify-content: center',
-        'gap: 3px',
+        'gap: 2px',
         `animation: boraArtifactFloat 3.4s ease-in-out ${delay}s infinite`
       ].join(';');
 
       const iconSvg = createPlaylistArtifactIcon(key, vis.border, vis.glow);
+      iconSvg.style.width = '42px';
+      iconSvg.style.height = '42px';
+
       const titleSpan = el('span', '', vis.shortTitle);
-      titleSpan.style.cssText = 'font-size:0.9rem;font-weight:800;letter-spacing:0.02em;text-align:center;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,0.95);';
+      titleSpan.style.cssText = 'font-size:0.84rem;font-weight:800;letter-spacing:0.02em;text-align:center;line-height:1.12;text-shadow:0 2px 8px rgba(0,0,0,0.95);';
 
       const subSpan = el('span', '', subText);
-      subSpan.style.cssText = `font-size:0.68rem;font-weight:600;color:${vis.border};text-shadow:0 1px 6px rgba(0,0,0,0.95);letter-spacing:0.03em;`;
+      subSpan.style.cssText = `font-size:0.64rem;font-weight:600;color:${vis.border};text-shadow:0 1px 6px rgba(0,0,0,0.95);letter-spacing:0.03em;`;
 
       btn.append(iconSvg, titleSpan, subSpan);
       btn.addEventListener('click', () => flyIntoTarget(iconSvg, onClick));
       return btn;
     };
+
+    const erasLabel = el('div', '', 'Лента времени • Эпохи');
+    erasLabel.style.cssText = 'font-size:10px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:rgba(0,245,255,0.85);text-align:center;text-shadow:0 1px 6px #000;';
+
+    const erasGrid = el('div', '');
+    erasGrid.style.cssText = 'display:grid;grid-template-columns:repeat(2, 1fr);gap:4px 8px;justify-items:center;align-items:center;';
 
     ERAS_CONFIG.forEach(era => {
       const count = state.allTracks.filter(era.filter).length;
@@ -1538,8 +1548,14 @@
         }
         renderPlaylistView();
       });
-      grid.appendChild(card);
+      erasGrid.appendChild(card);
     });
+
+    const cyclesLabel = el('div', '', 'Спецциклы и миры');
+    cyclesLabel.style.cssText = 'font-size:10px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,209,102,0.88);text-align:center;text-shadow:0 1px 6px #000;margin-top:2px;';
+
+    const cyclesGrid = el('div', '');
+    cyclesGrid.style.cssText = 'display:grid;grid-template-columns:repeat(2, 1fr);gap:4px 8px;justify-items:center;align-items:center;';
 
     EXTRA_PLAYLIST_SECTIONS.forEach(sec => {
       const extraList = state.extraTracks[sec.key] || [];
@@ -1555,11 +1571,13 @@
           renderExtraSectionStub(sec);
         }
       });
-      grid.appendChild(card);
+      cyclesGrid.appendChild(card);
     });
 
-    stageContent.append(header, grid);
+    wrap.append(erasLabel, erasGrid, cyclesLabel, cyclesGrid);
+    stageContent.append(header, wrap);
   }
+
 
   function renderExtraSectionStub(sec) {
     clearStage();
