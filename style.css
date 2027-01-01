@@ -1424,3 +1424,15 @@ html, body {
   transform: scale(1.16);
 }
 .planet-shortcut-btn { display: none !important; }
+
+.cosmic-body-btn:focus,
+.cosmic-body-btn:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.bora-msk-clock {
+  width: 92px !important;
+  height: 92px !important;
+  right: 4px !important;
+}
