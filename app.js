@@ -664,15 +664,16 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
   setInterval(pollIcecastMetadata, 8000);
   pollIcecastMetadata();
 
-  function playRadioAtCurrentTime(live) {
+    function playRadioAtCurrentTime(live) {
     if (state.isMuted) return;
 
     radioAudio.removeAttribute('crossorigin');
     const streamUrl = LIVE_STREAM_URL + '?t=' + Math.floor(Date.now() / 60000);
 
-    if (radioAudio.src !== streamUrl && radioAudio.paused) {
+    if (!radioAudio.src || !radioAudio.src.startsWith(LIVE_STREAM_URL)) {
       isRadioLoading = true;
       radioAudio.src = streamUrl;
+      radioAudio.load();
     }
 
     updateMediaSessionMetadata({
@@ -688,6 +689,8 @@ const LIVE_STATUS_URL = 'https:' + SLASH + SLASH + 'stream.bora-fm.ru' + SLASH +
       });
     }
   }
+
+
 
   radioAudio.addEventListener('error', () => {
     isRadioLoading = false;
