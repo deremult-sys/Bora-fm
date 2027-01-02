@@ -1315,7 +1315,8 @@
       if (mDot) mDot.className = `live-dot ${state.isMuted ? 'muted' : ''}`;
       if (mText) {
         const prefix = state.isMuted ? 'Эфир без звука • Включить' : 'Эфир 24/7 • Приглушить';
-        mText.textContent = `${prefix} • ${live.track.title}`;
+       mText.textContent = `${prefix} • ${realIcecastTitle || live.track.title}`;
+
       }
       return;
     }
@@ -1333,13 +1334,37 @@
     if (dot) dot.className = `live-dot ${state.isMuted ? 'muted' : ''}`;
     if (statusText) statusText.textContent = streamErrorMsg || (state.isMuted ? 'Нажмите, чтобы включить эфир' : 'Прямой эфир 24/7');
 
-    if (catEl) catEl.textContent = `${live.track.category} • ${live.track.year || ''}`;
-   if (titleEl) titleEl.textContent = realIcecastTitle || live.track.title;
+    const matchedTrack = realIcecastTitle
+      ? (typeof TRACKS !== 'undefined' ? TRACKS : (live?.allTracks || [])).find(t =>
+          t.title && t.title.toLowerCase().trim() === realIcecastTitle.toLowerCase().trim()
+        )
+      : null;
 
-    if (fillEl) fillEl.style.width = `${live.progressPct.toFixed(1)}%`;
-    if (elapsedEl) elapsedEl.textContent = formatTime(live.elapsedSec);
-    if (totalEl) totalEl.textContent = live.track.duration;
+    const currentTitle = realIcecastTitle || live.track.title;
+    if (catEl) {
+      if (matchedTrack) {
+        catEl.textContent = `${matchedTrack.category} • ${matchedTrack.year || ''}`;
+      } else if (realIcecastTitle) {
+        catEl.textContent = 'ПРЯМОЙ ЭФИР • BORA FM';
+      } else {
+        catEl.textContent = `${live.track.category} • ${live.track.year || ''}`;
+      }
+    }
+    if (titleEl) titleEl.textContent = currentTitle;
+
+    if (realIcecastTitle) {
+      if (fillEl) fillEl.style.width = '100%';
+      if (elapsedEl) elapsedEl.textContent = 'LIVE';
+      if (totalEl) totalEl.textContent = matchedTrack?.duration || '24/7';
+    } else {
+      if (fillEl) fillEl.style.width = `${live.progressPct.toFixed(1)}%`;
+      if (elapsedEl) elapsedEl.textContent = formatTime(live.elapsedSec);
+      if (totalEl) totalEl.textContent = live.track.duration;
+    }
   }
+
+
+     
   /* ========================================================================
      НОТНЫЙ ПЛЕЙЛИСТ: Парящие артефакты Эпох -> Теория / Практика -> Партитура
      ======================================================================== */
