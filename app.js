@@ -141,13 +141,15 @@
       theme: 'sky',
       desc: 'Музыкальная хроника основателей, архитекторов и главных открытий Северной столицы — скоро в эфире.'
     },
-    {
-      key: 'dead_languages',
-      title: 'Мёртвые языки',
-      subtitle: 'Голоса древних цивилизаций • Раздел наполняется',
+       {
+      key: 'ancient_languages',
+      title: 'Древние языки',
+      subtitle: 'Голоса древних цивилизаций • 2 трека',
+      file: 'tracks-ancient-languages.json',
       theme: 'cosmos',
-      desc: 'Композиции и реконструкции на шумерском, аккадском, древнеегипетском и других древних языках — скоро.'
+      desc: 'Композиции и реконструкции на старославянском, шумерском, аккадском и других древних языках.'
     }
+
   ];
 
   const MEDIA_SECTIONS = [
@@ -421,10 +423,11 @@
 
   const CATALOG_CACHE_KEY = 'bora_catalog_cache_v2';
 
-  function buildDefaultBroadcastOrder(allEpochTracks, extraMap) {
+   function buildDefaultBroadcastOrder(allEpochTracks, extraMap) {
     const sportTracks = extraMap.sport || [];
+    const ancientLangTracks = extraMap.ancient_languages || [];
     const gilgameshTracks = extraMap.gilgamesh || [];
-    const mixPool = [...allEpochTracks, ...sportTracks];
+    const mixPool = [...allEpochTracks, ...sportTracks, ...ancientLangTracks];
 
     let seed = 20260917;
     const nextRand = () => {
@@ -459,7 +462,8 @@
     const fullPool = [
       ...state.allTracks,
       ...(extraMap.sport || []),
-      ...(extraMap.gilgamesh || [])
+      ...(extraMap.gilgamesh || []),
+       ...(extraMap.ancient_languages || [])
     ];
 
     const savedOrder = localStorage.getItem('bora_broadcast_order');
@@ -1376,7 +1380,8 @@
     gilgamesh:       { shortTitle: 'Эпос о Гильгамеше', border: '#F5B041', color: 'rgba(245, 176, 65, 0.26)',  glow: 'rgba(245, 176, 65, 0.68)' },
     sport:           { shortTitle: 'Спорт',             border: '#39FF14', color: 'rgba(57, 255, 20, 0.22)',   glow: 'rgba(57, 255, 20, 0.65)' },
     piter:           { shortTitle: 'Питер',             border: '#38BDF8', color: 'rgba(56, 189, 248, 0.24)',  glow: 'rgba(56, 189, 248, 0.65)' },
-    dead_languages:  { shortTitle: 'Мёртвые языки',     border: '#FF4D6D', color: 'rgba(255, 77, 109, 0.24)',  glow: 'rgba(255, 77, 109, 0.68)' }
+      ancient_languages: { shortTitle: 'Древние языки',     border: '#FF4D6D', color: 'rgba(255, 77, 109, 0.24)',  glow: 'rgba(255, 77, 109, 0.68)' }
+
   };
 
   function formatTracksCountRu(n) {
@@ -1789,7 +1794,8 @@
     if (track.extraKey === 'gilgamesh') return 'gilgamesh';
     if (track.extraKey === 'sport') return 'sport';
     if (track.extraKey === 'piter') return 'piter';
-    if (track.extraKey === 'dead_languages') return 'runes';
+       if (track.extraKey === 'ancient_languages') return 'runes';
+
     if (track.categoryKey === 'nature') return 'milkyway';
     const y = track.sortDate || 0;
     if (y < 500) return 'stones_fire';
@@ -1892,16 +1898,170 @@
         ctx.lineTo(cx + 48 - Math.cos(-lift) * 48, waterY + Math.sin(-lift) * 48);
         ctx.stroke();
         ctx.shadowBlur = 0;
-      } else if (mode === 'runes') {
-        const glyphs = ['Ω', 'Ψ', 'Δ', 'Σ', 'ᚱ', 'ᛟ', 'ᚨ', '𓂀', '𓆣'];
-        ctx.font = 'bold 20px serif';
-        pts.slice(0, 28).forEach((p, i) => {
-          const gx = ((p.x + Math.sin(t * 0.4 + p.phase) * 0.03) * (w - 40)) + 20;
-          const gy = ((p.y - t * 0.04) % 1 + 1) % 1 * (h - 30) + 15;
-          const alpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.5 + p.phase));
-          ctx.fillStyle = `rgba(0, 245, 255, ${(alpha * (0.7 + energy * 0.4)).toFixed(2)})`;
-          ctx.fillText(glyphs[i % glyphs.length], gx, gy);
+            } else if (mode === 'runes') {
+        const file = (track.audioUrl || '').toLowerCase();
+        const isSlav1 = file.includes('slav1');
+        const isSlav2 = file.includes('slav2');
+
+        const slavLetters = [
+          'АЗЪ', 'БУКИ', 'ВѢДИ', 'ГЛАГОЛЬ', 'ДОБРО', 'ѤСТЬ', 'ЖИВѢТЕ', 'ЅѢЛО',
+          'ЗЕМЛЯ', 'ИЖЕ', 'КАКО', 'ЛЮДИѤ', 'МЫСЛѢТЕ', 'НАШЬ', 'ОНЪ', 'ПОКОИ',
+          'РЬЦИ', 'СЛОВО', 'ТВРЬДО', 'УКЪ', 'ФРЬТЪ', 'ХѢРЪ', 'ЦЫ', 'ЧРЬВЬ',
+          'ША', 'ШТА', 'ѤРЪ', 'ѤРЫ', 'ѤРЬ', 'ѢТЬ', 'ЮСЪ', 'ѲИТА', 'ѴЖИЦА'
+        ];
+        const glagolitic = ['Ⰰ', 'Ⰱ', 'Ⰲ', 'Ⰳ', 'Ⰴ', 'Ⰵ', 'Ⰶ', 'Ⰷ', 'Ⰸ', 'Ⰹ', 'Ⰺ', 'Ⰻ', 'Ⰼ', 'Ⰽ', 'Ⰾ', 'Ⰿ', 'Ⱀ', 'Ⱁ', 'Ⱂ', 'Ⱃ', 'Ⱄ', 'Ⱅ', 'Ⱆ', 'Ⱇ', 'Ⱈ', 'Ⱉ', 'Ⱊ', 'Ⱋ', 'Ⱌ', 'Ⱍ', 'Ⱎ', 'Ⱏ'];
+        const worldGlyphs = ['𒀀', '𒁀', '𒄀', '𒈗', '𒆠', '𓂀', '𓆣', '𓇳', '𓏏', 'Ω', 'Ψ', 'Δ', 'Σ', 'Λ', 'Φ', 'ᚱ', 'ᛟ', 'ᚨ'];
+
+        const maxR = Math.min(w, h) * 0.48;
+
+        const bgAura = ctx.createRadialGradient(cx, cy, 6, cx, cy, maxR * 1.15);
+        if (isSlav2) {
+          bgAura.addColorStop(0, 'rgba(255, 77, 109, 0.34)');
+          bgAura.addColorStop(0.5, 'rgba(139, 92, 246, 0.16)');
+          bgAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        } else {
+          bgAura.addColorStop(0, 'rgba(255, 209, 102, 0.36)');
+          bgAura.addColorStop(0.45, 'rgba(0, 245, 255, 0.18)');
+          bgAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        }
+        ctx.fillStyle = bgAura;
+        ctx.fillRect(0, 0, w, h);
+
+        if (pulseBoost > 0.02) {
+          ctx.save();
+          ctx.strokeStyle = isSlav2 ? `rgba(255, 77, 109, ${pulseBoost.toFixed(2)})` : `rgba(255, 209, 102, ${pulseBoost.toFixed(2)})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(cx, cy, maxR * (0.25 + (1 - pulseBoost) * 0.95), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        for (let ring = 0; ring < 3; ring++) {
+          const rX = maxR * (0.48 + ring * 0.26) * (1 + energy * 0.08);
+          const rY = rX * (0.42 + ring * 0.08);
+          const rot = t * (ring % 2 === 0 ? 0.35 : -0.28) + ring * 0.9;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.strokeStyle = ring === 0
+            ? 'rgba(255, 209, 102, 0.55)'
+            : (ring === 1 ? 'rgba(0, 245, 255, 0.45)' : 'rgba(255, 77, 109, 0.42)');
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([10, 8]);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rX, rY, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        ctx.save();
+        if (isSlav2) {
+          for (let wIdx = 0; wIdx < 4; wIdx++) {
+            ctx.strokeStyle = wIdx % 2 === 0 ? 'rgba(255, 77, 109, 0.52)' : 'rgba(0, 245, 255, 0.38)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let x = 8; x <= w - 8; x += 8) {
+              const y = cy + 28 + wIdx * 13 + Math.sin(x * 0.03 + t * 3.2 + wIdx) * (8 + energy * 7);
+              if (x === 8) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#FF4D6D';
+          ctx.shadowColor = '#FF4D6D';
+          ctx.shadowBlur = 18;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(cx, cy - 10, 26 + energy * 7, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.font = 'bold 26px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#FFF3B0';
+          ctx.fillText('Ѣ', cx, cy - 9);
+        } else {
+          const coreR = 24 + energy * 9;
+          ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
+          ctx.strokeStyle = '#FFD166';
+          ctx.shadowColor = '#FFD166';
+          ctx.shadowBlur = 22;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = 'bold 28px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText('А', cx, cy + 1);
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const itemsCount = 46;
+        for (let i = 0; i < itemsCount; i++) {
+          const orbit = i % 3;
+          const speed = (orbit === 0 ? 0.55 : (orbit === 1 ? -0.42 : 0.32));
+          const angle = (i / itemsCount) * Math.PI * 2 * 2 + t * speed;
+          const radiusX = maxR * (0.34 + orbit * 0.31) + Math.sin(t * 2 + i) * 8;
+          const radiusY = radiusX * 0.56;
+
+          const lx = cx + Math.cos(angle) * radiusX;
+          const ly = cy + Math.sin(angle) * radiusY + Math.cos(t * 1.6 + i) * 10;
+          const depth = 0.55 + 0.45 * Math.sin(angle);
+
+          let label = '';
+          if (isSlav1 || isSlav2) {
+            label = i % 4 === 0 ? glagolitic[i % glagolitic.length] : slavLetters[i % slavLetters.length];
+          } else {
+            label = worldGlyphs[i % worldGlyphs.length];
+          }
+
+          const fontSize = Math.round((label.length > 1 ? 11 : 17) + depth * (9 + energy * 4));
+          ctx.font = `bold ${fontSize}px serif`;
+
+          const alpha = (0.32 + depth * 0.68) * (0.75 + energy * 0.35);
+          if (orbit === 0) {
+            ctx.fillStyle = `rgba(255, 224, 130, ${Math.min(1, alpha).toFixed(2)})`;
+            ctx.shadowColor = '#FFD166';
+          } else if (orbit === 1) {
+            ctx.fillStyle = `rgba(0, 245, 255, ${Math.min(1, alpha).toFixed(2)})`;
+            ctx.shadowColor = '#00F5FF';
+          } else {
+            ctx.fillStyle = `rgba(255, 110, 150, ${Math.min(1, alpha).toFixed(2)})`;
+            ctx.shadowColor = '#FF4D6D';
+          }
+          ctx.shadowBlur = depth > 0.75 ? 12 : 4;
+          ctx.fillText(label, lx, ly);
+        }
+        ctx.restore();
+
+        ctx.save();
+        pts.slice(0, 48).forEach((p, idx) => {
+          p.y += p.vy * (0.7 + energy * 0.8);
+          p.x += Math.sin(t * 2 + p.phase) * 0.002;
+          if (p.y < 0) {
+            p.y = 1;
+            p.x = Math.random();
+          }
+          const sx = p.x * w;
+          const sy = p.y * h;
+          ctx.fillStyle = idx % 2 === 0 ? 'rgba(255, 209, 102, 0.78)' : 'rgba(0, 245, 255, 0.72)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, p.r * (0.8 + energy * 0.4), 0, Math.PI * 2);
+          ctx.fill();
         });
+        ctx.restore();
+
+       
       } else {
         const rx = Math.min(w, h) * 0.4;
         const ry = rx * 0.36;
@@ -2003,6 +2163,8 @@
     } else {
       elementCanvas = document.createElement('canvas');
       elementCanvas.className = 'track-element-canvas';
+       elementCanvas.style.cssText = 'flex:1;width:100%;min-height:290px;display:block;';
+
       view.appendChild(elementCanvas);
     }
 
