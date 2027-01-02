@@ -1898,9 +1898,8 @@
         ctx.lineTo(cx + 48 - Math.cos(-lift) * 48, waterY + Math.sin(-lift) * 48);
         ctx.stroke();
         ctx.shadowBlur = 0;
-            } else if (mode === 'runes') {
+          } else if (mode === 'runes') {
         const file = (track.audioUrl || '').toLowerCase();
-        const isSlav1 = file.includes('slav1');
         const isSlav2 = file.includes('slav2');
 
         const slavLetters = [
@@ -1910,81 +1909,137 @@
           'ША', 'ШТА', 'ѤРЪ', 'ѤРЫ', 'ѤРЬ', 'ѢТЬ', 'ЮСЪ', 'ѲИТА', 'ѴЖИЦА'
         ];
         const glagolitic = ['Ⰰ', 'Ⰱ', 'Ⰲ', 'Ⰳ', 'Ⰴ', 'Ⰵ', 'Ⰶ', 'Ⰷ', 'Ⰸ', 'Ⰹ', 'Ⰺ', 'Ⰻ', 'Ⰼ', 'Ⰽ', 'Ⰾ', 'Ⰿ', 'Ⱀ', 'Ⱁ', 'Ⱂ', 'Ⱃ', 'Ⱄ', 'Ⱅ', 'Ⱆ', 'Ⱇ', 'Ⱈ', 'Ⱉ', 'Ⱊ', 'Ⱋ', 'Ⱌ', 'Ⱍ', 'Ⱎ', 'Ⱏ'];
-        const worldGlyphs = ['𒀀', '𒁀', '𒄀', '𒈗', '𒆠', '𓂀', '𓆣', '𓇳', '𓏏', 'Ω', 'Ψ', 'Δ', 'Σ', 'Λ', 'Φ', 'ᚱ', 'ᛟ', 'ᚨ'];
-
-        const maxR = Math.min(w, h) * 0.48;
-
-        const bgAura = ctx.createRadialGradient(cx, cy, 6, cx, cy, maxR * 1.15);
-        if (isSlav2) {
-          bgAura.addColorStop(0, 'rgba(255, 77, 109, 0.34)');
-          bgAura.addColorStop(0.5, 'rgba(139, 92, 246, 0.16)');
-          bgAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        } else {
-          bgAura.addColorStop(0, 'rgba(255, 209, 102, 0.36)');
-          bgAura.addColorStop(0.45, 'rgba(0, 245, 255, 0.18)');
-          bgAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        }
-        ctx.fillStyle = bgAura;
-        ctx.fillRect(0, 0, w, h);
+        const maxR = Math.min(w, h) * 0.49;
 
         if (pulseBoost > 0.02) {
           ctx.save();
-          ctx.strokeStyle = isSlav2 ? `rgba(255, 77, 109, ${pulseBoost.toFixed(2)})` : `rgba(255, 209, 102, ${pulseBoost.toFixed(2)})`;
+          ctx.strokeStyle = isSlav2
+            ? `rgba(255, 77, 109, ${pulseBoost.toFixed(2)})`
+            : `rgba(255, 209, 102, ${pulseBoost.toFixed(2)})`;
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(cx, cy, maxR * (0.25 + (1 - pulseBoost) * 0.95), 0, Math.PI * 2);
+          ctx.arc(cx, cy, maxR * (0.2 + (1 - pulseBoost) * 0.98), 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
 
-        ctx.save();
-        for (let ring = 0; ring < 3; ring++) {
-          const rX = maxR * (0.48 + ring * 0.26) * (1 + energy * 0.08);
-          const rY = rX * (0.42 + ring * 0.08);
-          const rot = t * (ring % 2 === 0 ? 0.35 : -0.28) + ring * 0.9;
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.rotate(rot);
-          ctx.strokeStyle = ring === 0
-            ? 'rgba(255, 209, 102, 0.55)'
-            : (ring === 1 ? 'rgba(0, 245, 255, 0.45)' : 'rgba(255, 77, 109, 0.42)');
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([10, 8]);
-          ctx.beginPath();
-          ctx.ellipse(0, 0, rX, rY, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-        ctx.restore();
-
-        ctx.save();
         if (isSlav2) {
+          // === ПЕСНЯ 2: НОЧНОЙ ВЕТЕР, ПОЛУМЕСЯЦ И КОСТЁР ===
+          const skyAura = ctx.createRadialGradient(w * 0.76, h * 0.22, 10, w * 0.76, h * 0.22, maxR * 1.35);
+          skyAura.addColorStop(0, 'rgba(255, 77, 109, 0.30)');
+          skyAura.addColorStop(0.5, 'rgba(99, 102, 241, 0.16)');
+          skyAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = skyAura;
+          ctx.fillRect(0, 0, w, h);
+
+          const moonX = w * 0.78;
+          const moonY = h * 0.22 + Math.sin(t * 1.2) * 5;
+          const moonR = 26 + energy * 5;
+          ctx.save();
+          ctx.fillStyle = '#FFE8A3';
+          ctx.shadowColor = '#FF4D6D';
+          ctx.shadowBlur = 24;
+          ctx.beginPath();
+          ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.beginPath();
+          ctx.arc(moonX - moonR * 0.38, moonY - moonR * 0.18, moonR * 0.86, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const streamCount = 28;
+          for (let i = 0; i < streamCount; i++) {
+            const lane = i % 4;
+            const speed = 0.055 + lane * 0.014;
+            const progress = ((i / streamCount) + t * speed) % 1;
+            const lx = 24 + progress * (w - 48);
+            const baseY = h * (0.24 + lane * 0.14);
+            const ly = baseY + Math.sin(progress * Math.PI * 3 + t * 2.4 + i) * (18 + energy * 10);
+
+            const edgeFade = Math.sin(progress * Math.PI);
+            const label = i % 3 === 0 ? glagolitic[i % glagolitic.length] : slavLetters[(i * 2) % slavLetters.length];
+            const fontSize = Math.round((label.length > 1 ? 12 : 18) + (lane % 2) * 4 + energy * 4);
+            ctx.font = `bold ${fontSize}px serif`;
+
+            if (lane === 0 || lane === 2) {
+              ctx.fillStyle = `rgba(255, 115, 145, ${(edgeFade * 0.92).toFixed(2)})`;
+              ctx.shadowColor = '#FF4D6D';
+            } else {
+              ctx.fillStyle = `rgba(120, 235, 255, ${(edgeFade * 0.88).toFixed(2)})`;
+              ctx.shadowColor = '#00F5FF';
+            }
+            ctx.shadowBlur = 10;
+            ctx.fillText(label, lx, ly);
+          }
+          ctx.restore();
+
+          ctx.save();
           for (let wIdx = 0; wIdx < 4; wIdx++) {
-            ctx.strokeStyle = wIdx % 2 === 0 ? 'rgba(255, 77, 109, 0.52)' : 'rgba(0, 245, 255, 0.38)';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = wIdx % 2 === 0
+              ? 'rgba(255, 77, 109, 0.58)'
+              : 'rgba(255, 209, 102, 0.42)';
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
-            for (let x = 8; x <= w - 8; x += 8) {
-              const y = cy + 28 + wIdx * 13 + Math.sin(x * 0.03 + t * 3.2 + wIdx) * (8 + energy * 7);
-              if (x === 8) ctx.moveTo(x, y);
+            for (let x = 10; x <= w - 10; x += 8) {
+              const y = h * 0.76 + wIdx * 13 + Math.sin(x * 0.025 + t * 3.4 + wIdx * 1.1) * (10 + energy * 8);
+              if (x === 10) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);
             }
             ctx.stroke();
           }
-          ctx.strokeStyle = '#FF4D6D';
-          ctx.shadowColor = '#FF4D6D';
-          ctx.shadowBlur = 18;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.arc(cx, cy - 10, 26 + energy * 7, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.restore();
 
-          ctx.font = 'bold 26px serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#FFF3B0';
-          ctx.fillText('Ѣ', cx, cy - 9);
+          ctx.save();
+          pts.slice(0, 44).forEach((p, idx) => {
+            p.y += p.vy * (0.9 + energy * 0.9);
+            p.x += Math.sin(t * 2.5 + p.phase) * 0.003;
+            if (p.y < 0.08) {
+              p.y = 0.94;
+              p.x = 0.25 + Math.random() * 0.5;
+            }
+            ctx.fillStyle = idx % 2 === 0 ? 'rgba(255, 140, 66, 0.85)' : 'rgba(255, 77, 109, 0.78)';
+            ctx.beginPath();
+            ctx.arc(p.x * w, p.y * h, p.r * (0.9 + energy * 0.4), 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+
         } else {
-          const coreR = 24 + energy * 9;
+          // === ПЕСНЯ 1: 3D-ВИХРЬ КИРИЛЛИЦЫ И ГЛАГОЛИЦЫ ===
+          const bgAura = ctx.createRadialGradient(cx, cy, 6, cx, cy, maxR * 1.2);
+          bgAura.addColorStop(0, 'rgba(255, 209, 102, 0.36)');
+          bgAura.addColorStop(0.45, 'rgba(0, 245, 255, 0.18)');
+          bgAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = bgAura;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.save();
+          for (let ring = 0; ring < 3; ring++) {
+            const rX = Math.min(w * 0.46, maxR * (0.58 + ring * 0.28)) * (1 + energy * 0.06);
+            const rY = rX * (0.44 + ring * 0.07);
+            const rot = t * (ring % 2 === 0 ? 0.32 : -0.25) + ring * 0.85;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rot);
+            ctx.strokeStyle = ring === 0
+              ? 'rgba(255, 209, 102, 0.55)'
+              : (ring === 1 ? 'rgba(0, 245, 255, 0.45)' : 'rgba(255, 77, 109, 0.42)');
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([10, 8]);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rX, rY, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+
+          ctx.save();
+          const coreR = 24 + energy * 8;
           ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
           ctx.strokeStyle = '#FFD166';
           ctx.shadowColor = '#FFD166';
@@ -2000,68 +2055,63 @@
           ctx.textBaseline = 'middle';
           ctx.fillStyle = '#FFFFFF';
           ctx.fillText('А', cx, cy + 1);
-        }
-        ctx.restore();
+          ctx.restore();
 
-        ctx.save();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const itemsCount = 46;
-        for (let i = 0; i < itemsCount; i++) {
-          const orbit = i % 3;
-          const speed = (orbit === 0 ? 0.55 : (orbit === 1 ? -0.42 : 0.32));
-          const angle = (i / itemsCount) * Math.PI * 2 * 2 + t * speed;
-          const radiusX = maxR * (0.34 + orbit * 0.31) + Math.sin(t * 2 + i) * 8;
-          const radiusY = radiusX * 0.56;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const itemsCount = 30;
+          for (let i = 0; i < itemsCount; i++) {
+            const orbit = i % 3;
+            const speed = (orbit === 0 ? 0.48 : (orbit === 1 ? -0.36 : 0.28));
+            const angle = (i / itemsCount) * Math.PI * 2 + t * speed + orbit * 1.1;
+            const radiusX = Math.min(w * 0.45, maxR * (0.48 + orbit * 0.29));
+            const radiusY = radiusX * 0.56;
 
-          const lx = cx + Math.cos(angle) * radiusX;
-          const ly = cy + Math.sin(angle) * radiusY + Math.cos(t * 1.6 + i) * 10;
-          const depth = 0.55 + 0.45 * Math.sin(angle);
+            const lx = cx + Math.cos(angle) * radiusX;
+            const ly = cy + Math.sin(angle) * radiusY;
+            const depth = 0.55 + 0.45 * Math.sin(angle);
 
-          let label = '';
-          if (isSlav1 || isSlav2) {
-            label = i % 4 === 0 ? glagolitic[i % glagolitic.length] : slavLetters[i % slavLetters.length];
-          } else {
-            label = worldGlyphs[i % worldGlyphs.length];
+            const label = i % 4 === 0
+              ? glagolitic[i % glagolitic.length]
+              : slavLetters[i % slavLetters.length];
+
+            const fontSize = Math.round((label.length > 1 ? 11 : 17) + depth * (8 + energy * 4));
+            ctx.font = `bold ${fontSize}px serif`;
+
+            const alpha = (0.35 + depth * 0.65) * (0.78 + energy * 0.32);
+            if (orbit === 0) {
+              ctx.fillStyle = `rgba(255, 224, 130, ${Math.min(1, alpha).toFixed(2)})`;
+              ctx.shadowColor = '#FFD166';
+            } else if (orbit === 1) {
+              ctx.fillStyle = `rgba(0, 245, 255, ${Math.min(1, alpha).toFixed(2)})`;
+              ctx.shadowColor = '#00F5FF';
+            } else {
+              ctx.fillStyle = `rgba(255, 110, 150, ${Math.min(1, alpha).toFixed(2)})`;
+              ctx.shadowColor = '#FF4D6D';
+            }
+            ctx.shadowBlur = depth > 0.75 ? 12 : 4;
+            ctx.fillText(label, lx, ly);
           }
+          ctx.restore();
 
-          const fontSize = Math.round((label.length > 1 ? 11 : 17) + depth * (9 + energy * 4));
-          ctx.font = `bold ${fontSize}px serif`;
+          ctx.save();
+          pts.slice(0, 42).forEach((p, idx) => {
+            p.y += p.vy * (0.7 + energy * 0.8);
+            p.x += Math.sin(t * 2 + p.phase) * 0.002;
+            if (p.y < 0) {
+              p.y = 1;
+              p.x = Math.random();
+            }
+            ctx.fillStyle = idx % 2 === 0 ? 'rgba(255, 209, 102, 0.78)' : 'rgba(0, 245, 255, 0.72)';
+            ctx.beginPath();
+            ctx.arc(p.x * w, p.y * h, p.r * (0.8 + energy * 0.4), 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+           }
 
-          const alpha = (0.32 + depth * 0.68) * (0.75 + energy * 0.35);
-          if (orbit === 0) {
-            ctx.fillStyle = `rgba(255, 224, 130, ${Math.min(1, alpha).toFixed(2)})`;
-            ctx.shadowColor = '#FFD166';
-          } else if (orbit === 1) {
-            ctx.fillStyle = `rgba(0, 245, 255, ${Math.min(1, alpha).toFixed(2)})`;
-            ctx.shadowColor = '#00F5FF';
-          } else {
-            ctx.fillStyle = `rgba(255, 110, 150, ${Math.min(1, alpha).toFixed(2)})`;
-            ctx.shadowColor = '#FF4D6D';
-          }
-          ctx.shadowBlur = depth > 0.75 ? 12 : 4;
-          ctx.fillText(label, lx, ly);
-        }
-        ctx.restore();
-
-        ctx.save();
-        pts.slice(0, 48).forEach((p, idx) => {
-          p.y += p.vy * (0.7 + energy * 0.8);
-          p.x += Math.sin(t * 2 + p.phase) * 0.002;
-          if (p.y < 0) {
-            p.y = 1;
-            p.x = Math.random();
-          }
-          const sx = p.x * w;
-          const sy = p.y * h;
-          ctx.fillStyle = idx % 2 === 0 ? 'rgba(255, 209, 102, 0.78)' : 'rgba(0, 245, 255, 0.72)';
-          ctx.beginPath();
-          ctx.arc(sx, sy, p.r * (0.8 + energy * 0.4), 0, Math.PI * 2);
-          ctx.fill();
-        });
-        ctx.restore();
-
-       
+               
       } else {
         const rx = Math.min(w, h) * 0.4;
         const ry = rx * 0.36;
